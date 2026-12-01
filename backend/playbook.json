@@ -1,53 +1,171 @@
 {
-  "_comment": "Which task to suggest in which situation. A rule fires on an event category or on a service status. Edit freely; the content expert should review it.",
+  "_comment": "Which task to suggest in which situation. A rule fires on an event category (optionally with min_severity and keywords that must appear in the report) or on a service status (at_risk = only forecast so far). Edit freely; the content expert should review it.",
   "rules": [
     {
       "id": "evacuate",
-      "when": { "category": "security", "min_severity": 4 },
+      "when": {
+        "category": "security",
+        "min_severity": 4
+      },
       "title": "הפעלת צוותי שטח ופינוי האזור ({place})",
       "resource_type": "security_patrol",
       "priority": "critical"
     },
     {
+      "id": "rescue-collapse",
+      "when": {
+        "category": "emergency",
+        "min_severity": 4,
+        "keywords": [
+          "קרס",
+          "קריסה",
+          "הריסות",
+          "לכוד"
+        ]
+      },
+      "title": "חילוץ לכודים מהבניין שקרס ({place})",
+      "resource_type": "search_rescue",
+      "priority": "critical"
+    },
+    {
+      "id": "fire-gas",
+      "when": {
+        "category": "emergency",
+        "keywords": [
+          "שריפה",
+          "דליקה",
+          "גז"
+        ]
+      },
+      "title": "כיבוי, ניתוק הגז ופינוי הבניינים הצמודים ({place})",
+      "resource_type": "fire_team",
+      "priority": "critical"
+    },
+    {
+      "id": "mass-casualty",
+      "when": {
+        "category": "emergency",
+        "keywords": [
+          "פצועים",
+          "נפגעים",
+          "מיון",
+          "אר״ן"
+        ]
+      },
+      "title": "תיאום פיזור הפצועים בין בתי החולים מול מד״א ({place})",
+      "resource_type": "ambulance",
+      "priority": "critical"
+    },
+    {
       "id": "hotline-backup",
-      "when": { "service_id": "svc-hotline", "status": ["down"] },
+      "when": {
+        "service_id": "svc-hotline",
+        "status": [
+          "at_risk",
+          "degraded",
+          "down"
+        ]
+      },
       "title": "העברת המוקד לקווים חלופיים",
       "resource_id": "res-backup-hotline",
       "priority": "critical",
-      "action": { "type": "backup", "service_id": "svc-hotline" }
+      "action": {
+        "type": "backup",
+        "service_id": "svc-hotline"
+      }
     },
     {
       "id": "deny-fake",
-      "when": { "category": "disinformation" },
-      "title": "הכחשה רשמית של ההודעה המזויפת",
+      "when": {
+        "category": "disinformation"
+      },
+      "title": "בדיקה מול הדוברות והכחשה רשמית של ההודעה המזויפת",
       "resource_type": "communications",
       "priority": "critical"
     },
     {
       "id": "generator-pump-d",
-      "when": { "service_id": "svc-water-pump-d", "status": ["degraded", "down"] },
+      "when": {
+        "service_id": "svc-water-pump-d",
+        "status": [
+          "at_risk",
+          "degraded",
+          "down"
+        ]
+      },
       "title": "הצבת גנרטור ליד המשאבה בשכונה ד׳",
       "resource_type": "generator",
       "priority": "critical",
-      "action": { "type": "backup", "service_id": "svc-water-pump-d" }
+      "action": {
+        "type": "backup",
+        "service_id": "svc-water-pump-d"
+      }
+    },
+    {
+      "id": "clear-road",
+      "when": {
+        "service_id": "svc-road-soroka",
+        "status": [
+          "degraded",
+          "down"
+        ]
+      },
+      "title": "פינוי ההריסות מציר הגישה לסורוקה",
+      "resource_type": "field_team",
+      "priority": "critical",
+      "action": {
+        "type": "restore",
+        "service_id": "svc-road-soroka"
+      }
     },
     {
       "id": "contain-cyber",
-      "when": { "category": "cyber" },
-      "title": "תיאום מול ה-SOC ובדיקת התפשטות למערכות נוספות",
+      "when": {
+        "category": "cyber"
+      },
+      "title": "בלימת המתקפה: בידוד {service} בתיאום ה-SOC ובדיקת התפשטות",
       "resource_type": "it_team",
+      "priority": "critical"
+    },
+    {
+      "id": "engineer-check",
+      "when": {
+        "category": "emergency",
+        "keywords": [
+          "סדק"
+        ]
+      },
+      "title": "בדיקת מהנדס לפני חזרה למבנה ({place})",
+      "resource_type": "engineer",
+      "priority": "high"
+    },
+    {
+      "id": "quake-public-guidance",
+      "when": {
+        "category": "emergency",
+        "keywords": [
+          "רעידת אדמה",
+          "רעשי משנה"
+        ]
+      },
+      "title": "הודעה רשמית לתושבים: להישאר בשטח פתוח ולהיערך לרעשי משנה",
+      "resource_type": "communications",
       "priority": "high"
     },
     {
       "id": "crowd-control",
-      "when": { "category": "load" },
+      "when": {
+        "category": "load"
+      },
       "title": "ויסות קהל ({place})",
       "resource_type": "field_team",
       "priority": "high"
     },
     {
       "id": "network-check",
-      "when": { "category": "communications" },
+      "when": {
+        "category": "communications"
+      },
       "title": "בדיקת רכיבי הרשת בשטח ({place})",
       "resource_type": "field_team",
       "priority": "high"

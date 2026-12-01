@@ -30,6 +30,7 @@
   },
   "risk": {
     "score": 54.6,
+    "level": "high",
     "components": {
       "criticality": 80.0,
       "life_safety": 18.0,

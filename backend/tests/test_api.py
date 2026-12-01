@@ -1,10 +1,14 @@
 """Run from the repository root:  python -m unittest discover -s backend/tests -t ."""
-import importlib.util
+import asyncio
 import json
+import os
 import unittest
+
+os.environ["CLOUD9_AI"] = "off"     # no language model in tests: the fallback paths are tested here
 
 from fastapi.testclient import TestClient
 
+from backend.assistant import Assistant, state_key
 from backend.main import app, store
 
 EVENTS = {e["id"]: e for e in store.scenario["events"]}
@@ -73,14 +77,14 @@ class Api(unittest.TestCase):
         task = self.client.post("/tasks", json={
             "title": "הצבת גנרטור ליד המשאבה בשכונה ד׳", "priority": "critical", "event_ids": ["E6"]}).json()
         self.assertEqual(task["status"], "open")
-        # 4 critical suggestions nobody approved yet + this task, which has no resource
-        self.assertEqual(self.client.get("/state").json()["summary"]["unassigned_critical_tasks"], 5)
+        # 5 critical suggestions nobody approved yet + this task, which has no resource
+        self.assertEqual(self.client.get("/state").json()["summary"]["unassigned_critical_tasks"], 6)
 
         assigned = self.client.patch("/tasks/" + task["id"], json={"resource_id": "res-generator-d"}).json()
         self.assertEqual(assigned["status"], "assigned")
         resources = {r["id"]: r for r in self.client.get("/resources").json()}
         self.assertEqual(resources["res-generator-d"]["status"], "assigned")
-        self.assertEqual(self.client.get("/state").json()["summary"]["unassigned_critical_tasks"], 4)
+        self.assertEqual(self.client.get("/state").json()["summary"]["unassigned_critical_tasks"], 5)
 
         self.client.patch("/tasks/" + task["id"], json={"status": "done"})
         resources = {r["id"]: r for r in self.client.get("/resources").json()}
@@ -127,7 +131,7 @@ class Api(unittest.TestCase):
         critical = sorted(s["suggested_resource_id"] for s in suggested if s["priority"] == "critical")
         want = sorted(t["suggested_resource"] for t in store.scenario["expected"]["critical_tasks"])
         self.assertEqual(critical, want)
-        self.assertEqual(self.client.get("/state").json()["summary"]["unassigned_critical_tasks"], 4)
+        self.assertEqual(self.client.get("/state").json()["summary"]["unassigned_critical_tasks"], 5)
         # no resource is suggested twice
         picked = [s["suggested_resource_id"] for s in suggested if s["suggested_resource_id"]]
         self.assertEqual(len(picked), len(set(picked)))
@@ -146,7 +150,7 @@ class Api(unittest.TestCase):
                          ("critical", "assigned", "res-generator-d"))
         state = self.client.get("/state").json()
         self.assertNotIn(suggestion["id"], [s["id"] for s in state["suggested_tasks"]])
-        self.assertEqual(state["summary"]["unassigned_critical_tasks"], 3)
+        self.assertEqual(state["summary"]["unassigned_critical_tasks"], 4)
         again = self.client.post("/tasks", json={"suggestion_id": suggestion["id"]})
         self.assertEqual(again.status_code, 404)
 
@@ -194,13 +198,17 @@ class Api(unittest.TestCase):
         for key in ("generated_at", "source", "top_critical", "expected_impacts",
                     "unassigned_critical_tasks", "unverified", "decision_options"):
             self.assertIn(key, briefing)
-        if not (importlib.util.find_spec("ai") and importlib.util.find_spec("ai.briefing")):
-            self.assertEqual(briefing["source"], "fallback")
-            self.assertEqual([c["event_ids"] for c in briefing["top_critical"]], [["E5"], ["E3"], ["E7"]])
-            self.assertEqual(briefing["unassigned_critical_tasks"], 4)
-            self.assertEqual(briefing["unverified"][0]["suspected_deepfake"], True)
-            self.assertIn("svc-water-supply-d", [i["service_id"] for i in briefing["expected_impacts"]])
-            self.assertTrue(briefing["decision_options"])
+        self.assertEqual(briefing["source"], "fallback")
+        self.assertNotIn("pending", briefing)          # the model is off, nothing is being written
+        self.assertEqual([c["event_ids"] for c in briefing["top_critical"]], [["E5"], ["E2"], ["E3"]])
+        self.assertEqual(briefing["unassigned_critical_tasks"], 5)
+        self.assertEqual(briefing["unverified"][0]["suspected_deepfake"], True)
+        self.assertIn("svc-water-supply-d", [i["service_id"] for i in briefing["expected_impacts"]])
+        self.assertTrue(briefing["decision_options"])
+        # the challenge's own sentence: critical events now, services hit within the hour, tasks
+        self.assertEqual(briefing["headline"], "3 אירועים קריטיים כרגע (E5, E2, E3). 2 שירותים צפויים "
+                         "להיפגע בשעה הקרובה (אספקת מים — שכונה ד׳, מערכת הודעות לתושבים). "
+                         "5 משימות קריטיות עדיין ללא גורם מטפל.")
 
     def test_scenarios_can_be_listed_and_chosen(self):
         scenarios = self.client.get("/scenarios").json()
@@ -210,6 +218,38 @@ class Api(unittest.TestCase):
         self.assertEqual(ok.status_code, 200)
         self.assertEqual(self.client.post("/scenario/start", params={"scenario_id": "nope"}).status_code, 404)
 
+    def test_advice_without_a_model_gives_the_procedures(self):
+        self.assertEqual(self.client.get("/incidents/INC-E1/advice").status_code, 409)
+        self.load_all()
+        incident = next(i for i in self.client.get("/clusters").json() if "E2" in i["event_ids"])
+        advice = self.client.get("/incidents/{}/advice".format(incident["id"])).json()
+        self.assertEqual(advice["source"], "procedures")
+        self.assertIn("PB-01", [p["doc_id"] for p in advice["procedures"]])
+        self.assertTrue(all(o["procedure"] and o["steps"] for o in advice["options"]))
+        self.assertEqual(self.client.get("/incidents/nope/advice").status_code, 404)
+
+    def test_quake_city_can_be_loaded_without_its_events(self):
+        scenario = self.client.get("/scenarios/scenario-quake").json()
+        self.assertEqual(scenario["city"]["name"], "באר שבע")
+        self.assertEqual(self.client.get("/scenarios/nope").status_code, 404)
+        reset = self.client.post("/scenario/reset", params={"scenario_id": "scenario-quake"}).json()
+        self.assertEqual(reset["scenario_id"], "scenario-quake")
+        state = self.client.get("/state").json()
+        self.assertEqual(state["events"], [])
+        self.assertIn("svc-soroka", [s["id"] for s in state["services"]])
+        for event in scenario["events"]:                       # as the 3D simulator sends them
+            self.assertEqual(self.client.post("/events", json=event).status_code, 201)
+        state = self.client.get("/state").json()
+        self.assertEqual((state["summary"]["events"], state["summary"]["incidents"]), (12, 8))
+        rules = {s["id"].split(":")[0]: s["suggested_resource_id"] for s in state["suggested_tasks"]}
+        self.assertEqual(rules["rescue-collapse"], "res-rescue-hfc")
+        self.assertEqual(rules["fire-gas"], "res-fire-1")
+        self.assertEqual(rules["mass-casualty"], "res-mda-1")
+        self.assertEqual(rules["generator-pump-d"], "res-generator-d")   # at risk: forecast only
+        self.assertEqual(rules["hotline-backup"], "res-backup-hotline")
+        self.assertIsNone(rules["quake-public-guidance"])                # the spokesperson is taken
+        self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
+
     def test_reset_clears_everything(self):
         self.load_all()
         self.client.post("/tasks", json={"title": "x"})
@@ -217,6 +257,38 @@ class Api(unittest.TestCase):
         state = self.client.get("/state").json()
         self.assertEqual((state["events"], state["tasks"], state["forecast"]), ([], [], []))
         self.assertEqual((state["timeline"], state["suggested_tasks"]), ([], []))
+
+
+class BackgroundAssistant(unittest.TestCase):
+    """The worker writes the briefing in the background and only serves it for its own state."""
+
+    def test_briefing_is_written_once_per_state_and_announced(self):
+        state = {"events": [{"id": "E1"}], "incidents": [], "timeline": [], "n": 1}
+        calls, announced = [], []
+
+        async def announce(reason):
+            announced.append(reason)
+
+        async def scenario():
+            assistant = Assistant(lambda: state, announce, enabled=True)
+            assistant._load = lambda module, name: (lambda s: calls.append(s) or {"source": "ai", "n": s["n"]}) \
+                if module == "ai.briefing" else None
+            assistant.available = lambda: True
+            for _ in range(3):                      # a burst of changes = one briefing
+                assistant.changed()
+            await asyncio.sleep(0.4)
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(assistant.briefing_for(state), {"source": "ai", "n": 1})
+            state["n"] = 2                          # the picture changed: the old text is not served
+            self.assertIsNone(assistant.briefing_for(state))
+            state["timeline"] = ["more"]            # the timeline alone does not count as a change
+            self.assertEqual(state_key(state), state_key(dict(state, timeline=[])))
+            assistant._worker.cancel()
+
+        import backend.assistant as module
+        module.DEBOUNCE_S = 0.05
+        asyncio.run(scenario())
+        self.assertEqual(announced, ["briefing"])
 
 
 if __name__ == "__main__":

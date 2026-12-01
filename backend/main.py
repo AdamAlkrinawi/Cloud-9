@@ -13,11 +13,13 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import Body, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from jsonschema import Draft202012Validator
 from pydantic import BaseModel, Field
 
+from .assistant import Assistant
 from .briefing import build_fallback
-from .store import TASK_PRIORITIES, TASK_STATUSES, Store, list_scenarios, load_event_schema
+from .store import ROOT, TASK_PRIORITIES, TASK_STATUSES, Store, list_scenarios, load_event_schema
 
 app = FastAPI(title="Cloud-9 Unified Crisis Command Center", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -30,6 +32,13 @@ _OPENAPI_EVENT = {k: v for k, v in EVENT_SCHEMA.items() if not k.startswith("$")
 
 # --- live updates ---------------------------------------------------------------------
 
+def current_state() -> dict:
+    """The state object, plus what the AI assistant is doing right now (`assistant`)."""
+    state = store.state()
+    state["assistant"] = assistant.status()
+    return state
+
+
 class Live:
     """Every change pushes the full state to all connected dashboards."""
 
@@ -37,16 +46,19 @@ class Live:
         self.clients: List[WebSocket] = []
 
     async def broadcast(self, reason: str) -> None:
-        message = {"type": "state", "reason": reason, "state": store.state()}
+        message = {"type": "state", "reason": reason, "state": current_state()}
         for client in list(self.clients):
             try:
                 await client.send_json(message)
             except Exception:
                 if client in self.clients:
                     self.clients.remove(client)
+        if reason != "briefing":
+            assistant.changed()             # the picture changed: the briefing must be rewritten
 
 
 live = Live()
+assistant = Assistant(store.state, live.broadcast)
 
 
 @app.websocket("/live")
@@ -54,7 +66,7 @@ async def live_socket(websocket: WebSocket):
     await websocket.accept()
     live.clients.append(websocket)
     try:
-        await websocket.send_json({"type": "state", "reason": "connected", "state": store.state()})
+        await websocket.send_json({"type": "state", "reason": "connected", "state": current_state()})
         while True:
             await websocket.receive_text()      # keep the connection open; input is ignored
     except WebSocketDisconnect:
@@ -120,7 +132,7 @@ def get_resources():
 
 @app.get("/state", summary="Everything in one object (dashboard and AI briefing read this)")
 def get_state():
-    return store.state()
+    return current_state()
 
 
 @app.get("/timeline", summary="What happened, in order: reports, links, forecasts, tasks")
@@ -130,29 +142,43 @@ def get_timeline():
 
 @app.get("/briefing", summary="AI briefing for the commander")
 def get_briefing():
-    """Calls `build_briefing(state)` from `ai/briefing.py` with the same object `/state` returns.
-
-    The AI team owns that function; the backend only serves its result, so there is one server.
-    Until the function exists, and whenever it fails, this returns a fallback briefing built
-    from the state without a language model. `source` says which one you got: "ai" or "fallback".
+    """The briefing `build_briefing(state)` from `ai/briefing.py` wrote for exactly the current
+    state (a local language model; see backend/assistant.py). It never waits for the model:
+    while the model is still writing, this returns the fallback briefing, built from the state
+    without a model, with `"pending": true`; /live then pushes reason "briefing" when the AI
+    version is ready. `source` says which one you got: "ai" or "fallback". If the model failed
+    for this state, `error` says why.
     """
     state = store.state()
     if not state["events"]:
         raise HTTPException(409, "no events yet")
+    written = assistant.briefing_for(state)
+    if written:
+        return written
+    fallback = build_fallback(state)
+    error = assistant.failure_for(state)
+    if error:
+        fallback["error"] = error
+    elif assistant.available():
+        fallback["pending"] = True
+    return fallback
+
+
+@app.get("/incidents/{incident_id}/advice", summary="What to do about one incident (procedures + AI)")
+async def get_advice(incident_id: str):
+    """Options for one incident: the procedures database (`ai/knowledge.py`, SQLite full-text
+    search over the playbooks) finds the playbooks that fit the incident's reports, and the
+    local model proposes 2-3 options, each following one of them (`source: "ai"`). Without the
+    model the options are the playbooks' own steps (`source: "procedures"`). First call for an
+    incident can take 15-30 s; then it is cached until that incident changes.
+    Options are only options: a task exists after the commander approves it (`POST /tasks`).
+    """
+    if not store.events:
+        raise HTTPException(409, "no events yet")
     try:
-        from ai.briefing import build_briefing
-    except ModuleNotFoundError as error:
-        if error.name not in ("ai", "ai.briefing"):
-            raise
-        return build_fallback(state)
-    try:
-        briefing = build_briefing(state)
-        briefing.setdefault("source", "ai")
-        return briefing
-    except Exception as error:      # the demo must not break because the model is down
-        fallback = build_fallback(state)
-        fallback["error"] = "{}: {}".format(type(error).__name__, error)
-        return fallback
+        return await assistant.advise(incident_id)
+    except KeyError as error:
+        raise HTTPException(404, str(error.args[0]))
 
 
 # --- alternatives -----------------------------------------------------------------------
@@ -292,6 +318,15 @@ def get_scenarios():
              "active": s["scenario_id"] == store.scenario["scenario_id"]} for s in list_scenarios()]
 
 
+@app.get("/scenarios/{scenario_id}", summary="One scenario file: city, services, resources, events")
+def get_scenario(scenario_id: str):
+    """The whole file, for the 3D simulator: it places the services and sends the events itself."""
+    match = [s for s in list_scenarios() if s["scenario_id"] == scenario_id]
+    if not match:
+        raise HTTPException(404, "unknown scenario: {}".format(scenario_id))
+    return match[0]["_data"]
+
+
 @app.post("/scenario/start", summary="Reset, then replay a scenario in time order")
 async def scenario_start(speed: float = 20.0, scenario_id: Optional[str] = None):
     """`speed` = how many times faster than real time. 20 plays the 5-minute scenario in 15 seconds.
@@ -314,12 +349,17 @@ async def scenario_start(speed: float = 20.0, scenario_id: Optional[str] = None)
 
 
 @app.post("/scenario/reset", summary="Clear all events and tasks")
-async def scenario_reset():
+async def scenario_reset(scenario_id: Optional[str] = None):
+    """With `scenario_id`, also switch to that scenario's city (services, resources) without
+    sending its events: the 3D simulator uses this and then posts the events itself."""
     replay.stop()
-    store.reset()
+    try:
+        store.reset(scenario_id)
+    except KeyError as error:
+        raise HTTPException(404, str(error.args[0]))
     replay.sent = replay.total = 0
     await live.broadcast("reset")
-    return {"ok": True}
+    return {"ok": True, "scenario_id": store.scenario["scenario_id"]}
 
 
 @app.get("/scenario/status")
@@ -330,4 +370,12 @@ def scenario_status():
 
 @app.get("/health")
 def health():
-    return {"ok": True, "events": len(store.events)}
+    return {"ok": True, "events": len(store.events), "ai": assistant.status()}
+
+
+# --- static pages: attack simulations, and the built dashboard if there is one ---------------
+# Registered last, so they never hide an API route.
+app.mount("/simulations", StaticFiles(directory=str(ROOT / "data" / "simulations"), html=True),
+          name="simulations")
+if (ROOT / "frontend" / "dist" / "index.html").exists():          # cd frontend && npm run build
+    app.mount("/", StaticFiles(directory=str(ROOT / "frontend" / "dist"), html=True), name="ui")

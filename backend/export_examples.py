@@ -3,12 +3,18 @@ shapes without running the server.
 
     .venv/bin/python -m backend.export_examples
 
-Run it again whenever a response changes.
+Run it again whenever a response changes. The language model is off here, so the files are the
+same on every machine; `briefing-ai.json` and `advice-ai.json` are recorded from a real run of
+the local model (python -m backend.export_examples --record-ai, with Ollama running).
 """
 from __future__ import annotations
 
 import json
+import os
+import sys
 from pathlib import Path
+
+os.environ["CLOUD9_AI"] = "off"     # the files must not depend on a model; --record-ai calls it directly
 
 from fastapi.testclient import TestClient
 
@@ -38,6 +44,10 @@ def main() -> None:
     client.post("/scenario/start", params={"speed": 0})
     write("state.json", client.get("/state").json())
     write("briefing-fallback.json", client.get("/briefing").json())
+    cyber = next(i["id"] for i in client.get("/clusters").json() if "E2" in i["event_ids"])
+    write("advice-procedures.json", client.get("/incidents/{}/advice".format(cyber)).json())
+    if "--record-ai" in sys.argv:
+        record_ai(client, cyber)
     action = {"actions": [{"type": "backup", "service_id": "svc-water-pump-d"}]}
     write("what-if-request.json", action)
     write("what-if-response.json", client.post("/what-if", json=action).json())
@@ -49,7 +59,24 @@ def main() -> None:
     write("task-response.json", task)
     client.patch("/tasks/" + task["id"], json={"status": "done"})
     write("state-after-task-done.json", client.get("/state").json())
-    client.post("/scenario/reset")
+
+    # the earthquake, as the 3D simulator sends it: switch city, then the reports one by one
+    client.post("/scenario/reset", params={"scenario_id": "scenario-quake"})
+    quake = client.get("/scenarios/scenario-quake").json()
+    for event in sorted(quake["events"], key=lambda e: e["timestamp"]):
+        client.post("/events", json=event)
+    write("state-quake.json", client.get("/state").json())
+    write("briefing-quake-fallback.json", client.get("/briefing").json())
+    client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
+
+
+def record_ai(client, incident_id: str) -> None:
+    """Save what the local model really writes for this state (needs Ollama running)."""
+    from ai.advice import build_advice
+    from ai.briefing import build_briefing
+    state = client.get("/state").json()
+    write("briefing-ai.json", build_briefing(state))
+    write("advice-ai.json", build_advice(state, incident_id))
 
 
 if __name__ == "__main__":

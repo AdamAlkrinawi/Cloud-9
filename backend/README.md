@@ -42,11 +42,14 @@ python3 -m venv .venv
 | GET | `/timeline` | מה קרה, לפי הסדר: דיווחים, קישורים בין אירועים, תחזיות ומשימות |
 | POST | `/what-if` | השוואת השעה הקרובה עם ובלי פעולה: `{"actions": [{"type": "backup", "service_id": "..."}]}` |
 | GET | `/state` | הכול באובייקט אחד. **מזה ה-AI בונה את התדריך ומזה ה-frontend מצייר את המסך.** |
-| GET | `/briefing` | תדריך ה-AI: קורא ל-`build_briefing(state)` מ-`ai/briefing.py`. עד שהקובץ קיים, או כשהפונקציה נכשלת, מחזיר תדריך גיבוי בלי מודל שפה (`"source": "fallback"`). |
+| GET | `/briefing` | תדריך ה-AI שנכתב ברקע על ידי מודל מקומי למצב הנוכחי (`ai/briefing.py`). אף פעם לא מחכה למודל: בזמן שהוא כותב, או בלעדיו, מחזיר תדריך גיבוי (`"source": "fallback"`, ו-`"pending": true` כשהמודל באמצע). |
+| GET | `/incidents/{id}/advice` | מה עושים בתקרית: נהלים מהמאגר (`ai/knowledge.py`) וחלופות של המודל המקומי שמצטטות אותם (`ai/advice.py`). בלי מודל: צעדי הנהלים עצמם. |
 | WS | `/live` | בכל שינוי נשלח `{"type": "state", "reason": "...", "state": {...}}` עם אותו אובייקט של `/state` |
 | GET | `/scenarios` | קובצי התרחיש שב-`data/scenarios/` |
+| GET | `/scenarios/{id}` | קובץ תרחיש שלם (הסימולטור התלת-ממדי ממקם ממנו את העיר) |
 | POST | `/scenario/start?speed=20` | איפוס והזרמת תרחיש לפי הזמנים שלו. `speed=0` טוען הכול בבת אחת. `scenario_id` עובר לתרחיש אחר. |
-| POST | `/scenario/reset` | מחיקת כל האירועים והמשימות |
+| POST | `/scenario/reset` | מחיקת כל האירועים והמשימות. עם `scenario_id`: מעבר לעיר של תרחיש אחר בלי לשלוח את האירועים שלו |
+| | `/simulations/`, `/` | דפי מתקפות הסייבר (`data/simulations/`), ולוח הבקרה והסימולטור אחרי `npm run build` |
 | GET | `/scenario/status` | כמה אירועים כבר הוזרמו |
 
 אירוע לא תקין מחזיר 422 עם שם השדה והשגיאה. הסכמה היא מקור האמת היחיד: ה-backend מאמת מול קובץ הסכמה עצמו.
@@ -58,7 +61,7 @@ python3 -m venv .venv
 דוגמאות אמיתיות של כל תשובה: [`docs/examples/`](../docs/examples/).
 
 - **frontend:** להתחבר ל-`WS /live` ולצייר את ה-`state` שמגיע. אין צורך ב-polling. לפעולות: `POST /tasks`, `PATCH /tasks/{id}`, `POST /what-if`.
-- **ai:** לכתוב `build_briefing(state)` ב-`ai/briefing.py`; ה-backend מגיש אותה ב-`GET /briefing`. הפונקציה מקבלת את האובייקט של `GET /state` ובונה ממנו את התדריך. `priority` ו-`incidents` נותנים את האירועים הקריטיים, `forecast` את `expected_impacts`, `summary.unassigned_critical_tasks` ו-`summary.unverified_event_ids` את השאר. את החלופות אפשר לבסס על `POST /what-if`.
+- **ai:** `build_briefing(state)` ו-`build_advice(state, incident_id)` קיימות ורצות ברקע (`assistant.py`). שיפורים נכנסים ל-`ai/` ולנהלים ב-`ai/knowledge_base/playbooks/`.
 - **data:** לשלוח אירועים ל-`POST /events`, או להוסיף קובץ תרחיש ל-`data/scenarios/` ולהפעיל אותו ב-`/scenario/start?scenario_id=...`.
 
 ## מבנה
@@ -66,11 +69,12 @@ python3 -m venv .venv
 - `main.py`: הנתיבים, אימות האירוע, WebSocket, הזרמת התרחיש.
 - `store.py`: המצב בזיכרון: אירועים, משימות, משאבים, timeline, ומופע של `ml.Engine`.
 - `playbook.json`, `playbook.py`: החוקים שמציעים משימות, ובחירת המשאב הפנוי הקרוב.
-- `briefing.py`: תדריך הגיבוי, בלי מודל שפה.
+- `briefing.py`: תדריך הגיבוי, בלי מודל שפה, כולל שורת הסיכום (`headline`).
+- `assistant.py`: מריץ את ה-AI ברקע: כותב תדריך אחרי כל שינוי (אחרי הפסקה קצרה), שומר אותו למצב שבשבילו נכתב, מכין חלופות לתקריות הדחופות. `CLOUD9_AI=off` מכבה אותו.
 - `export_examples.py`: מייצר את `docs/examples/` מהתשובות האמיתיות.
 
 ## מה עדיין אין
 
-- **חוקי ה-playbook נכתבו לתרחיש 10:20.** חלקם מפנים למזהי שירותים ומשאבים של התרחיש הזה, ומומחה התוכן עוד לא עבר עליהם.
+- **חוקי ה-playbook נכתבו לשני התרחישים (10:20 ורעידת האדמה).** חלקם מפנים למזהי שירותים מסוימים, ומומחה התוכן עוד לא עבר עליהם.
 - **אין שמירה לדיסק ואין הרשאות.** הפעלה מחדש של השרת מוחקת הכול.
 - **תהליך אחד בלבד.** המצב בזיכרון, אז אין להריץ עם כמה workers.

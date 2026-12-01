@@ -148,7 +148,7 @@ class Store:
         if not self.events:
             return []
         base = {"events": self.enriched_events(), "incidents": self._ml_state["incidents"],
-                "services": self.services()}
+                "services": self.services(), "forecast": self._ml_state["forecast"]}
         return playbook.suggest(base, self.resources, list(self.tasks.values()),
                                 what_if=self.engine.what_if)
 
