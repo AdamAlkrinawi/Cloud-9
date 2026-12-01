@@ -1,0 +1,20 @@
+{
+  "doc_id": "DATA-01",
+  "doc_type": "integration_reference",
+  "version": "2.0",
+  "index_in_rag": false,
+  "purpose": "מיפוי מקור מידע בלבד; אין כאן גרף מקביל או נכסים מקומיים.",
+  "authoritative_sources": {
+    "live_service_status": "state.services[]",
+    "dependency_ids": "state.services[].depends_on",
+    "forecast": "state.forecast[]",
+    "scenario_definition": "data/scenarios/<active scenario>.json (owned by data team)",
+    "edge_parameters": "ml/edge_params.json (owned by ML team)"
+  },
+  "use": [
+    "Use services[].id, name, status, protected, event_ids, depends_on from current state.",
+    "Use forecast[].service_id, within_minutes, already_likely, chain, event_ids, text, confidence as supplied.",
+    "Never infer missing edges, calculate cascade, assume backup duration, or treat predicted damage as confirmed."
+  ],
+  "missing_data": "unknown; ask for verification; do not use the former ASSET catalog."
+}
