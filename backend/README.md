@@ -44,9 +44,9 @@ python3 -m venv .venv
 
 ## מה כל תת-צוות צריך מכאן
 
-- **frontend:** להתחבר ל-`WS /live` ולצייר את ה-`state` שמגיע. אין צורך ב-polling. לפעולות: `POST /tasks`, `PATCH /tasks/{id}`, `POST /what-if`.
 הפירוט המלא, עם דוגמאות קוד לכל תת-צוות: [`docs/integration.md`](../docs/integration.md).
 
+- **frontend:** להתחבר ל-`WS /live` ולצייר את ה-`state` שמגיע. אין צורך ב-polling. לפעולות: `POST /tasks`, `PATCH /tasks/{id}`, `POST /what-if`.
 - **ai:** לכתוב `build_briefing(state)` ב-`ai/briefing.py`; ה-backend מגיש אותה ב-`GET /briefing`. הפונקציה מקבלת את האובייקט של `GET /state` ובונה ממנו את התדריך. `priority` ו-`incidents` נותנים את האירועים הקריטיים, `forecast` את `expected_impacts`, `summary.unassigned_critical_tasks` ו-`summary.unverified_event_ids` את השאר. את החלופות אפשר לבסס על `POST /what-if`.
 - **data:** לשלוח אירועים ל-`POST /events`. `/scenario/start` כבר מזרים את קובץ התרחיש, אז מחולל נפרד נדרש רק לתרחישים שלא יושבים בקובץ.
 
