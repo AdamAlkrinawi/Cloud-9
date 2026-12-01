@@ -49,14 +49,13 @@ class BriefingUnavailable(RuntimeError):
 def procedures(state: dict, limit: int = 3) -> List[dict]:
     """Playbooks for the most urgent events, from the procedures database (ai/knowledge.py)."""
     events = {e["id"]: e for e in state["events"]}
-    top = [events[i] for i in state["priority"][:6] if events[i]["risk"]["score"] > 0]
+    top = [events[i] for i in distinct(state, state["priority"])[:6] if events[i]["risk"]["score"] > 0]
     ranked: List[str] = []
-    for event in top:                       # the best playbook for each urgent event, in order
+    for event in top:                       # the best playbook of each urgent report, in order
         query = "{} {}".format(_report_text(event, "title") or "", _report_text(event, "description") or "")
-        for passage in knowledge.search(query, [event.get("category")], limit=5, per_doc=1):
-            if passage["doc_id"] not in ranked:
-                ranked.append(passage["doc_id"])
-                break
+        found = knowledge.search(query, [event.get("category")], limit=3, per_doc=1)
+        if found and found[0]["doc_id"] not in ranked:
+            ranked.append(found[0]["doc_id"])   # a weaker second match is not used (see advice.py)
         if len(ranked) >= limit:
             break
     books = {b["doc_id"]: b for b in knowledge.playbooks()}
