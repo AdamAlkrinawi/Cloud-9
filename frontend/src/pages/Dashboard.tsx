@@ -10,9 +10,16 @@ import { BriefingPanel } from '../components/BriefingPanel'
 import { OpsPanel, Timeline } from '../components/OpsPanels'
 import { EventDetailModal } from '../components/EventDetailModal'
 import { NewTaskModal } from '../components/NewTaskModal'
+import { CyberMonitor } from '../components/cyber/CyberMonitor'
+import { useCyberSim } from '../cyber/useCyberSim'
+import type { View } from '../components/TopBar'
 
 export function Dashboard() {
   const { state, connected, briefing, briefingLoading, scenario } = useLiveState()
+  // Lives here (not in the cyber screen) so the simulation keeps running while you look at the command view.
+  const cyber = useCyberSim()
+  const [view, setView] = useState<View>('command')
+  const cyberAlert = ['detected', 'active'].includes(cyber.sim.phase) ? 'alert' : cyber.sim.phase === 'suspicious' ? 'suspicious' : 'none'
   const [selected, setSelected] = useState<string | null>(null)
   const [detail, setDetail] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
@@ -24,8 +31,10 @@ export function Dashboard() {
 
   return (
     <div className="flex min-h-full flex-col xl:h-screen">
-      <TopBar state={state} connected={connected} briefing={briefing} scenario={scenario} onNewTask={() => setCreating(true)} onError={onError} />
+      <TopBar state={state} connected={connected} briefing={briefing} scenario={scenario} onNewTask={() => setCreating(true)} onError={onError}
+        view={view} onView={setView} cyberAlert={cyberAlert} />
       {!connected && <div className="bg-red-900/40 px-4 py-1 text-xs text-red-200">אין חיבור לשרת ב-{API_BASE}. ודאו שה-backend רץ (./dev.sh או uvicorn backend.main:app --port 8000).</div>}
+      {view === 'cyber' ? <CyberMonitor cyber={cyber} state={state} onError={onError} /> :
       <main className="flex min-h-0 flex-1 flex-col gap-2 p-2">
         <ContinuityBar state={state} />
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 xl:grid-cols-12">
@@ -44,7 +53,7 @@ export function Dashboard() {
         <footer className="text-center text-[10px] text-ops-muted">
           אב-טיפוס להדגמה · כל האירועים בתרחיש בדויים · המערכת רק מציעה, וכל פעולה דורשת אישור של מנהל האירוע
         </footer>
-      </main>
+      </main>}
       {detail && state && <EventDetailModal id={detail} state={state} onClose={() => setDetail(null)} onSelect={open} />}
       {creating && state && <NewTaskModal state={state} onClose={() => setCreating(false)} onError={onError} />}
       {toast && (

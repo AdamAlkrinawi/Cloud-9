@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Bot, Cpu, Play, Plus, RotateCcw, ShieldAlert, Wifi, WifiOff, Zap } from 'lucide-react'
+import { Bot, Cpu, LayoutDashboard, Play, Plus, Radar, RotateCcw, ShieldAlert, Wifi, WifiOff, Zap } from 'lucide-react'
 import type { Briefing, ScenarioStatus, State } from '../types'
 import { api } from '../services/api'
 import { BAND_LABEL, fmtTime, LEVEL_COLOR, scoreBand } from '../utils'
 import { Button } from './ui'
 
-export function TopBar({ state, connected, briefing, scenario, onNewTask, onError }: {
+export type View = 'command' | 'cyber'
+
+export function TopBar({ state, connected, briefing, scenario, onNewTask, onError, view, onView, cyberAlert }: {
   state: State | null; connected: boolean; briefing: Briefing | null; scenario: ScenarioStatus | null
   onNewTask: () => void; onError: (m: string) => void
+  view: View; onView: (v: View) => void; cyberAlert: 'none' | 'suspicious' | 'alert'
 }) {
   const [now, setNow] = useState(new Date())
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t) }, [])
@@ -31,6 +34,17 @@ export function TopBar({ state, connected, briefing, scenario, onNewTask, onErro
           <div className="text-[10px] tracking-wider text-ops-muted">תמונת מצב לחירום · באר שבע</div>
         </div>
       </div>
+
+      <nav className="flex rounded-md border border-ops-border bg-ops-bg p-0.5 text-[11px] font-semibold" aria-label="בחירת מסך">
+        {([['command', 'מרכז שליטה', <LayoutDashboard size={13} key="c" />], ['cyber', 'ניטור סייבר חי', <Radar size={13} key="r" />]] as [View, string, JSX.Element][]).map(([v, l, ic]) => (
+          <button key={v} onClick={() => onView(v)} aria-pressed={view === v}
+            className={`flex items-center gap-1 rounded px-2.5 py-1 ${view === v ? 'bg-sky-600/80 text-white' : 'text-ops-muted hover:text-slate-200'}`}>
+            {ic}{l}
+            {v === 'cyber' && cyberAlert !== 'none' && (
+              <span className={`rounded px-1 text-[9px] text-white ${cyberAlert === 'alert' ? 'animate-pulse bg-red-500' : 'bg-amber-500'}`}>
+                {cyberAlert === 'alert' ? 'התראה' : 'חשד'}</span>)}
+          </button>))}
+      </nav>
 
       <div className="font-mono text-xs text-slate-300">
         <div>{now.toLocaleDateString('he-IL', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</div>

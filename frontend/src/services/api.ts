@@ -38,6 +38,8 @@ export const api = {
   whatIf: (actions: Action[]) => post<WhatIfResult>('/what-if', { actions }),
   startScenario: (speed: number) => post(`/scenario/start?speed=${speed}`),
   resetScenario: () => post('/scenario/reset'),
+  /** Existing ingest endpoint (data/schema/event.schema.json). */
+  postEvent: (event: Record<string, unknown>) => post('/events', event),
 }
 
 /** Connects to WS /live. Every message carries the full state. Reconnects on drop. */
