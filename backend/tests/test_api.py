@@ -306,6 +306,17 @@ class Api(unittest.TestCase):
         self.assertEqual(self.client.post("/tasks/{}/arrival".format(task["id"]), json={}).status_code, 409)
         self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
 
+    def test_a_unit_that_does_not_drive_gets_no_trip(self):
+        self.client.post("/scenario/start", params={"speed": 0, "scenario_id": "scenario-quake"})
+        task = self.client.post("/tasks", json={"suggestion_id": "quake-public-guidance:INC-Q1",
+                                                "resource_id": "res-spokesperson"}).json()
+        self.assertEqual(task["status"], "assigned")
+        self.assertNotIn("field", task)                 # the spokesperson has no place to drive from
+        engineer = self.client.post("/tasks", json={"suggestion_id": "engineer-check:INC-Q12",
+                                                    "resource_id": "res-engineer"}).json()
+        self.assertEqual(engineer["field"]["phase"], "dispatched")   # the engineer drives to the school
+        self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
+
     def test_a_radio_message_nobody_can_place_waits_for_the_commander(self):
         self.client.post("/scenario/start", params={"speed": 0, "scenario_id": "scenario-quake"})
         first = self.client.post("/tasks", json={"suggestion_id": "rescue-collapse:INC-Q2",

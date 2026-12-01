@@ -247,7 +247,12 @@
       "id": "res-engineer",
       "type": "engineer",
       "name": "מהנדס קונסטרוקציה עירוני",
-      "status": "available"
+      "base": "מחלקת ההנדסה, עיריית באר שבע",
+      "status": "available",
+      "location": {
+        "lat": 31.2496,
+        "lng": 34.7996
+      }
     },
     {
       "id": "res-generator-d",

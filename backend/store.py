@@ -262,19 +262,21 @@ class Store:
                 "event_id": lead["id"]}
 
     def _plan_trip(self, task: dict) -> None:
-        """The unit was just given this task: where it starts, the way there on real streets, the drive time."""
+        """The unit was just given this task: where it starts, the way there on real streets, the drive time.
+        Only a unit that drives somewhere is tracked: one with a place of its own, sent to a place. The
+        spokesperson or the backup phone lines get no trip and no radio reports; their task is just a task."""
         unit = self.resources[task["resource_id"]]
         start, end = unit.get("location"), self._destination(task)
-        field = {"unit_id": unit["id"], "phase": "dispatched", "phase_text": PHASE_TEXT["dispatched"],
-                 "from": None, "to": end, "route": None, "on_streets": False, "distance_km": None,
-                 "eta_minutes": None, "trip": None, "updates": []}
-        if start and end:
-            way = routing.route(self.scenario.get("map"), start, end)
-            field.update({
-                "from": {"lat": start["lat"], "lng": start["lng"], "name": unit.get("base") or unit["name"]},
-                "route": way["points"], "on_streets": way["on_streets"],
-                "distance_km": round(way["metres"] / 1000, 1), "eta_minutes": routing.eta_minutes(way["metres"])})
-        task["field"] = field
+        if not (start and end):
+            task.pop("field", None)
+            return
+        way = routing.route(self.scenario.get("map"), start, end)
+        task["field"] = {
+            "unit_id": unit["id"], "phase": "dispatched", "phase_text": PHASE_TEXT["dispatched"],
+            "from": {"lat": start["lat"], "lng": start["lng"], "name": unit.get("base") or unit["name"]},
+            "to": end, "route": way["points"], "on_streets": way["on_streets"],
+            "distance_km": round(way["metres"] / 1000, 1), "eta_minutes": routing.eta_minutes(way["metres"]),
+            "trip": None, "updates": []}
 
     def _drive(self, field: dict, minutes: Optional[float], started: Optional[int] = None) -> None:
         """Start (or restart) the drive on the map: `minutes` of world time, shown `self.speed` times faster."""
