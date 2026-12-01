@@ -20,7 +20,7 @@ import time
 from typing import Callable, Dict, List, Optional
 
 from . import knowledge
-from .briefing import MODEL, BriefingUnavailable, _numbers, _report_text, check_sentence, ollama
+from .briefing import MODEL, BriefingUnavailable, _numbers, _report_text, check_sentence, ollama, resource_conflicts
 
 RESOURCE_WORDS = {
     "search_rescue": "חילוץ", "fire_team": "כבאות", "ambulance": "מד״א", "security_patrol": "משטרה",
@@ -98,6 +98,7 @@ def incident_facts(state: dict, incident: dict) -> dict:
                              for t in state.get("tasks", []) if ids & set(t["event_ids"])],
         "free_resources": [{"type": r["type"], "name": r["name"], "status": r["status"]}
                            for r in state["resources"] if r.get("status") in ("available", "standby")],
+        "resource_conflicts": resource_conflicts(state, ids),
     }
 
 
@@ -110,6 +111,10 @@ Return JSON: {"summary": one sentence on what this incident needs right now,
    "why": one sentence grounded in FACTS, "steps": 2-4 short steps taken from the procedure,
    "resource_type": one of the given resource types or "", "procedure": the id of the procedure it follows},
  "caution": one sentence: what is uncertain or what must not be done}
+
+If FACTS.resource_conflicts is not empty, the FIRST option must deal with it: say plainly that no unit of
+that kind is free for this incident, where the unit is suggested instead (from FACTS), and what a free unit
+from FACTS.free_resources can do meanwhile; the choice between the sites is the commander's.
 
 Rules: follow the procedures, do not invent new ones. Every option names exactly one procedure id from
 PROCEDURES. resource_type must be one of RESOURCE_TYPES. Use only numbers and ids that appear in FACTS.
@@ -141,7 +146,8 @@ def from_procedures(state: dict, incident: dict, books: List[dict]) -> dict:
                         "steps": book["steps"][:4], "resource_type": kind, "procedure": book["doc_id"]})
     return {"incident_id": incident["id"], "source": "procedures", "summary": incident["label"],
             "options": options, "caution": books[0]["limits"] if books else "",
-            "procedures": books}
+            "procedures": books,
+            "conflicts": resource_conflicts(state, set(incident["event_ids"]))}
 
 
 def build_advice(state: dict, incident_id: str,
@@ -199,6 +205,7 @@ def build_advice(state: dict, incident_id: str,
         "options": kept,
         "caution": knowledge.plain(caution) if check_sentence(caution, allowed, ids) is None else fallback["caution"],
         "procedures": books,
+        "conflicts": fallback["conflicts"],          # from the state, not from the model
         "checks": {"options": len(kept) + len(dropped), "kept": len(kept), "dropped": dropped},
         "seconds": round(time.time() - started, 1),
         "resource_words": {t: RESOURCE_WORDS.get(t, t) for t in types},

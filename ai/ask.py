@@ -17,7 +17,7 @@ from typing import Callable, List, Optional
 from backend.briefing import distinct
 
 from . import knowledge
-from .briefing import MODEL, BriefingUnavailable, _numbers, _report_text, check_sentence, ollama
+from .briefing import MODEL, BriefingUnavailable, _numbers, _report_text, check_sentence, ollama, resource_conflicts
 
 MAX_QUESTION = 300
 UNSURE = "לא הצלחתי לנסח תשובה שנבדקה מול תמונת המצב. אפשר לשאול אחרת, או לפתוח את התקרית."
@@ -67,6 +67,7 @@ def state_facts(state: dict) -> dict:
             "resource": resources.get(t.get("resource_id") or "", {}).get("name")}
             for t in state.get("tasks", [])],
         "resources": [{"name": r["name"], "type": r["type"], "status": r["status"]} for r in state["resources"]],
+        "resource_conflicts": resource_conflicts(state),
     }
 
 

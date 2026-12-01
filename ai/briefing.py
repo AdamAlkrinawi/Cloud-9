@@ -80,6 +80,29 @@ def _report_text(event: dict, field: str) -> Optional[str]:
     return event.get(field)
 
 
+def resource_conflicts(state: dict, event_ids: Optional[set] = None) -> List[dict]:
+    """Suggestions that got no unit because every free unit of that kind is suggested elsewhere.
+
+    "Which resources are free?" is a question of the challenge; the model gets the answer from
+    the state instead of having to infer it (it did not, when it had to)."""
+    suggestions = state.get("suggested_tasks", [])
+    holders: Dict[str, List[dict]] = {}
+    for s in suggestions:
+        if s.get("suggested_resource_id"):
+            holders.setdefault(s.get("resource_type"), []).append(s)
+    out = []
+    for s in suggestions:
+        if s.get("suggested_resource_id") or (event_ids is not None and not event_ids & set(s["event_ids"])):
+            continue
+        out.append({
+            "task_without_unit": s["title"], "priority": s["priority"], "for_reports": s["event_ids"],
+            "kind_of_unit": s.get("resource_type"),
+            "same_kind_suggested_for": [{"unit": h.get("suggested_resource_name"), "task": h["title"],
+                                         "for_reports": h["event_ids"]} for h in holders.get(s.get("resource_type"), [])],
+        })
+    return out
+
+
 def facts(state: dict, skeleton: dict) -> dict:
     """Everything the model may say, taken from the state. Nothing else is allowed in."""
     events = {e["id"]: e for e in state["events"]}

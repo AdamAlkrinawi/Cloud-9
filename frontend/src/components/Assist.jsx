@@ -81,6 +81,14 @@ export function Advice({ inc, state, toast, historic }) {
       )}
       {advice && (
         <>
+          {(advice.conflicts || []).map((c, i) => (
+            <div key={i} className="conflict advice-conflict">
+              ⚠ <b>אין {RESOURCE_TYPE[c.kind_of_unit] || c.kind_of_unit} פנוי לתקרית הזו</b>
+              {c.same_kind_suggested_for.length > 0
+                ? <> · {c.same_kind_suggested_for.map((h) => `${h.unit} מוצע ל"${h.task}" (${h.for_reports.join(', ')})`).join('; ')}. ההחלטה בין האתרים של המפקד.</>
+                : <> · אין יחידה כזו בעיר.</>}
+            </div>
+          ))}
           {advice.summary && <div className="advice-sum">{advice.summary}</div>}
           <div className="advice-opts">
             {advice.options.map((o, i) => (

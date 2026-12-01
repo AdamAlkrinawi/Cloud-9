@@ -131,3 +131,15 @@ class Questions(unittest.TestCase):
             return {"answer": "יש 57 הרוגים בשכונה ב׳ (Q4).", "event_ids": ["Q4"], "procedure_ids": []}
         result = answer(state, "כמה נפגעים יש?", llm=invents)
         self.assertEqual((result["source"], result["answer"]), ("none", UNSURE))
+
+
+class ResourceConflicts(unittest.TestCase):
+    def test_second_collapse_is_told_where_the_only_rescue_unit_went(self):
+        from ai.briefing import resource_conflicts
+        state = state_of("scenario-quake")
+        conflicts = resource_conflicts(state, {"Q13"})
+        self.assertEqual(len(conflicts), 1)
+        self.assertEqual(conflicts[0]["kind_of_unit"], "search_rescue")
+        self.assertEqual(conflicts[0]["same_kind_suggested_for"][0]["for_reports"], ["Q4", "Q2", "Q3"])
+        advice = build_advice(state, "INC-Q13", offline=True)
+        self.assertEqual(advice["conflicts"], conflicts)

@@ -453,3 +453,4 @@ code { font-family: var(--mono); font-size: .92em; background: var(--panel2); pa
   .continuity { gap: 8px; }
 }
 .map-reset { position: absolute; top: 10px; inset-inline-end: 12px; z-index: 4; }
+.advice-conflict { border-color: var(--high); background: color-mix(in srgb, var(--high) 10%, transparent); font-size: 12.5px; margin-bottom: 8px; }
