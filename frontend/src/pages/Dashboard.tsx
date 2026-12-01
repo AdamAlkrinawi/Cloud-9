@@ -10,6 +10,7 @@ import { BriefingPanel } from '../components/BriefingPanel'
 import { OpsPanel, Timeline } from '../components/OpsPanels'
 import { EventDetailModal } from '../components/EventDetailModal'
 import { NewTaskModal } from '../components/NewTaskModal'
+import { UnderAttackBar } from '../components/UnderAttackBar'
 
 export function Dashboard() {
   const { state, connected, briefing, briefingLoading, scenario } = useLiveState()
@@ -27,6 +28,7 @@ export function Dashboard() {
       <TopBar state={state} connected={connected} briefing={briefing} scenario={scenario} onNewTask={() => setCreating(true)} onError={onError} />
       {!connected && <div className="bg-red-900/40 px-4 py-1 text-xs text-red-200">אין חיבור לשרת ב-{API_BASE}. ודאו שה-backend רץ (./dev.sh או uvicorn backend.main:app --port 8000).</div>}
       <main className="flex min-h-0 flex-1 flex-col gap-2 p-2">
+        <UnderAttackBar state={state} onSelect={open} />
         <ContinuityBar state={state} />
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 xl:grid-cols-12">
           <div className="h-[520px] xl:col-span-3 xl:h-auto xl:min-h-0">
