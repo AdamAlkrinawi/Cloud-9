@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { get, patch, post } from '../api'
 import { CATEGORY, FLAG, PRIORITY, RESOURCE_STATUS, SOURCE, TASK_STATUS, TIMELINE_KIND, clock, level, minutes, num } from '../util'
 import { Ring } from './IncidentPanel'
+import { aiStatus } from './Assist'
 
 // ------------------------------------------------------------------ incidents + ranked list
 export function IncidentList({ state, selected, onSelect, lens }) {
@@ -26,7 +27,12 @@ export function IncidentList({ state, selected, onSelect, lens }) {
                 <Ring score={i.score} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <h3>{i.label}</h3>
-                  <div className="meta"><span style={{ color: lv.color, fontWeight: 700 }}>{lv.he}</span><span>{i.id}</span><span>{i.event_ids.length} דיווחים</span>{!i.standalone && <span style={{ color: 'var(--violet)' }}>⧉ מאוחד</span>}</div>
+                  <div className="meta"><span style={{ color: lv.color, fontWeight: 700 }}>{lv.he}</span><span>{i.id}</span><span>{i.event_ids.length} דיווחים</span>{!i.standalone && <span style={{ color: 'var(--violet)' }}>⧉ מאוחד</span>}
+                    {(() => { // copies of one report (duplicate_of from the ML) - display only
+                      const seen = new Set(); let distinct = 0
+                      evs.forEach((e) => { if (!seen.has(e.id)) { distinct++; seen.add(e.id); (e.duplicate_of || []).forEach((d) => seen.add(d)) } })
+                      return distinct < evs.length ? <span className="chip warn" title="אותו אירוע דווח כמה פעמים; נספר פעם אחת">{evs.length} שיחות → {distinct === 1 ? 'דיווח אחד' : `${distinct} דיווחים`}</span> : null
+                    })()}</div>
                 </div>
               </div>
               <div className="sectors">
@@ -59,10 +65,11 @@ export function IncidentList({ state, selected, onSelect, lens }) {
 }
 
 // ------------------------------------------------------------------ AI briefing (GET /briefing, ai/briefing.py or fallback)
-export function Briefing({ state, onSelectEvent, toast }) {
+export function Briefing({ state, onSelectEvent, toast, tick = 0 }) {
   const [b, setB] = useState(null)
   const [err, setErr] = useState(null)
-  const key = `${state.generated_at}|${state.timeline.length}|${state.tasks.length}`
+  // refetch on every change of the picture, and when the local model finished writing (tick)
+  const key = `${state.generated_at}|${state.timeline.length}|${state.tasks.length}|${tick}`
   useEffect(() => {
     if (!state.events.length) { setB(null); return }
     let alive = true
@@ -72,7 +79,7 @@ export function Briefing({ state, onSelectEvent, toast }) {
   const refs = (ids) => (ids || []).map((id) => <button key={id} className="tool" style={{ cursor: 'pointer', marginInlineStart: 4 }} onClick={() => onSelectEvent(id)}>{id}</button>)
   const speak = () => {
     if (!b || !('speechSynthesis' in window)) { toast('הדפדפן לא תומך בהקראה', 'warning'); return }
-    const u = new SpeechSynthesisUtterance([...b.top_critical.map((x) => x.text), ...b.expected_impacts.map((x) => x.text)].join('. '))
+    const u = new SpeechSynthesisUtterance([b.headline, ...b.top_critical.map((x) => x.text), ...b.expected_impacts.map((x) => x.text)].filter(Boolean).join('. '))
     u.lang = 'he-IL'; speechSynthesis.cancel(); speechSynthesis.speak(u)
   }
   if (!state.events.length) return <div className="dim" style={{ padding: 20 }}>התדריך יופיע אחרי הדיווח הראשון.</div>
@@ -81,9 +88,15 @@ export function Briefing({ state, onSelectEvent, toast }) {
   return (
     <div className="scroll" style={{ paddingTop: 8 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, fontSize: 12 }}>
-        <span className={`chip ${b.source === 'ai' ? 'good' : 'warn'}`}>{b.source === 'ai' ? 'תדריך AI' : 'תדריך גיבוי (ללא מודל שפה)'}{b.error ? ' · המודל לא זמין' : ''}</span>
+        {(() => { const st = aiStatus(state, b); return <span className={`chip ${st.cls}`} title={b.error || ''}>{st.busy && <i className="spin" />}{st.text}</span> })()}
         <span className="dim">{clock(b.generated_at)} <button className="btn sm ghost" onClick={speak} title="הקראה">🔊</button></span>
       </div>
+      {b.headline && (
+        <div className="card headline-card" style={{ marginBottom: 8 }}>
+          <h4><span>📋 התמונה עכשיו</span>{b.source === 'ai' && <span className="dim">נוסח על ידי מודל מקומי, המספרים נבדקו מול המצב</span>}</h4>
+          <div style={{ fontSize: 14, lineHeight: 1.5 }}>{b.headline}</div>
+        </div>
+      )}
       <div className="card" style={{ marginBottom: 8 }}>
         <h4><span>🔴 הקריטיים כרגע</span></h4>
         {b.top_critical.map((x, i) => <div key={i} className="msg ai" style={{ marginBottom: 6 }}>{i + 1}. {x.text}<div className="src">מקורות:{refs(x.event_ids)}</div></div>)}
@@ -100,6 +113,11 @@ export function Briefing({ state, onSelectEvent, toast }) {
         <div className="card" style={{ marginBottom: 8 }}>
           <h4><span>⛨ לא מאומת</span></h4>
           {b.unverified.map((x, i) => <div key={i} style={{ fontSize: 13, marginBottom: 6 }}>{x.suspected_deepfake && <span className="chip hot">חשד ל-Deepfake</span>} {x.text}{refs(x.event_ids)}</div>)}
+        </div>
+      )}
+      {b.knowledge?.length > 0 && (
+        <div className="dim" style={{ fontSize: 11.5, margin: '0 0 8px' }}>
+          נהלים שנשלפו מהמאגר: {b.knowledge.map((k) => <span key={k.doc_id} className="chip violet" title={k.title} style={{ marginInlineStart: 4 }}>{k.doc_id}</span>)}
         </div>
       )}
       <div className="card">

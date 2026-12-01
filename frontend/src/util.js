@@ -40,6 +40,13 @@ export const FLAG = {
   unverified: { he: 'לא מאומת', cls: 'warn' },
   needs_verification: { he: 'נדרש אימות', cls: 'warn' },
   suspected_disinformation: { he: 'חשד למידע מזויף', cls: 'hot' },
+  suspected_prompt_injection: { he: 'ניסיון הטעיה (הוראות למודל)', cls: 'hot' },
+  suspected_flooding: { he: 'הצפת דיווחים זהים', cls: 'warn' },
+}
+
+export const RESOURCE_TYPE = {
+  search_rescue: 'חילוץ', fire_team: 'כבאות', ambulance: 'מד״א', security_patrol: 'משטרה', field_team: 'צוות שטח',
+  engineer: 'מהנדס', generator: 'גנרטור', it_team: 'מערכות מידע', backup_facility: 'מתקן גיבוי', communications: 'דוברות',
 }
 
 export const COMPONENT = {

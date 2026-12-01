@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { patch, post } from '../api'
 import { CATEGORY, COMPONENT, FLAG, PRIORITY, SOURCE, TASK_STATUS, clock, level, minutes, num, pct } from '../util'
+import { Advice } from './Assist'
 
 export function Ring({ score, size = 52 }) {
   const lv = level(score), r = size / 2 - 5, c = 2 * Math.PI * r
@@ -153,6 +154,7 @@ export default function IncidentPanel({ inc, state, onClose, onPreview, preview,
             <div className="now"><small>למה זה אירוע אחד</small><b>{inc.explanation}</b></div>
           </div>
         </div>
+        {lens !== 'mayor' && <Advice inc={inc} state={state} toast={toast} historic={historic} />}
         {lens !== 'mayor' && <Decisions inc={inc} state={state} preview={preview} onPreview={onPreview} peek={false} setPeek={setPeek} toast={toast} historic={historic} />}
         <div className="card">
           <h4><span>למה הציון {Math.round(lead?.risk?.score || 0)}? (האירוע המוביל {lead?.id})</span><span className="chip">ודאות {pct(lead?.confidence?.value)}</span></h4>

@@ -5,6 +5,7 @@ import CityMap from './components/CityMap'
 import IncidentPanel from './components/IncidentPanel'
 import { Briefing, IncidentList, Tasks, Timeline, useToasts } from './components/Panels'
 import { BeforeAfter, SitrepModal, Verification } from './components/Views'
+import { UnderAttackBar } from './components/Assist'
 
 const LENSES = { commander: 'עדשה: מנהל אירוע', mayor: 'עדשה: ראש העיר', police: 'עדשה: משטרה', fire: 'עדשה: כיבוי והצלה', it: 'עדשה: IT וסייבר' }
 
@@ -60,6 +61,7 @@ export default function App() {
   const [scenarioId, setScenarioId] = useState('')
   const [speed, setSpeed] = useState(20)
   const [status, setStatus] = useState(null)
+  const [briefingTick, setBriefingTick] = useState(0) // bumps when the AI finished a briefing (/live reason "briefing")
   const [toasts, toast] = useToasts()
   const lastReason = useRef('')
 
@@ -68,6 +70,7 @@ export default function App() {
     const s = msg.state
     setLive(s)
     if (msg.reason === 'reset') { setHistory([]); setViewIdx(null); setSelected(null); setPreview(null); return }
+    if (msg.reason === 'briefing') { setBriefingTick((t) => t + 1); return }
     const seq = s.timeline.length ? s.timeline[s.timeline.length - 1].seq : 0
     setHistory((h) => (h.length && h[h.length - 1].seq === seq ? [...h.slice(0, -1), { seq, time: s.generated_at, state: s }] : [...h, { seq, time: s.generated_at, state: s }]))
     if (msg.reason.startsWith('event:') && s.events.length) {
@@ -122,6 +125,8 @@ export default function App() {
         <select className="select" value={lens} onChange={(e) => setLens(e.target.value)} title="אותו מצב, עדשה אחרת">
           {Object.entries(LENSES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
+        <button className="btn" onClick={() => window.open('/simulator.html', 'cloud9-simulator')} title="סימולטור תלת-ממדי: רעידת אדמה בבאר שבע, הדיווחים נשלחים לכאן בזמן אמת">🌍 סימולטור</button>
+        <button className="btn" onClick={() => window.open(`${API}/simulations/`, 'cloud9-attacks')} title="מתקפות סייבר מדומות ששולחות דיווח SOC">🛰 סייבר</button>
         <button className="btn" onClick={() => setSitrep(true)} disabled={!live.events.length}>SITREP</button>
         <button className={`btn ${wall ? 'on' : ''}`} onClick={() => { setWall(!wall); if (!wall) document.documentElement.requestFullscreen?.().catch(() => {}) }} title="מסך קיר">⛶</button>
         <div className="clock">
@@ -137,7 +142,10 @@ export default function App() {
         </div>
       </header>
 
-      <Headline state={state} onOpen={(id) => { setTab('cop'); setSelected(id) }} />
+      <div>{/* one grid row (.app rows: header, this, main, timeline) */}
+        <Headline state={state} onOpen={(id) => { setTab('cop'); setSelected(id) }} />
+        <UnderAttackBar state={state} onSelect={selectEvent} />
+      </div>
 
       {tab === 'cop' && (
         <div className="main">
@@ -161,7 +169,7 @@ export default function App() {
               <button className={side === 'brief' ? 'on' : ''} onClick={() => setSide('brief')}>🤖 תדריך AI</button>
               <button className={side === 'tasks' ? 'on' : ''} onClick={() => setSide('tasks')}>☑ משימות ומשאבים {state.summary.unassigned_critical_tasks > 0 && <span className="chip hot" style={{ marginInlineStart: 4 }}>{state.summary.unassigned_critical_tasks}</span>}</button>
             </div>
-            {side === 'brief' ? <Briefing state={live} onSelectEvent={selectEvent} toast={toast} /> : <Tasks state={state} toast={toast} lens={lens} historic={!!historic} />}
+            {side === 'brief' ? <Briefing state={live} tick={briefingTick} onSelectEvent={selectEvent} toast={toast} /> : <Tasks state={state} toast={toast} lens={lens} historic={!!historic} />}
           </aside>
         </div>
       )}

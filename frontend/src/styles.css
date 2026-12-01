@@ -370,3 +370,40 @@ table.t td.h { font-family: var(--mono); font-size: 11px; color: var(--mute); }
 .continuity b { font-family: var(--mono); font-size: 14px; margin-inline-end: 3px; }
 div.opt { cursor: pointer; }
 code { font-family: var(--mono); font-size: .92em; background: var(--panel2); padding: 0 4px; border-radius: 4px; }
+
+/* --- added: cyber attack bar, AI status, advice from the procedures (RAG) ------------------- */
+.attack-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 12px 8px; padding: 8px 12px;
+  border: 2px solid var(--crit); border-radius: var(--r); background: color-mix(in srgb, var(--crit) 16%, var(--bg2));
+  color: #ffe4ea; font-size: 13px; }
+.attack-bar button { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--crit) 70%, transparent); background: color-mix(in srgb, var(--crit) 25%, transparent);
+  color: inherit; font: inherit; }
+.attack-bar button:hover { background: color-mix(in srgb, var(--crit) 40%, transparent); }
+.beacon { width: 8px; height: 8px; border-radius: 50%; background: var(--crit); box-shadow: 0 0 0 0 var(--crit);
+  animation: beacon 1.4s infinite; display: inline-block; }
+@keyframes beacon { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--crit) 70%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
+.spin { display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border-radius: 50%;
+  border: 2px solid currentColor; border-top-color: transparent; animation: spin .8s linear infinite; vertical-align: -1px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.headline-card { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
+.advice .advice-wait { display: flex; align-items: center; gap: 10px; }
+.advice .advice-wait .msg { margin: 0; }
+.advice-sum { font-weight: 600; margin-bottom: 8px; }
+.advice-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.advice-opt { border: 1px solid var(--line2); border-radius: 8px; padding: 8px 10px; background: var(--panel2);
+  display: flex; flex-direction: column; gap: 6px; }
+.advice-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.advice-opt ul, .advice-book ul { margin: 0; padding-inline-start: 18px; font-size: 12.5px; color: var(--dim); }
+.advice-opt .btn { align-self: flex-start; }
+.advice-opt button.chip { cursor: pointer; font: inherit; font-size: 11.5px; }
+.advice-book { margin-top: 8px; padding: 8px 10px; border-radius: 8px; border: 1px dashed var(--violet); }
+.advice-caution { margin-top: 8px; font-size: 12.5px; color: var(--med); }
+/* the page never grows wider than the screen: long scenario names are cut, not the side panels */
+.app { grid-template-columns: minmax(0, 1fr); }
+.header { min-width: 0; }
+.ctrl .select { max-width: 210px; text-overflow: ellipsis; }
+@media (max-width: 1680px) {
+  .header { gap: 10px; padding: 0 12px; }
+  .header .brand b { font-size: 13px; }
+  .header .btn { padding-inline: 9px; }
+}
