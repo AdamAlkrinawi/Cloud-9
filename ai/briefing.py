@@ -275,6 +275,19 @@ def ollama(messages: List[dict], schema: dict, model: str = MODEL) -> dict:
         raise BriefingUnavailable("the model did not return JSON") from error
 
 
+def warm_up() -> bool:
+    """Load the model into memory now, so the first briefing does not also wait for the load."""
+    body = {"model": MODEL, "keep_alive": "30m"}           # no prompt: Ollama only loads the model
+    request = urllib.request.Request(HOST + "/api/generate", data=json.dumps(body).encode("utf-8"),
+                                     headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=90) as response:
+            response.read()
+        return True
+    except (urllib.error.URLError, OSError):
+        return False
+
+
 # --- the briefing -----------------------------------------------------------------------
 
 def build_briefing(state: dict, llm: Optional[Callable[[List[dict], dict], dict]] = None) -> dict:

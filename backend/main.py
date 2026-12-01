@@ -8,6 +8,7 @@ Interactive docs: http://localhost:8000/docs
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -21,7 +22,15 @@ from .assistant import Assistant
 from .briefing import build_fallback
 from .store import ROOT, TASK_PRIORITIES, TASK_STATUSES, Store, list_scenarios, load_event_schema
 
-app = FastAPI(title="Cloud-9 Unified Crisis Command Center", version="0.1.0")
+@asynccontextmanager
+async def lifespan(_app):
+    if assistant.available():          # load the local model now, not when the first report arrives
+        from ai.briefing import warm_up
+        asyncio.get_running_loop().run_in_executor(None, warm_up)
+    yield
+
+
+app = FastAPI(title="Cloud-9 Unified Crisis Command Center", version="0.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 store = Store()

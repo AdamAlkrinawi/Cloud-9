@@ -69,7 +69,12 @@ export default function App() {
     lastReason.current = msg.reason
     const s = msg.state
     setLive(s)
-    if (msg.reason === 'reset') { setHistory([]); setViewIdx(null); setSelected(null); setPreview(null); return }
+    if (msg.reason === 'reset') {
+      setHistory([]); setViewIdx(null); setSelected(null); setPreview(null)
+      // the city may have changed (the 3D simulator switches to the earthquake): follow the server
+      get('/scenarios').then((l) => { setScenarios(l); const a = l.find((x) => x.active); if (a) setScenarioId(a.scenario_id) }).catch(() => {})
+      return
+    }
     if (msg.reason === 'briefing') { setBriefingTick((t) => t + 1); return }
     const seq = s.timeline.length ? s.timeline[s.timeline.length - 1].seq : 0
     setHistory((h) => (h.length && h[h.length - 1].seq === seq ? [...h.slice(0, -1), { seq, time: s.generated_at, state: s }] : [...h, { seq, time: s.generated_at, state: s }]))

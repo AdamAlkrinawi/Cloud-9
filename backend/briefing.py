@@ -100,6 +100,8 @@ def headline(state: dict) -> str:
     else:
         first = "{} אירועים קריטיים כרגע ({})".format(len(critical), ", ".join(e["id"] for e in critical[:6]))
     names = ", ".join(f["service_name"] for f in forecast[:3])
+    if len(forecast) > 3:
+        names += " ועוד {}".format(len(forecast) - 3)
     if not forecast:
         second = "אין שירות שצפוי להיפגע בשעה הקרובה"
     elif len(forecast) == 1:

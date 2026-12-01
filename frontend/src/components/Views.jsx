@@ -37,7 +37,7 @@ export function BeforeAfter({ state }) {
               </div>
             ))}
             <div className="silo" style={{ display: 'grid', placeItems: 'center', textAlign: 'center', color: '#ff8a9c' }}>
-              <div>אין קשר בין המסכים.<br />אף מסך לא יודע שהמוקד נפל<br />בגלל הטלפוניה בענן.</div>
+              <div>אין קשר בין המסכים.<br />אף מסך לא רואה ש-{state.summary.events} הדיווחים<br />הם בעצם {state.summary.incidents} תקריות.</div>
             </div>
           </div>
         </div>
