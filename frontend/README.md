@@ -15,3 +15,31 @@
 - ממשק בעברית, מימין לשמאל.
 - סטטוס וחומרה לא מסומנים בצבע בלבד, תמיד גם במילה ("קריטי", "גבוה").
 - מונה מדדי רציפות תפקודית גלוי לאורך כל ההדגמה.
+
+## הרצה
+
+השרת (`backend/`, פורט 8000) צריך לרוץ קודם. אחר כך:
+
+```bash
+cd frontend
+npm install        # בפעם הראשונה בלבד
+npm run dev        # http://localhost:5173
+```
+
+- ה-Dashboard מתחבר ישירות ל-`ws://localhost:8000/live` ול-REST של אותו שרת (CORS פתוח).
+- שרת אחר ברשת: `VITE_API_URL=http://<IP>:8000 npm run dev`
+- בדיקת טיפוסים ו-build: `npm run build`
+
+## מבנה
+
+| קובץ | מסך / תפקיד |
+|---|---|
+| `src/hooks/useLiveState.ts` | חיבור ל-`WS /live`, קריאה מחדש של `/briefing` אחרי כל הודעה |
+| `src/components/ContinuityBar.tsx` | מונה רציפות תפקודית (גלוי כל הזמן) |
+| `src/components/EventList.tsx` | רשימה מדורגת לפי `priority`, עם `risk.explanation` ודגלי אימות |
+| `src/components/CopMap.tsx` | מפת COP: אירועים, קישורים בין אירועים, שכבת שירותים, משאבים |
+| `src/components/BriefingPanel.tsx` | תדריך ה-AI (כל משפט מקושר לאירועים), תקריות, תחזית |
+| `src/components/OpsPanels.tsx` | הצעות (אישור + מה-אם), לוח משימות, משאבים, ציר זמן |
+| `src/components/EventDetailModal.tsx` | כל מה שה-state אומר על אירוע אחד |
+
+הלקוח לא מחשב ציונים, קיבוצים או תחזיות: הכול מגיע מה-state. רמת הסיכון במילים (קריטי/גבוה/בינוני/נמוך) היא רק תווית תצוגה לציון: 80+ / 60+ / 30+.
