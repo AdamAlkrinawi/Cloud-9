@@ -20,38 +20,42 @@ export const vec3 = (p, y = 0) => {
   return new THREE.Vector3(x, y, z)
 }
 
-// The 3D world needs fixed anchors to lay out landmark geometry (Soroka, the substation, the
-// collapsed building ...). They are read from the scenario served by GET /scenarios/scenario-quake.
-// The defaults below mirror data/scenarios/scenario-quake.json and are used only to draw the city
-// when the server cannot be reached; reports are never sent from them.
+// The 3D world needs fixed anchors to place what the scenes act on (the collapsing buildings, the
+// substation, the pumping station ...). They are read from the scenario served by
+// GET /scenarios/scenario-quake. The defaults below mirror data/scenarios/scenario-quake.json and are
+// used only to lay out the 3D world when the server cannot be reached; reports are never sent from them.
 const DEFAULT_ANCHORS = {
-  hotline: { lat: 31.251, lng: 34.788 },
-  soroka: { lat: 31.2585, lng: 34.8002 },
-  rager: { lat: 31.2525, lng: 34.7985 },
-  substation: { lat: 31.262, lng: 34.812 },
-  pump: { lat: 31.263, lng: 34.815 },
-  water: { lat: 31.265, lng: 34.818 },
-  collapse: { lat: 31.2557, lng: 34.7862 },
-  gas: { lat: 31.2405, lng: 34.7885 },
-  fire: { lat: 31.2408, lng: 34.7881 },
-  school: { lat: 31.2615, lng: 34.788 },
+  hotline: { lat: 31.24976, lng: 34.79982 },
+  soroka: { lat: 31.25822, lng: 34.80207 },
+  rager: { lat: 31.25251, lng: 34.79878 },
+  substation: { lat: 31.25904, lng: 34.81286 },
+  pump: { lat: 31.2626, lng: 34.8112 },
+  water: { lat: 31.26527, lng: 34.80832 },
+  collapse: { lat: 31.25751, lng: 34.78661 },
+  gas: { lat: 31.24062, lng: 34.78785 },
+  fire: { lat: 31.2407, lng: 34.78791 },
+  school: { lat: 31.26375, lng: 34.78873 },
+  sce: { lat: 31.24996, lng: 34.78942 },
 }
+// OpenStreetMap buildings the scenes act on (raw.osm_building of Q2-Q4, Q5/Q6, Q13)
+const DEFAULT_OSM = { collapse: 370381370, fire: 369921886, sce: 148601457 }
 
 const DEFAULT_STATIONS = {
   'res-rescue-hfc': { type: 'search_rescue', location: { lat: 31.238, lng: 34.776 } },
   'res-fire-1': { type: 'fire_team', location: { lat: 31.247, lng: 34.796 } },
   'res-fire-2': { type: 'fire_team', location: { lat: 31.264, lng: 34.792 } },
-  'res-mda-1': { type: 'ambulance', location: { lat: 31.254, lng: 34.795 } },
-  'res-mda-2': { type: 'ambulance', location: { lat: 31.242, lng: 34.799 } },
-  'res-police-1': { type: 'security_patrol', location: { lat: 31.246, lng: 34.79 } },
+  'res-mda-1': { type: 'ambulance', location: { lat: 31.24866, lng: 34.792 } },
+  'res-mda-2': { type: 'ambulance', location: { lat: 31.2566, lng: 34.8008 } },
+  'res-police-1': { type: 'security_patrol', location: { lat: 31.24447, lng: 34.79988 } },
   'res-field-1': { type: 'field_team', location: { lat: 31.25, lng: 34.785 } },
   'res-generator-d': { type: 'generator', location: { lat: 31.255, lng: 34.8 } },
 }
 
-// anchors in local metres, plus the resources that have a location (stations)
+// anchors in local metres, OSM ids, and the resources that have a location (stations)
 export function buildLayout(scenario) {
   const a = { ...DEFAULT_ANCHORS }
   const svc = Object.fromEntries((scenario?.services || []).filter((s) => s.location).map((s) => [s.id, s.location]))
+  const evs = Object.fromEntries((scenario?.events || []).map((e) => [e.id, e]))
   const ev = Object.fromEntries((scenario?.events || []).filter((e) => e.location).map((e) => [e.id, e.location]))
   const pick = (key, loc) => { if (loc) a[key] = loc }
   pick('hotline', svc['svc-hotline'])
@@ -69,13 +73,20 @@ export function buildLayout(scenario) {
   pick('gas', ev.Q5)
   pick('fire', ev.Q6)
   pick('school', ev.Q12)
+  pick('sce', ev.Q13)
+  const osmOf = (...ids) => ids.map((i) => evs[i]?.raw?.osm_building).find(Boolean)
+  const osm = {
+    collapse: osmOf('Q2', 'Q3', 'Q4') || DEFAULT_OSM.collapse,
+    fire: osmOf('Q6', 'Q5') || DEFAULT_OSM.fire,
+    sce: osmOf('Q13') || DEFAULT_OSM.sce,
+  }
 
   const anchors = Object.fromEntries(Object.entries(a).map(([k, p]) => [k, toLocal(p)]))
   let stations = Object.entries(DEFAULT_STATIONS).map(([id, r]) => ({ id, type: r.type, ...toLocal(r.location) }))
   if (scenario?.resources?.length) {
     stations = scenario.resources.filter((r) => r.location).map((r) => ({ id: r.id, type: r.type, name: r.name, ...toLocal(r.location) }))
   }
-  return { anchors, stations }
+  return { anchors, stations, osm }
 }
 
 // --- random + noise ------------------------------------------------------------------------

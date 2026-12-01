@@ -83,8 +83,8 @@ export const ROAD_REPEAT = 24
 
 export function roadTexture(kind, W) {
   const c = canvas(256, 512), ctx = c.getContext('2d')
-  const old = kind === 'oldstreet'
-  noiseFill(ctx, 256, 512, kind.length * 31, old ? [176, 162, 140] : [96, 95, 93], old ? [44, 40, 34] : [36, 36, 34], [4, 12, 32, 64])
+  const paved = kind === 'service'
+  noiseFill(ctx, 256, 512, kind.length * 31, paved ? [168, 160, 146] : [96, 95, 93], paved ? [40, 38, 34] : [36, 36, 34], [4, 12, 32, 64])
   const px = 256 / W, py = 512 / ROAD_REPEAT
   const X = (m) => m * px
   const solid = (m, col = 'rgba(236,236,228,.92)', wM = 0.16) => { ctx.fillStyle = col; ctx.fillRect(X(m) - (wM * px) / 2, 0, Math.max(1.5, wM * px), 512) }
@@ -92,27 +92,23 @@ export function roadTexture(kind, W) {
     ctx.fillStyle = col
     for (let y = 0; y < ROAD_REPEAT; y += dash + gap) ctx.fillRect(X(m) - Math.max(1.5, 0.15 * px) / 2, y * py, Math.max(1.5, 0.15 * px), dash * py)
   }
-  if (old) {
-    ctx.strokeStyle = 'rgba(90,80,66,.35)'
+  if (paved) {
+    ctx.strokeStyle = 'rgba(90,84,74,.3)'
     for (let y = 0; y < 512; y += 10) for (let x = (y / 10) % 2 ? 0 : 7; x < 256; x += 14) ctx.strokeRect(x, y, 14, 10)
     return toTexture(c)
   }
   // wear: darker tyre tracks
-  ctx.fillStyle = 'rgba(30,30,32,.18)'
-  const lanes = kind === 'boulevard' ? [2.9, 7.7, 12.5, 21.4, 26.2, 31] : kind === 'avenue' || kind === 'highway' ? [W * 0.13, W * 0.37, W * 0.63, W * 0.87] : [W * 0.3, W * 0.7]
+  ctx.fillStyle = 'rgba(30,30,32,.16)'
+  const lanes = kind === 'primary' ? [W / 6, W / 2, (5 * W) / 6] : [W * 0.28, W * 0.72]
   for (const l of lanes) { ctx.fillRect(X(l - 0.9), 0, 0.5 * px, 512); ctx.fillRect(X(l + 0.5), 0, 0.5 * px, 512) }
-  if (kind === 'boulevard') {
-    solid(0.8); solid(W - 0.8)
-    dashed(0.5 + 4.83); dashed(0.5 + 9.66)
-    dashed(19 + 4.83); dashed(19 + 9.66)
-    solid(14.6, 'rgba(232,196,72,.9)'); solid(19.4, 'rgba(232,196,72,.9)')
-  } else if (kind === 'avenue' || kind === 'highway') {
-    solid(0.7); solid(W - 0.7)
-    dashed(W * 0.25); dashed(W * 0.75)
-    solid(W / 2 - 0.25, kind === 'highway' ? 'rgba(232,196,72,.92)' : undefined); solid(W / 2 + 0.25, kind === 'highway' ? 'rgba(232,196,72,.92)' : undefined)
-  } else if (kind === 'street') {
-    dashed(W / 2, 3, 6)
-    solid(2.3, 'rgba(236,236,228,.55)', 0.12); solid(W - 2.3, 'rgba(236,236,228,.55)', 0.12)
+  if (kind === 'primary') {
+    solid(0.6); solid(W - 0.6, 'rgba(232,196,72,.9)')
+    dashed(W / 3); dashed((2 * W) / 3)
+  } else if (kind === 'secondary') {
+    solid(0.6); solid(W - 0.6)
+    dashed(W / 2, 4, 6)
+  } else {
+    dashed(W / 2, 3, 6, 'rgba(236,236,228,.6)')
   }
   return toTexture(c)
 }

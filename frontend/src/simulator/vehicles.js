@@ -169,8 +169,8 @@ export function routeRibbon(path, color) {
 
 // --- background traffic --------------------------------------------------------------------
 
-const LANE = { boulevard: 8.6, highway: 7.2, avenue: 5.2 }
-const KINDS = ['boulevard', 'avenue', 'highway']
+const LANE = { primary: 2.6, secondary: 2.8 }
+const KINDS = ['primary', 'secondary']
 
 export class Traffic {
   constructor(net, scene, count = 80, seed = 5) {

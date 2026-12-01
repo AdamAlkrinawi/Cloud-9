@@ -15,6 +15,7 @@ import { Sound } from './audio.js'
 import { Run, Sender, SCENARIO_ID, sourceHe, fmtClock, CALM_SECONDS } from './reports.js'
 import { Dispatch } from './dispatch.js'
 import { Hud } from './hud.js'
+import { loadMap } from './osm.js'
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
 const root = document.getElementById('app')
@@ -43,14 +44,30 @@ async function ensureScenario() {
 
 boot()
 
+// the real map (OpenStreetMap) is a static file next to the page: frontend/public/maps/beersheva.json
+async function fetchMap() {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await loadMap('maps/beersheva.json')
+    } catch (err) {
+      const b = document.getElementById('boot')
+      if (b) b.textContent = 'לא הצלחתי לטעון את מפת באר שבע (' + err.message + ') — מנסה שוב…'
+      await new Promise((r) => setTimeout(r, 2500))
+    }
+  }
+}
+
 async function boot() {
   hud.setConn('connecting', 'מתחבר לשרת…')
+  const mapP = fetchMap()
   const sc = await Promise.race([fetchScenario(), new Promise((r) => setTimeout(() => r(null), 1500))])
   if (sc?.city?.center) setCenter(sc.city.center)
   if (!sc) { hud.setScenario(null); ensureScenario() }
   const layout = buildLayout(sc || scenario)
+  const map = await mapP
+  hud.setAttribution(map.attribution)
 
-  const world = new World(stage).populate(layout)
+  const world = new World(stage).populate(layout, map)
   document.getElementById('boot')?.remove()
   const { lm, net } = world
   const sound = new Sound()
@@ -59,26 +76,34 @@ async function boot() {
   const people = new People(world.scene)
   const traffic = new Traffic(net, world.scene, 90)
   const quake = new Quake({ world, fx, sound, traffic, epicenter: lm.epicenter.far })
-  const scenes = new Scenes({ world, fx, sound, people, net, lm, city: world.city, markers })
+  const scenes = new Scenes({ world, fx, sound, people, net, lm, city: world.city })
 
   // ---- camera presets
   const around = (c, dist, h, deg) => {
     const a = (deg * Math.PI) / 180
     return { target: c.clone(), pos: V(c.x + Math.sin(a) * dist, c.y + h, c.z + Math.cos(a) * dist) }
   }
+  const A = layout.anchors
+  const at = (o, fb) => (o ? o.clone() : V(fb.x, 0, fb.z))
+  const sceT = lm.sce?.wing && lm.sce?.sag ? lm.sce.wing.center.clone().lerp(lm.sce.sag.center, 0.5).setY(6) : V(A.sce.x, 6, A.sce.z)
   const presets = {
-    overview: { target: V(640, 0, -300), pos: V(-1650, 1380, 2650) },
-    collapse: around(lm.collapse.east.clone().setY(5), 150, 92, 38),
-    oldcity: around(lm.fire.center.clone().setY(6), 210, 135, -18),
-    soroka: around(lm.soroka.center.clone().add(V(-60, 10, 40)), 440, 270, -36),
-    substation: around(V(lm.substation.center.x + 260, 0, lm.substation.center.z - 120), 820, 560, -28),
-    rager: around(lm.rager.center.clone().setY(4), 230, 115, -12),
-    school: around(lm.school.center.clone().setY(4), 215, 135, -24),
+    overview: { target: V(700, 0, -260), pos: V(-1900, 1550, 2500) },
+    sce: around(lm.sce ? V(A.sce.x, 6, A.sce.z).lerp(sceT, 0.45) : sceT, 240, 132, -32),
+    bet: around((lm.collapse ? lm.collapse.fall.center.clone() : V(A.collapse.x, 0, A.collapse.z)).setY(5), 150, 95, 36),
+    oldcity: around(at(lm.fire?.center, A.fire).setY(8), 230, 150, -20),
+    soroka: around(at(lm.soroka?.center, A.soroka).setY(10), 460, 280, -34),
+    ramot: around(V(lm.substation.center.x - 60, 0, lm.substation.center.z - 260), 1050, 720, -24),
+    rager: around(at(lm.rager?.center, A.rager).setY(4), 230, 115, -14),
+    school: around(at(lm.school?.center, A.school).setY(4), 220, 140, -26),
   }
-  const CAM_FOR = { Q2: 'collapse', Q3: 'collapse', Q4: 'collapse', Q5: 'oldcity', Q6: 'oldcity', Q7: 'substation', Q9: 'soroka', Q10: 'rager', Q12: 'school', Q8: 'overview', Q11: 'overview' }
+  const CAM_FOR = { Q2: 'bet', Q3: 'bet', Q4: 'bet', Q5: 'oldcity', Q6: 'oldcity', Q7: 'ramot', Q9: 'soroka', Q10: 'rager', Q12: 'school', Q13: 'sce', Q8: 'overview', Q11: 'overview' }
   world.camera.position.copy(presets.overview.pos)
   world.controls.target.copy(presets.overview.target)
   world.controls.update()
+  const layout2 = () => world.setViewShift(Math.round(hud.logCover() / 2))
+  layout2()
+  window.addEventListener('resize', layout2)
+  hud.on('layout', layout2)
 
   const cam = { auto: true, pausedUntil: 0, queue: null, current: 'overview', busyUntil: 0 }
   const now = () => performance.now()

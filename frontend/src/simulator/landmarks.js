@@ -1,107 +1,62 @@
-// Landmarks at the scenario's places: Soroka, the substation and water system of שכונה ד׳, the
-// municipality (106 hotline), cell towers, the school and collapsing building in שכונה ג׳, the old
-// city buildings, the wall on Rager Blvd and the emergency stations of every resource.
+// What the scenario needs on top of the real city: the buildings that collapse or burn (own meshes,
+// split into wings and floors), the substation yard of תה״ר באר שבע, the pumping station and water
+// tower in רמות, Soroka's helipad, the wall on Rager, cell towers, the epicentre marker, and labels
+// for neighbourhoods, campuses and a few streets.
 import * as THREE from 'three'
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js'
-import { Zone, mergeSimple } from './city.js'
-import { facadeMaterial, M } from './materials.js'
-import { helipadTexture, courtTexture, crackTexture, fenceTexture } from './textures.js'
+import { cityMaterial, swayDepthMaterial, M } from './materials.js'
+import { Extruder, attrsOf, mergeSimple } from './city.js'
+import { pointInPoly, distToPoly, principalAxis, clipHalf, polyCentroid, polyArea } from './osm.js'
+import { helipadTexture, crackTexture, fenceTexture } from './textures.js'
 import { rng } from './geo.js'
 
-export const OLD_ANG = 0.21
+const V2 = THREE.Vector2
 const Y = new THREE.Vector3(0, 1, 0)
 
-export function planLandmarks(layout) {
-  const { anchors: A, stations } = layout
-  const RX = A.rager.x + 5
-  const zones = [], access = [], roads = [], extraPalms = [], extraCars = []
-  const so = A.soroka
-  const C = { x: so.x + 45, z: so.z - 5 }
-  zones.push(new Zone(C.x, C.z, 165, 150, 0, 'soroka'))
-  const erZ = C.z + 95
-  roads.push({ pts: [[RX, erZ], [C.x - 150, erZ]], width: 10, name: 'soroka-er' })
-  zones.push(new Zone(A.substation.x, A.substation.z, 48, 36, 0, 'substation'))
-  roads.push({ pts: [[A.substation.x, -1180], [A.substation.x, A.substation.z - 40]], width: 9, name: 'substation-gate' })
-  zones.push(new Zone(A.pump.x, A.pump.z, 40, 30, 0, 'pump'))
-  roads.push({ pts: [[A.pump.x + 30, -1180], [A.pump.x + 30, A.pump.z + 6]], width: 8, name: 'pump-gate' })
-  zones.push(new Zone(A.water.x, A.water.z, 22, 22, 0, 'water'))
-  access.push({ x: A.water.x, z: A.water.z + 24, name: 'water' })
-  zones.push(new Zone(A.hotline.x, A.hotline.z, 46, 36, 0, 'municipality'))
-  access.push({ x: A.hotline.x, z: A.hotline.z + 40, name: 'municipality', maxGap: 22 })
-  zones.push(new Zone(A.collapse.x, A.collapse.z, 32, 22, 0, 'collapse'))
-  access.push({ x: A.collapse.x + 8, z: A.collapse.z + 26, name: 'collapse', maxGap: 10 })
-  zones.push(new Zone(A.fire.x, A.fire.z, 10, 9, -OLD_ANG, 'fire'))
-  zones.push(new Zone(A.gas.x, A.gas.z, 8, 8, -OLD_ANG, 'gas'))
-  access.push({ x: A.fire.x, z: A.fire.z + 12, name: 'fire', maxGap: 32 })
-  access.push({ x: A.gas.x, z: A.gas.z + 11, name: 'gas', maxGap: 32 })
-  zones.push(new Zone(A.school.x, A.school.z, 62, 50, 0, 'school'))
-  access.push({ x: A.school.x + 10, z: A.school.z + 54, name: 'school', maxGap: 12 })
-  const wall = { x: RX - 17 - 4.5 - 7, z: A.rager.z }
-  zones.push(new Zone(wall.x, wall.z, 8, 13, 0, 'rager-wall'))
-  for (const s of stations) {
-    zones.push(new Zone(s.x, s.z, 12, 9, 0, 'station:' + s.id))
-    access.push({ x: s.x, z: s.z + 11, name: s.id, maxGap: 14 })
-  }
-  const towers = [[-820, -760], [420, -1020], [1250, 180], [2420, -900], [-1300, 520], [950, 1200], [230, -480]].map(([x, z]) => ({ x, z }))
-  for (const t of towers) zones.push(new Zone(t.x, t.z, 6, 6, 0, 'tower'))
-  // Soroka gardens and parking
-  const R = rng(31)
-  for (let k = 0; k < 40; k++) extraPalms.push({ x: C.x + R.range(-150, 150), z: C.z + R.range(115, 145), s: R.range(0.9, 1.2) })
-  for (let k = 0; k < 16; k++) extraPalms.push({ x: A.hotline.x + R.range(-40, 40), z: A.hotline.z + R.range(14, 32), s: R.range(0.8, 1.05) })
-  for (let row = 0; row < 4; row++) for (let k = 0; k < 16; k++) {
-    if (R() < 0.25) continue
-    extraCars.push({ x: C.x + 70 + k * 5.2, z: C.z + 60 + row * 13, heading: row % 2 ? 0 : Math.PI })
-  }
-  return { zones, access, roads, extraPalms, extraCars, towers, soroka: { C, erZ }, wall, RX }
+// ids of OSM buildings the scenes act on, from the reports' raw.osm_building
+export function specialIds(layout, map) {
+  const ids = new Set(Object.values(layout.osm || {}).filter(Boolean))
+  const s = layout.anchors.school
+  const sb = map.buildingAt(s.x, s.z, 30)
+  if (sb) { ids.add(sb.id); layout.osm.school = sb.id }
+  return ids
+}
+
+export function oldCityOf(map) {
+  const p = map.places.find((q) => q.name === 'העיר העתיקה')
+  return p ? { x: p.x, z: p.z, r: 430 } : { x: -238, z: 1234, r: 430 }
 }
 
 // --- helpers ---------------------------------------------------------------------------------
 
-const unit = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)
-
-function box(parent, mat, w, h, d, x, y, z, yaw = 0, { cast = true, receive = true } = {}) {
-  const m = new THREE.Mesh(unit, mat)
-  m.scale.set(w, h, d)
-  m.position.set(x, y, z)
-  m.rotation.y = yaw
-  m.castShadow = cast
-  m.receiveShadow = receive
+const unitBox = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)
+function box(parent, mat, w, h, d, x, y, z, yaw = 0, { cast = true } = {}) {
+  const m = new THREE.Mesh(unitBox, mat)
+  m.scale.set(w, h, d); m.position.set(x, y, z); m.rotation.y = yaw
+  m.castShadow = cast; m.receiveShadow = true
   parent.add(m)
   return m
 }
-
-const facadeMats = new Map()
-function facade(style, color, floorRow = 0) {
-  const k = style + color + ':' + floorRow
-  if (!facadeMats.has(k)) {
-    const m = facadeMaterial(style, { color })
-    m.userData.u.uUvOff.value.set(0.125 * ((floorRow * 3) % 8), 0.125 * (floorRow % 8))
-    facadeMats.set(k, m)
-  }
-  return facadeMats.get(k)
-}
-
-function facadeBox(parent, style, color, w, h, d, x, z, yaw = 0, y = 0) {
-  return box(parent, facade(style, color), w, h, d, x, y, z, yaw)
-}
-
-function cyl(parent, mat, r, h, x, y, z, seg = 16, { cast = true } = {}) {
+function cyl(parent, mat, r, h, x, y, z, seg = 16) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat)
-  m.position.set(x, y + h / 2, z)
-  m.castShadow = cast
-  m.receiveShadow = true
+  m.position.set(x, y + h / 2, z); m.castShadow = true; m.receiveShadow = true
   parent.add(m)
   return m
 }
-
+function emissiveMat(color, intensity = 1) {
+  return new THREE.MeshStandardMaterial({ color: 0x111111, emissive: color, emissiveIntensity: intensity, roughness: 0.5 })
+}
+function beam(a, b, t) {
+  const len = a.distanceTo(b)
+  const g = new THREE.BoxGeometry(t, len, t).translate(0, len / 2, 0)
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, new THREE.Vector3().subVectors(b, a).normalize()))
+  g.translate(a.x, a.y, a.z)
+  return g
+}
 function lattice(height, baseW, topW, arms = []) {
   const parts = []
   const legs = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
-  for (const [sx, sz] of legs) {
-    const b = new THREE.Vector3((sx * baseW) / 2, 0, (sz * baseW) / 2)
-    const t = new THREE.Vector3((sx * topW) / 2, height, (sz * topW) / 2)
-    parts.push(beam(b, t, 0.28))
-  }
+  for (const [sx, sz] of legs) parts.push(beam(new THREE.Vector3((sx * baseW) / 2, 0, (sz * baseW) / 2), new THREE.Vector3((sx * topW) / 2, height, (sz * topW) / 2), 0.28))
   const levels = Math.floor(height / 5)
   for (let i = 1; i <= levels; i++) {
     const y0 = ((i - 1) / levels) * height, y1 = (i / levels) * height
@@ -115,374 +70,454 @@ function lattice(height, baseW, topW, arms = []) {
   for (const [y, len] of arms) parts.push(beam(new THREE.Vector3(-len / 2, y, 0), new THREE.Vector3(len / 2, y, 0), 0.3))
   return mergeSimple(parts)
 }
-
-function beam(a, b, t) {
-  const len = a.distanceTo(b)
-  const g = new THREE.BoxGeometry(t, len, t)
-  g.translate(0, len / 2, 0)
-  const q = new THREE.Quaternion().setFromUnitVectors(Y, new THREE.Vector3().subVectors(b, a).normalize())
-  g.applyQuaternion(q)
-  g.translate(a.x, a.y, a.z)
-  return g
-}
-
-function fence(parent, cx, cz, hw, hd, h = 2.4, gap = null) {
+function fenceAlong(parent, pts, h = 2.4) {
   const tex = fenceTexture()
   const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.6 })
-  const side = (x, z, len, rot) => {
-    const g = new THREE.PlaneGeometry(len, h)
-    const t = tex.clone()
-    t.repeat.set(len / 4, 1)
-    t.needsUpdate = true
-    const m = new THREE.Mesh(g, mat.clone())
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length]
+    const len = a.distanceTo(b)
+    if (len < 0.5) continue
+    const t = tex.clone(); t.repeat.set(len / 4, 1); t.needsUpdate = true
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, h), mat.clone())
     m.material.map = t
-    m.position.set(x, h / 2, z)
-    m.rotation.y = rot
-    m.castShadow = true
+    m.position.set((a.x + b.x) / 2, h / 2, (a.y + b.y) / 2)
+    m.rotation.y = -Math.atan2(b.y - a.y, b.x - a.x)
     parent.add(m)
   }
-  side(cx, cz - hd, hw * 2, 0)
-  if (gap) { side(cx - hw / 2 - gap / 4, cz + hd, hw - gap / 2, 0); side(cx + hw / 2 + gap / 4, cz + hd, hw - gap / 2, 0) } else side(cx, cz + hd, hw * 2, 0)
-  side(cx - hw, cz, hd * 2, Math.PI / 2)
-  side(cx + hw, cz, hd * 2, Math.PI / 2)
 }
+// flat polygon on the ground (x/z), slightly lifted
+function groundPoly(parent, pts, mat, y = 0.06) {
+  const shape = new THREE.Shape(pts.map((p) => new V2(p.x, -p.y)))
+  const g = new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2)
+  const m = new THREE.Mesh(g, mat)
+  m.position.y = y
+  m.receiveShadow = true
+  parent.add(m)
+  return m
+}
+const flatMat = (color, layer = 3) => new THREE.MeshStandardMaterial({ color, roughness: 0.97, polygonOffset: true, polygonOffsetFactor: -layer, polygonOffsetUnits: -4 * layer })
 
-function heaters(parent, x, y, z, n, span) {
-  for (let i = 0; i < n; i++) {
-    const px = x - span / 2 + ((i + 0.5) / n) * span
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 1.7, 10).rotateZ(Math.PI / 2), M.heaterTank)
-    t.position.set(px, y + 0.55, z)
-    parent.add(t)
-    const p = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.06, 1.15).rotateX(0.6), M.solar)
-    p.position.set(px, y + 0.45, z + 1.2)
-    parent.add(p)
+// find a spot near (x, z) with nothing built within `r` metres
+function freeSpot(map, roadIdx, x, z, r, maxDist = 120) {
+  for (let d = 0; d <= maxDist; d += 6) {
+    const n = d === 0 ? 1 : Math.ceil((2 * Math.PI * d) / 10)
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2
+      const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d
+      if (!map.insideBuilding(px, pz, r) && roadIdx.clearance(px, pz) > r * 0.6) return { x: px, z: pz }
+    }
   }
+  return { x, z }
 }
 
-function emissiveMat(color, intensity = 1) {
-  return new THREE.MeshStandardMaterial({ color: 0x111111, emissive: color, emissiveIntensity: intensity, roughness: 0.5 })
+function buildingMesh(parent, b, style, extra = {}) {
+  const e = new Extruder()
+  e.add(b.pts, 0, b.h, attrsOf(b, style, extra))
+  const mat = cityMaterial(style)
+  const mesh = new THREE.Mesh(e.geometry(), mat)
+  mesh.castShadow = mesh.receiveShadow = true
+  mesh.customDepthMaterial = swayDepthMaterial()
+  parent.add(mesh)
+  return mesh
 }
 
-// --- build ---------------------------------------------------------------------------------
+// Split a footprint along its main axis at the given fractions and extrude every part floor by
+// floor. Each floor is a mesh inside a pivot group so it can drop, crush and tilt.
+function splitBuilding(parent, b, style, fractions) {
+  const axis = principalAxis(b.pts)
+  const c = new V2(b.cx, b.cz)
+  const us = b.pts.map((p) => (p.x - c.x) * axis.x + (p.y - c.y) * axis.y)
+  const umin = Math.min(...us), umax = Math.max(...us)
+  const cuts = fractions.map((f) => umin + f * (umax - umin))
+  const P = (u) => new V2(c.x + axis.x * u, c.y + axis.y * u)
+  const neg = axis.clone().negate()
+  const parts = []
+  let rest = b.pts
+  for (const u of cuts) {
+    parts.push(clipHalf(rest, P(u), axis))
+    rest = clipHalf(rest, P(u), neg)
+  }
+  parts.push(rest)
+  const floorH = 3.2
+  const nFl = Math.max(2, Math.round((b.h - 1) / floorH))
+  const fl = b.h / nFl
+  const attrs = attrsOf(b, style)
+  attrs.power = 1
+  const out = parts.map((pts, pi) => {
+    if (pts.length < 3 || Math.abs(polyArea(pts)) < 4) return null
+    if (polyArea(pts) < 0) pts.reverse()
+    const pc = polyCentroid(pts)
+    const mat = cityMaterial(style) // one per part, so a collapsing part can turn dusty
+    const floors = []
+    for (let f = 0; f < nFl; f++) {
+      const e = new Extruder()
+      e.add(pts, f * fl, (f + 1) * fl, { ...attrs, bottom: true })
+      const mesh = new THREE.Mesh(e.geometry(), mat)
+      mesh.castShadow = mesh.receiveShadow = true
+      mesh.customDepthMaterial = swayDepthMaterial()
+      const pivot = new THREE.Group()
+      pivot.position.set(pc.x, f * fl, pc.y)
+      mesh.position.set(-pc.x, -f * fl, -pc.y)
+      pivot.add(mesh)
+      parent.add(pivot)
+      floors.push({ pivot, home: pivot.position.clone(), y0: f * fl })
+    }
+    return { index: pi, pts, center: new THREE.Vector3(pc.x, 0, pc.y), floors, material: mat }
+  })
+  return { axis: new THREE.Vector3(axis.x, 0, axis.y), tilt: new THREE.Vector3(-axis.y, 0, axis.x), cuts: cuts.map((u) => { const p = P(u); return new THREE.Vector3(p.x, 0, p.y) }), parts: out, floorH: fl, nFl, height: b.h }
+}
 
-export function buildLandmarks(plan, lmPlan, layout, scene) {
-  const { anchors: A, stations } = layout
+// --- build -----------------------------------------------------------------------------------
+
+export function buildLandmarks(map, layout, scene, { net, roadIdx }) {
+  const { anchors: A } = layout
   const root = new THREE.Group()
   root.name = 'landmarks'
   scene.add(root)
-  const out = { labels: [] }
+  const out = { labels: [], outlines: [] }
+  const byId = (id) => (id ? map.byId.get(id) : null)
 
-  // ---- Soroka medical centre
+  // ---- residential building in שכונה ב׳ that half-collapses (Q2-Q4)
   {
-    const g = new THREE.Group(); root.add(g)
-    const { C, erZ } = lmPlan.soroka
-    const pave = box(g, M.concrete, 320, 0.12, 290, C.x, 0.02, C.z, 0, { cast: false })
-    pave.material = new THREE.MeshStandardMaterial({ color: 0xa39d8f, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })
-    const lawnMat = new THREE.MeshStandardMaterial({ color: 0x748a4a, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
-    for (const [dx, dz, w, d] of [[-60, -95, 70, 34], [95, -10, 60, 30], [-20, 60, 110, 22], [-125, -40, 30, 90], [110, 125, 120, 14]]) {
-      box(g, lawnMat, w, 0.1, d, C.x + dx, 0.05, C.z + dz, 0, { cast: false })
+    const b = byId(layout.osm.collapse) || map.buildingAt(A.collapse.x, A.collapse.z, 40)
+    if (b) {
+      const s = splitBuilding(root, b, b.style || 'shikun', [0.5])
+      const fall = s.parts[0], stand = s.parts[1]
+      const mound = new THREE.Mesh(rubbleGeometry(Math.sqrt(b.area) * 0.42, 2.8, 5), M.rubble)
+      mound.position.copy(fall.center).addScaledVector(new THREE.Vector3().subVectors(fall.center, s.cuts[0]).setY(0).normalize(), 3)
+      mound.rotation.y = -Math.atan2(s.axis.z, s.axis.x)
+      mound.scale.setScalar(0.001)
+      mound.castShadow = mound.receiveShadow = true
+      root.add(mound)
+      out.collapse = { building: b, split: s, fall, stand, mound, center: new THREE.Vector3(b.cx, 0, b.cz), east: fall.center.clone() }
     }
-    facadeBox(g, 'modern', '#f1eee8', 150, 7 * 3.25 + 1.2, 24, C.x + 20, C.z - 55)
-    facadeBox(g, 'modern', '#ece8e0', 150, 6 * 3.25 + 1.2, 24, C.x + 20, C.z + 22)
-    facadeBox(g, 'tower', '#dfe4e8', 34, 9 * 3.7 + 1.2, 54, C.x + 20, C.z - 16)
-    facadeBox(g, 'office', '#e9e5dc', 60, 4 * 3.8 + 1.2, 40, C.x + 120, C.z - 95)
-    facadeBox(g, 'modern', '#f3f0ea', 46, 3 * 3.25 + 1.2, 28, C.x - 118, erZ - 2)
-    // ER canopy toward Rager
-    box(g, M.white, 16, 0.5, 26, C.x - 150, 4.6, erZ - 2)
-    for (const dz of [-11, 11]) box(g, M.metal, 0.4, 4.6, 0.4, C.x - 157, 0, erZ - 2 + dz)
-    // red cross signs
-    const cross = (x, y, z, s, yaw) => {
-      const cg = new THREE.Group()
-      box(cg, M.white, s * 1.25, s * 1.25, 0.3, 0, -s * 0.62, 0, 0, { cast: false })
-      box(cg, M.redSign, s, s * 0.3, 0.45, 0, -s * 0.15, 0, 0, { cast: false })
-      box(cg, M.redSign, s * 0.3, s, 0.45, 0, -s * 0.5, 0, 0, { cast: false })
-      cg.position.set(x, y, z)
-      cg.rotation.y = yaw
-      g.add(cg)
-    }
-    cross(C.x - 141.5, 9.5, erZ - 2, 4.5, Math.PI / 2)
-    cross(C.x - 55.5, 20, C.z - 55, 6, Math.PI / 2)
-    // helipad on the tower roof
-    const roofY = 9 * 3.7 + 1.2
-    const pad = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 0.4, 32), new THREE.MeshStandardMaterial({ map: helipadTexture(), roughness: 0.8 }))
-    pad.position.set(C.x + 20, roofY + 0.2, C.z - 16)
-    pad.receiveShadow = true
-    g.add(pad)
-    const padLights = emissiveMat(0x6dff9a, 3)
-    for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; box(g, padLights, 0.5, 0.25, 0.5, C.x + 20 + Math.cos(a) * 11.6, roofY + 0.3, C.z - 16 + Math.sin(a) * 11.6, 0, { cast: false }) }
-    // parking lot surface
-    const lot = box(g, M.asphalt, 92, 0.1, 58, C.x + 110, 0.04, C.z + 80, 0, { cast: false })
-    lot.material = new THREE.MeshStandardMaterial({ color: 0x55565a, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
-    out.soroka = {
-      center: new THREE.Vector3(C.x, 0, C.z),
-      er: new THREE.Vector3(C.x - 150, 0, erZ),
-      erRoadStart: new THREE.Vector3(lmPlan.RX, 0, erZ),
-      helipad: new THREE.Vector3(C.x + 20, roofY, C.z - 16),
-    }
-    out.labels.push({ text: 'המרכז הרפואי סורוקה', pos: new THREE.Vector3(C.x + 20, roofY + 14, C.z - 16), kind: 'landmark major' })
   }
 
-  // ---- power substation (שכונה ד׳)
+  // ---- SCE main building: a wing pancakes, the middle section sags, the rest stands (Q13)
   {
-    const g = new THREE.Group(); root.add(g)
-    const T = A.substation
-    const yard = box(g, M.gravel, 96, 0.15, 72, T.x, 0.02, T.z, 0, { cast: false })
-    yard.material = new THREE.MeshStandardMaterial({ color: 0x9e988c, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
-    fence(g, T.x, T.z, 48, 36, 2.6)
-    const tops = []
-    for (const dx of [-26, 0, 26]) {
-      const x = T.x + dx, z = T.z + 6
-      box(g, M.concreteDark, 9, 0.8, 7, x, 0, z)
-      box(g, M.transformer, 6.5, 4.6, 4.4, x, 0.8, z)
-      for (let f = -2; f <= 2; f++) box(g, M.transformer, 0.25, 3.8, 5.6, x + f * 1.2, 1.1, z, 0)
-      for (const bx of [-1.8, 0, 1.8]) {
-        cyl(g, M.insulator, 0.24, 2.4, x + bx, 5.4, z - 1, 10)
-        tops.push(new THREE.Vector3(x + bx, 7.9, z - 1))
+    const b = byId(layout.osm.sce) || map.buildingAt(A.sce.x, A.sce.z, 40)
+    if (b) {
+      const s = splitBuilding(root, b, 'office', [0.36, 0.56])
+      const [wing, sag, stand] = s.parts
+      // a low heap along the wing, not a hill: the crushed floors must stay visible
+      const outDir = new THREE.Vector3().subVectors(wing.center, s.cuts[0]).setY(0).normalize()
+      const mound = new THREE.Mesh(rubbleGeometry(Math.sqrt(Math.abs(polyArea(wing.pts))) * 0.36, 2.6, 11), M.rubble)
+      mound.position.copy(wing.center).addScaledVector(outDir, 6)
+      mound.rotation.y = -Math.atan2(s.axis.z, s.axis.x)
+      mound.scale.setScalar(0.001)
+      mound.castShadow = mound.receiveShadow = true
+      root.add(mound)
+      // where the students run to: open campus ground away from the collapsed wing
+      const campus = map.areas.find((a) => /סמי שמעון/.test(a.name || '')) || null
+      let gather = null, best = -1
+      if (campus) {
+        for (let x = campus.x0; x < campus.x1; x += 7) for (let z = campus.z0; z < campus.z1; z += 7) {
+          if (!pointInPoly(x, z, campus.pts) || map.insideBuilding(x, z, 6) || roadIdx.clearance(x, z) < 2) continue
+          const d = Math.hypot(x - wing.center.x, z - wing.center.z)
+          const score = d < 45 ? -1 : 200 - Math.abs(d - 95)
+          if (score > best) { best = score; gather = { x, z } }
+        }
       }
-      // gantry
-      box(g, M.metal, 0.35, 11, 0.35, x - 4, 0, z - 9)
-      box(g, M.metal, 0.35, 11, 0.35, x + 4, 0, z - 9)
-      box(g, M.metal, 8.4, 0.4, 0.4, x, 10.6, z - 9)
+      if (!gather) gather = freeSpot(map, roadIdx, stand.center.x, stand.center.z + 70, 6)
+      // exits: corners of the standing parts
+      const exits = [...stand.pts, ...sag.pts].filter((p, i) => i % 2 === 0).map((p) => {
+        const d = new V2(p.x - b.cx, p.y - b.cz).normalize()
+        return { x: p.x + d.x * 3, z: p.y + d.y * 3 }
+      })
+      out.sce = { building: b, split: s, wing, sag, stand, mound, gather, exits, campus, center: new THREE.Vector3(b.cx, 0, b.cz) }
+      out.labels.push({ text: 'מכללת סמי שמעון', pos: new THREE.Vector3(b.cx, b.h + 34, b.cz), kind: 'landmark major sce' })
     }
-    facadeBox(g, 'office', '#d9d4c8', 18, 5, 10, T.x + 32, T.z + 24)
-    // pylons with lines leaving the yard
-    const pyl = lattice(36, 6, 1.6, [[30, 14], [35, 10]])
-    const pylPos = [[T.x - 40, T.z - 28], [T.x + 40, T.z - 28], [T.x - 230, T.z - 70], [T.x + 240, T.z - 40], [T.x - 430, T.z - 110]]
-    const pylMesh = new THREE.InstancedMesh(pyl, M.metal, pylPos.length)
+  }
+
+  // ---- old city: the building with the gas leak and the fire (Q5/Q6)
+  {
+    const b = byId(layout.osm.fire) || map.buildingAt(A.fire.x, A.fire.z, 40)
+    if (b) {
+      const mesh = buildingMesh(root, b, 'stone', { power: 1 })
+      // the wall that faces the nearest street gets the flames
+      const road = net.project(b.cx, b.cz)
+      const toward = road ? new V2(road.x - b.cx, road.z - b.cz).normalize() : new V2(0, 1)
+      let bestEdge = null, bd = -2
+      for (let i = 0; i < b.pts.length; i++) {
+        const p = b.pts[i], q = b.pts[(i + 1) % b.pts.length]
+        const len = p.distanceTo(q)
+        if (len < 4) continue
+        const n = new V2(q.y - p.y, -(q.x - p.x)).normalize()
+        const score = n.dot(toward) + len / 200
+        if (score > bd) { bd = score; bestEdge = { p, q, n, len } }
+      }
+      const flames = []
+      if (bestEdge) {
+        const { p, q, n } = bestEdge
+        for (const [t, hf] of [[0.25, 0.3], [0.7, 0.55], [0.45, 0.78], [0.15, 0.6], [0.85, 0.3]]) {
+          flames.push(new THREE.Vector3(p.x + (q.x - p.x) * t + n.x * 0.9, b.h * hf, p.y + (q.y - p.y) * t + n.y * 0.9))
+        }
+      }
+      flames.push(new THREE.Vector3(b.cx, b.h + 0.5, b.cz))
+      const leak = bestEdge ? new THREE.Vector3((bestEdge.p.x + bestEdge.q.x) / 2 + bestEdge.n.x * 2, 0.6, (bestEdge.p.y + bestEdge.q.y) / 2 + bestEdge.n.y * 2) : new THREE.Vector3(b.cx, 0.6, b.cz)
+      out.fire = { building: mesh, flames, roof: new THREE.Vector3(b.cx, b.h, b.cz), center: new THREE.Vector3(b.cx, 0, b.cz), baseColor: mesh.material.color.clone() }
+      out.gas = { leak, center: leak.clone().setY(0) }
+      out.labels.push({ text: b.name || 'בית הסראייה', pos: new THREE.Vector3(b.cx, b.h + 16, b.cz), kind: 'landmark' })
+    }
+  }
+
+  // ---- בי״ס מצפה: cracks on the main wall, students in the yard (Q12)
+  {
+    const b = byId(layout.osm.school)
+    const area = map.areas.find((a) => pointInPoly(A.school.x, A.school.z, a.pts)) || null
+    if (b) {
+      buildingMesh(root, b, 'office', { power: 1 })
+      let wall = null
+      for (let i = 0; i < b.pts.length; i++) {
+        const p = b.pts[i], q = b.pts[(i + 1) % b.pts.length]
+        const len = p.distanceTo(q)
+        if (!wall || len > wall.len) wall = { p, q, len, n: new V2(q.y - p.y, -(q.x - p.x)).normalize() }
+      }
+      const cracks = []
+      const ct = crackTexture(5)
+      if (wall) {
+        for (const [t, y, w] of [[0.25, 2.4, 9], [0.55, 5.2, 11], [0.8, 1.8, 8]]) {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 2), new THREE.MeshBasicMaterial({ map: ct, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }))
+          m.position.set(wall.p.x + (wall.q.x - wall.p.x) * t + wall.n.x * 0.12, Math.min(y + w / 4, b.h - 1), wall.p.y + (wall.q.y - wall.p.y) * t + wall.n.y * 0.12)
+          m.rotation.y = Math.atan2(wall.n.x, wall.n.y)
+          root.add(m)
+          cracks.push(m)
+        }
+      }
+      // yard: open ground inside the school grounds
+      let yard = null
+      if (area) {
+        const pts = []
+        for (let x = area.x0; x < area.x1; x += 4) for (let z = area.z0; z < area.z1; z += 4) {
+          if (pointInPoly(x, z, area.pts) && !map.insideBuilding(x, z, 3) && roadIdx.clearance(x, z) > 2) pts.push({ x, z })
+        }
+        if (pts.length) {
+          const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length, cz = pts.reduce((s, p) => s + p.z, 0) / pts.length
+          const mid = pts.reduce((m, p) => (Math.hypot(p.x - cx, p.z - cz) < Math.hypot(m.x - cx, m.z - cz) ? p : m), pts[0])
+          yard = { x: mid.x, z: mid.z, pts }
+        }
+      }
+      if (!yard) { const f = freeSpot(map, roadIdx, b.cx, b.cz + 40, 5); yard = { x: f.x, z: f.z, pts: [f] } }
+      const door = b.pts.reduce((m, p) => (Math.hypot(p.x - yard.x, p.y - yard.z) < Math.hypot(m.x - yard.x, m.y - yard.z) ? p : m), b.pts[0])
+      out.school = { building: b, cracks, yard, door: new THREE.Vector3(door.x, 0, door.y), center: new THREE.Vector3(b.cx, 0, b.cz) }
+      out.labels.push({ text: 'בי״ס מצפה', pos: new THREE.Vector3(b.cx, b.h + 14, b.cz), kind: 'landmark major' })
+    }
+  }
+
+  // ---- Soroka: helipad and a red cross on the tallest hospital building
+  {
+    const area = map.areas.find((a) => a.kind === 'hospital' && /סורוקה/.test(a.name || ''))
+    const inside = map.buildings.filter((b) => (area ? pointInPoly(b.cx, b.cz, area.pts) : Math.hypot(b.cx - A.soroka.x, b.cz - A.soroka.z) < 250))
+    const tall = inside.filter((b) => b.area > 500).sort((p, q) => q.h - p.h)[0]
+    if (tall) {
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(10, 10, 0.4, 32), new THREE.MeshStandardMaterial({ map: helipadTexture(), roughness: 0.8 }))
+      const spot = { x: tall.cx, z: tall.cz }
+      pad.position.set(spot.x, tall.h + 0.25, spot.z)
+      pad.receiveShadow = true
+      root.add(pad)
+      const lights = emissiveMat(0x6dff9a, 3)
+      for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; box(root, lights, 0.5, 0.25, 0.5, spot.x + Math.cos(a) * 10.6, tall.h + 0.3, spot.z + Math.sin(a) * 10.6, 0, { cast: false }) }
+      const cg = new THREE.Group()
+      box(cg, M.white, 7.5, 7.5, 0.3, 0, 0, 0, 0, { cast: false })
+      box(cg, M.redSign, 6, 1.8, 0.45, 0, 2.85, 0, 0, { cast: false })
+      box(cg, M.redSign, 1.8, 6, 0.45, 0, 0.75, 0, 0, { cast: false })
+      cg.position.set(spot.x + 14, tall.h, spot.z + 6)
+      cg.rotation.y = -0.6
+      root.add(cg)
+      out.soroka = { center: new THREE.Vector3(A.soroka.x, 0, A.soroka.z), helipad: pad.position.clone(), area }
+    } else out.soroka = { center: new THREE.Vector3(A.soroka.x, 0, A.soroka.z), area }
+  }
+
+  // ---- תה״ר באר שבע substation (Q7)
+  {
+    const sub = map.places.find((p) => p.kind === 'substation' && p.pts && Math.hypot(p.x - A.substation.x, p.z - A.substation.z) < 200)
+    const g = new THREE.Group(); root.add(g)
+    const C = sub ? new V2(sub.x, sub.z) : new V2(A.substation.x, A.substation.z)
+    let poly = sub?.pts
+    if (!poly) { poly = [new V2(C.x - 45, C.y - 35), new V2(C.x + 45, C.y - 35), new V2(C.x + 45, C.y + 35), new V2(C.x - 45, C.y + 35)] }
+    if (polyArea(poly) < 0) poly = poly.slice().reverse()
+    groundPoly(g, poly, flatMat(0x9e988c, 4))
+    fenceAlong(g, poly, 2.6)
+    const axis = principalAxis(poly)
+    const n = new V2(-axis.y, axis.x)
+    const tops = []
+    const spots = []
+    for (let u = -40; u <= 40; u += 6) for (let v = -25; v <= 25; v += 6) {
+      const x = C.x + axis.x * u + n.x * v, z = C.y + axis.y * u + n.y * v
+      if (pointInPoly(x, z, poly) && distToPoly(x, z, poly) > 6 && !map.insideBuilding(x, z, 5)) spots.push({ x, z, u, v })
+    }
+    spots.sort((p, q) => Math.abs(p.v) - Math.abs(q.v))
+    const placed = []
+    for (const s of spots) {
+      if (placed.length >= 3) break
+      if (placed.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 14)) continue
+      placed.push(s)
+    }
+    const yaw = -Math.atan2(axis.y, axis.x)
+    for (const s of placed) {
+      const tg = new THREE.Group()
+      tg.position.set(s.x, 0, s.z)
+      tg.rotation.y = yaw
+      box(tg, M.concreteDark, 9, 0.8, 7, 0, 0, 0)
+      box(tg, M.transformer, 6.5, 4.6, 4.4, 0, 0.8, 0)
+      for (let f = -2; f <= 2; f++) box(tg, M.transformer, 0.25, 3.8, 5.6, f * 1.2, 1.1, 0)
+      for (const bx of [-1.8, 0, 1.8]) cyl(tg, M.insulator, 0.24, 2.4, bx, 5.4, -1, 10)
+      box(tg, M.metal, 0.35, 11, 0.35, -4, 0, -7)
+      box(tg, M.metal, 0.35, 11, 0.35, 4, 0, -7)
+      box(tg, M.metal, 8.4, 0.4, 0.4, 0, 10.6, -7)
+      g.add(tg)
+      tg.updateMatrixWorld(true)
+      for (const bx of [-1.8, 0, 1.8]) tops.push(new THREE.Vector3(bx, 7.9, -1).applyMatrix4(tg.matrixWorld))
+    }
+    // pylons carrying lines out of the yard
+    const pyl = lattice(34, 6, 1.6, [[29, 14], [33, 10]])
+    const pylPos = []
+    for (const [u, v] of [[-70, 0], [70, 0], [-260, 30], [270, -20]]) {
+      const f = freeSpot(map, roadIdx, C.x + axis.x * u + n.x * v, C.y + axis.y * u + n.y * v, 5, 40)
+      pylPos.push([f.x, f.z])
+    }
+    const pm = new THREE.InstancedMesh(pyl, M.metal, pylPos.length)
     const mt = new THREE.Matrix4()
-    pylPos.forEach(([x, z], i) => pylMesh.setMatrixAt(i, mt.makeTranslation(x, 0, z)))
-    pylMesh.castShadow = true
-    g.add(pylMesh)
+    pylPos.forEach(([x, z], i) => pm.setMatrixAt(i, mt.makeRotationY(yaw).setPosition(x, 0, z)))
+    pm.castShadow = true
+    g.add(pm)
     const wire = new THREE.LineBasicMaterial({ color: 0x2b2f33 })
-    const span = (a, b, y) => {
-      for (const off of [-7, -3.5, 3.5, 7]) {
+    const span = (a, b) => {
+      for (const off of [-6, -3, 3, 6]) {
         const pts = []
         for (let k = 0; k <= 16; k++) {
           const t = k / 16
-          pts.push(new THREE.Vector3(a[0] + (b[0] - a[0]) * t + off, y - Math.sin(t * Math.PI) * 4, a[1] + (b[1] - a[1]) * t))
+          pts.push(new THREE.Vector3(a[0] + (b[0] - a[0]) * t + n.x * off, 29 - Math.sin(t * Math.PI) * 4, a[1] + (b[1] - a[1]) * t + n.y * off))
         }
         g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wire))
       }
     }
-    span(pylPos[0], pylPos[2], 30); span(pylPos[2], pylPos[4], 30); span(pylPos[1], pylPos[3], 30)
-    out.substation = { center: new THREE.Vector3(T.x, 0, T.z), sparkPoints: tops }
-    out.labels.push({ text: 'תחנת משנה — שכונה ד׳', pos: new THREE.Vector3(T.x, 30, T.z), kind: 'landmark' })
+    span(pylPos[0], pylPos[2]); span(pylPos[1], pylPos[3])
+    out.substation = { center: new THREE.Vector3(C.x, 0, C.y), sparkPoints: tops.length ? tops : [new THREE.Vector3(C.x, 8, C.y)] }
+    out.labels.push({ text: 'תה״ר באר שבע', pos: new THREE.Vector3(C.x, 34, C.y), kind: 'landmark' })
   }
 
-  // ---- pumping station + water tower
+  // ---- pumping station and water tower in רמות
   {
     const g = new THREE.Group(); root.add(g)
-    const P = A.pump
-    const yard = box(g, M.gravel, 80, 0.12, 60, P.x, 0.02, P.z, 0, { cast: false })
-    yard.material = new THREE.MeshStandardMaterial({ color: 0xa9a294, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
-    fence(g, P.x, P.z, 40, 30, 2.2)
-    cyl(g, M.tank, 10, 9, P.x - 16, 0, P.z - 6, 40)
-    cyl(g, M.tank, 7.5, 8, P.x + 9, 0, P.z - 12, 36)
-    const roofA = new THREE.Mesh(new THREE.ConeGeometry(10.2, 1.6, 40), M.concrete); roofA.position.set(P.x - 16, 9.8, P.z - 6); g.add(roofA)
-    facadeBox(g, 'office', '#d6d0c2', 18, 6, 10, P.x + 20, P.z + 14)
-    const pipeMat = M.metal
-    for (const [x0, z0, x1, z1] of [[P.x - 6, P.z - 2, P.x + 11, P.z + 12], [P.x + 9, P.z - 4, P.x + 18, P.z + 9]]) {
-      const len = Math.hypot(x1 - x0, z1 - z0)
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, len, 10), pipeMat)
-      p.rotation.z = Math.PI / 2
-      p.rotation.y = -Math.atan2(z1 - z0, x1 - x0)
-      p.position.set((x0 + x1) / 2, 1.2, (z0 + z1) / 2)
-      g.add(p)
-    }
-    // ventilation fan on the pump house: spins while there is power
+    const P = freeSpot(map, roadIdx, A.pump.x, A.pump.z, 22, 80)
+    groundPoly(g, [new V2(P.x - 30, P.z - 22), new V2(P.x + 30, P.z - 22), new V2(P.x + 30, P.z + 22), new V2(P.x - 30, P.z + 22)], flatMat(0xa9a294, 4))
+    fenceAlong(g, [new V2(P.x - 30, P.z - 22), new V2(P.x + 30, P.z - 22), new V2(P.x + 30, P.z + 22), new V2(P.x - 30, P.z + 22)], 2.2)
+    cyl(g, M.tank, 9, 8.5, P.x - 12, 0, P.z - 4, 40)
+    cyl(g, M.tank, 6.5, 7.5, P.x + 9, 0, P.z - 8, 36)
+    const roofA = new THREE.Mesh(new THREE.ConeGeometry(9.2, 1.5, 40), M.concrete)
+    roofA.position.set(P.x - 12, 9.25, P.z - 4); g.add(roofA)
+    const house = { id: 9001, h: 6, cx: P.x + 16, cz: P.z + 12, pts: [new V2(P.x + 7, P.z + 7), new V2(P.x + 25, P.z + 7), new V2(P.x + 25, P.z + 17), new V2(P.x + 7, P.z + 17)] }
+    buildingMesh(g, house, 'office', { power: 1, color: new THREE.Color('#d6d0c2') })
     const fan = new THREE.Group()
-    fan.position.set(P.x + 20, 6.4, P.z + 14)
+    fan.position.set(P.x + 16, 6.4, P.z + 12)
     for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 0.55), M.darkMetal); b.rotation.y = (k * Math.PI) / 4; fan.add(b) }
     g.add(fan)
     const pumpLight = emissiveMat(0x9be7ff, 2.2)
-    for (let k = 0; k < 5; k++) box(g, pumpLight, 1.6, 0.9, 0.2, P.x + 13 + k * 3.4, 3.4, P.z + 19.1, 0, { cast: false })
+    for (let k = 0; k < 5; k++) box(g, pumpLight, 1.6, 0.9, 0.2, P.x + 9 + k * 3.4, 3.4, P.z + 17.1, 0, { cast: false })
     out.pump = { center: new THREE.Vector3(P.x, 0, P.z), fan, light: pumpLight }
-    out.labels.push({ text: 'תחנת שאיבה', pos: new THREE.Vector3(P.x, 22, P.z), kind: 'landmark' })
+    out.labels.push({ text: 'תחנת שאיבה — רמות', pos: new THREE.Vector3(P.x, 22, P.z), kind: 'landmark' })
 
-    const W = A.water
+    const W = freeSpot(map, roadIdx, A.water.x, A.water.z, 6, 80)
     const wg = new THREE.Group(); root.add(wg)
     cyl(wg, M.concrete, 2.6, 26, W.x, 0, W.z, 20)
     const tank = new THREE.Mesh(new THREE.CylinderGeometry(9, 4, 6, 28), M.concrete)
     tank.position.set(W.x, 29, W.z); tank.castShadow = true; wg.add(tank)
     cyl(wg, M.white, 9, 6, W.x, 32, W.z, 28)
     out.water = { center: new THREE.Vector3(W.x, 0, W.z) }
-    out.labels.push({ text: 'מגדל מים — שכונה ד׳', pos: new THREE.Vector3(W.x, 48, W.z), kind: 'landmark' })
+    out.labels.push({ text: 'מגדל מים — רמות', pos: new THREE.Vector3(W.x, 48, W.z), kind: 'landmark' })
   }
 
-  // ---- municipality / 106 hotline
+  // ---- city hall / 106 hotline: label, and an antenna on the nearest tall building
   {
-    const g = new THREE.Group(); root.add(g)
     const H = A.hotline
-    const plaza = box(g, M.concrete, 92, 0.1, 72, H.x, 0.03, H.z, 0, { cast: false })
-    plaza.material = new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
-    facadeBox(g, 'tower', '#e3ded4', 44, 10 * 3.7 + 1.2, 24, H.x, H.z - 10)
-    const top = 10 * 3.7 + 1.2
-    cyl(g, M.metal, 0.35, 22, H.x + 12, top, H.z - 10, 8)
-    for (const y of [8, 14, 19]) box(g, M.white, 0.5, 2, 0.9, H.x + 12.6, top + y, H.z - 10, 0)
+    const near = map.buildings.filter((b) => b.h > 15 && Math.hypot(b.cx - H.x, b.cz - H.z) < 140).sort((p, q) => Math.hypot(p.cx - H.x, p.cz - H.z) - Math.hypot(q.cx - H.x, q.cz - H.z))[0]
+    const top = near ? near.h : 30
+    const base = near ? { x: near.cx, z: near.cz } : { x: H.x, z: H.z }
+    const g = new THREE.Group(); root.add(g)
+    cyl(g, M.metal, 0.35, 20, base.x, top, base.z, 8)
+    for (const y of [7, 13, 18]) box(g, M.white, 0.5, 2, 0.9, base.x + 0.6, top + y, base.z, 0)
     const beacon = emissiveMat(0xff2a2a, 6)
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 8), beacon)
-    b.position.set(H.x + 12, top + 22.4, H.z - 10)
-    g.add(b)
-    out.municipality = { center: new THREE.Vector3(H.x, 0, H.z), beacon, antennaTop: new THREE.Vector3(H.x + 12, top + 22, H.z - 10) }
-    out.labels.push({ text: 'עירייה · מוקד 106', pos: new THREE.Vector3(H.x, top + 32, H.z - 10), kind: 'landmark major' })
+    const bm = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 8), beacon)
+    bm.position.set(base.x, top + 20.4, base.z)
+    g.add(bm)
+    out.municipality = { center: new THREE.Vector3(H.x, 0, H.z), beacon }
+    out.labels.push({ text: 'עירייה · מוקד 106', pos: new THREE.Vector3(H.x, 46, H.z), kind: 'landmark major' })
   }
 
-  // ---- cell towers
+  // ---- cell towers spread over the city, one near the centre (Q8)
   {
     const geo = lattice(32, 4.5, 1.3, [[28, 5]])
     out.towers = []
-    for (const t of lmPlan.towers) {
+    const want = [[180, -120], [-900, 450], [-700, -900], [1400, -300], [2300, -1500], [600, 1300], [-1500, -600], [1700, 600]]
+    for (const [x, z] of want) {
+      const f = freeSpot(map, roadIdx, x, z, 5, 160)
       const g = new THREE.Group(); root.add(g)
-      const m = new THREE.Mesh(geo, M.metal); m.position.set(t.x, 0, t.z); m.castShadow = true; g.add(m)
+      const m = new THREE.Mesh(geo, M.metal); m.position.set(f.x, 0, f.z); m.castShadow = true; g.add(m)
       for (let k = 0; k < 3; k++) {
         const a = (k / 3) * Math.PI * 2
-        const p = box(g, M.white, 0.7, 2.6, 0.35, t.x + Math.cos(a) * 1.4, 27.6, t.z + Math.sin(a) * 1.4, -a)
-        p.castShadow = false
+        box(g, M.white, 0.7, 2.6, 0.35, f.x + Math.cos(a) * 1.4, 27.6, f.z + Math.sin(a) * 1.4, -a, { cast: false })
       }
       const mat = emissiveMat(0xff3030, 4)
       const bc = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), mat)
-      bc.position.set(t.x, 32.6, t.z)
+      bc.position.set(f.x, 32.6, f.z)
       g.add(bc)
-      out.towers.push({ pos: new THREE.Vector3(t.x, 29, t.z), beacon: mat })
+      out.towers.push({ pos: new THREE.Vector3(f.x, 29, f.z), beacon: mat })
     }
   }
 
-  // ---- the apartment building that partially collapses (Q2-Q4)
+  // ---- Rager Blvd: an old wall next to the road falls across it (Q10)
   {
+    const Rp = A.rager
+    const near = net.directionAt(Rp.x, Rp.z, ['primary']) || net.directionAt(Rp.x, Rp.z)
+    const pr = near ? new V2(near.x, near.z) : new V2(Rp.x, Rp.z)
+    const dir = near ? near.dir : new V2(0, 1)
+    const nrm = new V2(-dir.y, dir.x)
+    // the other carriageway lies on the median side; the wall stands on the outer side
+    const probe = (s) => { const p = net.project(pr.x + nrm.x * 13 * s, pr.y + nrm.y * 13 * s, ['primary']); return p && p.e !== near?.e ? p.d : Infinity }
+    const outer = probe(1) < probe(-1) ? -1 : 1
+    const out2 = nrm.clone().multiplyScalar(outer)
+    const roadHalf = 5.25
+    const base = pr.clone().addScaledVector(out2, roadHalf + 3.2)
+    const wallH = 10, wallL = 24
     const g = new THREE.Group(); root.add(g)
-    const K = A.collapse
-    g.position.set(K.x, 0, K.z)
-    const halves = { west: [], east: [] }
-    const FL = 3.2, N = 4
-    for (const [side, cx] of [['west', -9], ['east', 9]]) {
-      for (let f = 0; f < N; f++) {
-        const part = new THREE.Group()
-        part.position.set(cx, f * FL, 0)
-        box(part, facade('shikun', '#e6d6b8', f + 1), 18, FL, 12, 0, 0, 0)
-        box(part, M.concrete, 18.3, 0.32, 12.3, 0, FL - 0.16, 0)
-        g.add(part)
-        halves[side].push({ part, home: part.position.clone(), rot: new THREE.Euler() })
-      }
-      const roof = new THREE.Group()
-      roof.position.set(cx, N * FL, 0)
-      box(roof, M.concrete, 18.2, 1.0, 12.2, 0, 0, 0)
-      heaters(roof, 0, 1, 3.6, 4, 14)
-      g.add(roof)
-      halves[side].push({ part: roof, home: roof.position.clone(), rot: new THREE.Euler() })
+    // a small old stone building behind the wall, if the plot is empty
+    const behind = base.clone().addScaledVector(out2, 7.5)
+    const yaw = Math.atan2(dir.x, dir.y)
+    if (!map.insideBuilding(behind.x, behind.y, 6)) {
+      const hw = wallL / 2, hd = 6.5
+      const corner = (u, v) => new V2(behind.x + dir.x * u + out2.x * v, behind.y + dir.y * u + out2.y * v)
+      let pts = [corner(-hw, -hd), corner(hw, -hd), corner(hw, hd), corner(-hw, hd)]
+      if (polyArea(pts) < 0) pts = pts.reverse()
+      buildingMesh(g, { id: 9002, h: wallH, cx: behind.x, cz: behind.y, pts }, 'stone', { power: 1 })
     }
-    // rubble mound that grows when the east half pancakes
-    const mound = new THREE.Mesh(rubbleGeometry(16, 4.2, 5), M.rubble)
-    mound.position.set(10, 0, 0)
-    mound.scale.setScalar(0.001)
-    mound.castShadow = true; mound.receiveShadow = true
-    g.add(mound)
-    out.collapse = { group: g, halves, mound, center: new THREE.Vector3(K.x, 0, K.z), east: new THREE.Vector3(K.x + 9, 0, K.z), FL }
-    out.labels.push({ text: 'שכונה ג׳', pos: new THREE.Vector3(K.x - 120, 60, K.z - 160), kind: 'district' })
-  }
-
-  // ---- old city: gas leak and fire buildings
-  {
-    const g = new THREE.Group(); root.add(g)
-    const F = A.fire, G = A.gas
-    const fireB = facadeBox(g, 'stone', '#d8bf95', 16, 3 * 3.6 + 1.2, 14, F.x, F.z, -OLD_ANG)
-    fireB.material = facadeMaterial('stone', { color: '#d8bf95' })
-    const gasB = facadeBox(g, 'stone', '#e0cca8', 14, 2 * 3.6 + 1.2, 12, G.x, G.z, -OLD_ANG)
-    // restaurant awning on the gas building
-    const aw = box(g, new THREE.MeshStandardMaterial({ color: 0xb8322e, roughness: 0.8 }), 12, 0.25, 2.4, 0, 3.4, 0, -OLD_ANG)
-    const dir = new THREE.Vector3(Math.sin(-OLD_ANG), 0, Math.cos(-OLD_ANG))
-    aw.position.set(G.x + dir.x * 7, 3.4, G.z + dir.z * 7)
-    const c = Math.cos(-OLD_ANG), s = Math.sin(-OLD_ANG)
-    const local = (P, lx, y, lz) => new THREE.Vector3(P.x + lx * c + lz * s, y, P.z - lx * s + lz * c)
-    out.fire = {
-      building: fireB,
-      flames: [local(F, -4, 4.5, 7.4), local(F, 3.5, 8.2, 7.4), local(F, -1, 11.6, 0), local(F, 5, 11.6, -3), local(F, -6, 8.2, 7.4)],
-      roof: local(F, 0, 12.2, 0),
-      center: new THREE.Vector3(F.x, 0, F.z),
-    }
-    out.gas = { building: gasB, leak: local(G, -3, 0.6, 6.4), center: new THREE.Vector3(G.x, 0, G.z) }
-    out.labels.push({ text: 'העיר העתיקה', pos: new THREE.Vector3(F.x + 60, 40, F.z - 40), kind: 'district' })
-  }
-
-  // ---- school in שכונה ג׳ (Q12)
-  {
-    const g = new THREE.Group(); root.add(g)
-    const S = A.school
-    const lot = box(g, M.concrete, 122, 0.1, 98, S.x, 0.03, S.z, 0, { cast: false })
-    lot.material = new THREE.MeshStandardMaterial({ color: 0xcfc6b4, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
-    const wingA = facadeBox(g, 'modern', '#efe2c8', 70, 3 * 3.25 + 1.2, 15, S.x - 10, S.z - 34)
-    facadeBox(g, 'modern', '#efe2c8', 15, 3 * 3.25 + 1.2, 46, S.x - 52, S.z + 4)
-    const court = new THREE.Mesh(new THREE.PlaneGeometry(44, 22), new THREE.MeshStandardMaterial({ map: courtTexture(), roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }))
-    court.rotation.x = -Math.PI / 2
-    court.position.set(S.x + 22, 0.06, S.z + 22)
-    court.receiveShadow = true
-    g.add(court)
-    fence(g, S.x, S.z, 61, 49, 2, 10)
-    // cracks (hidden until Q12)
-    const cracks = []
-    const ct = crackTexture(5)
-    for (const [dx, y, w] of [[-28, 3.4, 16], [-2, 6.2, 18], [18, 2.2, 14]]) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 2), new THREE.MeshBasicMaterial({ map: ct, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }))
-      m.position.set(S.x - 10 + dx, y + w / 4, S.z - 34 + 7.56)
-      g.add(m)
-      cracks.push(m)
-    }
-    for (let k = 0; k < 8; k++) extraTree(g, S.x + 58 - k * 14, S.z + 44)
-    out.school = {
-      center: new THREE.Vector3(S.x, 0, S.z),
-      door: new THREE.Vector3(S.x - 10, 0, S.z - 25),
-      yard: { x: S.x + 16, z: S.z + 18, hw: 34, hd: 20 },
-      cracks, wingA,
-    }
-    out.labels.push({ text: 'בית ספר', pos: new THREE.Vector3(S.x, 26, S.z - 34), kind: 'landmark major' })
-  }
-
-  // ---- old building on Rager Blvd whose wall falls onto the road (Q10)
-  {
-    const g = new THREE.Group(); root.add(g)
-    const Wp = lmPlan.wall
-    const h = 3 * 3.6 + 1.2
-    facadeBox(g, 'stone', '#cdb28a', 13, h, 24, Wp.x - 0.5, Wp.z)
     const pivot = new THREE.Group()
-    pivot.position.set(Wp.x + 6.2, 0, Wp.z)
-    const wallMesh = box(pivot, facade('stone', '#c9ab80', 3), 0.7, h, 24, 0.35, 0, 0)
-    wallMesh.material = facadeMaterial('stone', { color: '#c9ab80' })
+    pivot.position.set(base.x, 0, base.y)
+    pivot.rotation.y = yaw
+    // the wall runs along the road: local z is the road direction, it tips over about local z
+    buildingMesh(pivot, { id: 9003, h: wallH, cx: 0, cz: 0, pts: [new V2(-0.35, -wallL / 2), new V2(0.35, -wallL / 2), new V2(0.35, wallL / 2), new V2(-0.35, wallL / 2)] }, 'stone', { power: 1 })
     g.add(pivot)
-    const mound = new THREE.Mesh(rubbleGeometry(13, 2.1, 9), M.rubble)
-    mound.position.set(lmPlan.RX + 6, 0, Wp.z + 2)
+    // the wall's local +z axis points along dir rotated; find the sign that tips it onto the road
+    const fallSign = (() => {
+      pivot.rotation.set(0, yaw, 0); pivot.rotateOnAxis(new THREE.Vector3(0, 0, 1), 0.3); pivot.updateMatrixWorld(true)
+      const top = new THREE.Vector3(0, wallH, 0).applyMatrix4(pivot.matrixWorld)
+      pivot.rotation.set(0, yaw, 0)
+      return (top.x - base.x) * out2.x + (top.z - base.y) * out2.y < 0 ? 1 : -1
+    })()
+    const roadMid = pr.clone().addScaledVector(out2, -1)
+    const mound = new THREE.Mesh(rubbleGeometry(11, 2.2, 9), M.rubble)
+    mound.position.set(roadMid.x, 0, roadMid.y)
+    mound.rotation.y = yaw
     mound.scale.setScalar(0.001)
     mound.castShadow = true
     g.add(mound)
-    out.rager = { pivot, mound, wallHeight: h, center: new THREE.Vector3(lmPlan.RX, 0, Wp.z), building: new THREE.Vector3(Wp.x, 0, Wp.z) }
-    out.labels.push({ text: 'שד׳ רגר', pos: new THREE.Vector3(lmPlan.RX, 24, Wp.z + 320), kind: 'district' })
-  }
-
-  // ---- emergency stations (resources with a location)
-  {
-    out.stations = {}
-    const STYLE = {
-      fire_team: { wall: '#e3d4b8', door: 0xb3261e, label: 'כבאות' },
-      ambulance: { wall: '#f4f2ee', door: 0xd32f2f, label: 'מד״א' },
-      security_patrol: { wall: '#e8ecf0', door: 0x1f4e9c, label: 'משטרה' },
-      search_rescue: { wall: '#b8b48f', door: 0xd9822b, label: 'פיקוד העורף' },
-      field_team: { wall: '#d8d2c2', door: 0xd6a21e, label: 'תשתיות' },
-      generator: { wall: '#d4cfc2', door: 0xd6a21e, label: 'גנרטורים' },
-    }
-    for (const s of stations) {
-      const st = STYLE[s.type] || STYLE.field_team
-      const g = new THREE.Group(); root.add(g)
-      facadeBox(g, 'office', st.wall, 22, 7.5, 15, s.x, s.z)
-      const doorMat = new THREE.MeshStandardMaterial({ color: st.door, roughness: 0.6 })
-      for (let k = -1; k <= 1; k++) box(g, doorMat, 5, 4.2, 0.3, s.x + k * 6.6, 0, s.z + 7.55, 0, { cast: false })
-      const ap = box(g, M.asphalt, 24, 0.08, 9, s.x, 0.03, s.z + 12, 0, { cast: false })
-      ap.material = new THREE.MeshStandardMaterial({ color: 0x5a5a5c, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
-      out.stations[s.id] = { pos: new THREE.Vector3(s.x, 0, s.z), type: s.type, label: st.label }
-    }
+    out.rager = { pivot, yaw, fallSign, mound, wallHeight: wallH, center: new THREE.Vector3(pr.x, 0, pr.y), building: new THREE.Vector3(behind.x, 0, behind.y), outward: new THREE.Vector3(out2.x, 0, out2.y), dir: new THREE.Vector3(dir.x, 0, dir.y) }
   }
 
   // ---- epicentre marker at the eastern edge (the quake centre is ~15 km east)
   {
     const g = new THREE.Group(); root.add(g)
-    const E = new THREE.Vector3(3900, 0, -250)
+    const E = new THREE.Vector3(map.extent.x1 + 450, 0, -250)
     const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff5a2a).multiplyScalar(2.2), transparent: true, opacity: 0.9, depthWrite: false })
     const shaft = new THREE.Mesh(new THREE.PlaneGeometry(260, 30).rotateX(-Math.PI / 2), mat)
     shaft.position.set(E.x + 130, 1.2, E.z)
@@ -499,20 +534,43 @@ export function buildLandmarks(plan, lmPlan, layout, scene) {
     out.epicenter = { group: g, pos: E, far: new THREE.Vector3(15000, 0, -250), labelEl: el }
   }
 
-  // district labels
-  out.labels.push({ text: 'שכונה ד׳', pos: new THREE.Vector3(A.substation.x + 260, 70, A.substation.z - 120), kind: 'district' })
-  out.labels.push({ text: 'מרכז העיר', pos: new THREE.Vector3(60, 80, 160), kind: 'district' })
+  // ---- outlines of the campuses and the hospital
+  {
+    const pick = [/בן גוריון בנגב/, /סורוקה/, /סמי שמעון/]
+    const names = { 0: 'אוניברסיטת בן-גוריון', 1: 'המרכז הרפואי סורוקה', 2: null }
+    pick.forEach((re, i) => {
+      const a = map.areas.find((x) => re.test(x.name || ''))
+      if (!a) return
+      const pts = a.pts.map((p) => new THREE.Vector3(p.x, 1.6, p.y))
+      const color = i === 1 ? 0xff6b7d : i === 2 ? 0xffb15a : 0x7dd3fc
+      const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color, dashSize: 9, gapSize: 6, transparent: true, opacity: 0.85 }))
+      line.computeLineDistances()
+      root.add(line)
+      out.outlines.push(line)
+      if (names[i]) out.labels.push({ text: names[i], pos: new THREE.Vector3(a.cx, 70, a.cz), kind: 'landmark major area' })
+    })
+  }
+
+  // ---- neighbourhood names and a few streets
+  {
+    const fmt = (n) => n.replace(/^(שכונה) ([א-ת])$/, '$1 $2׳')
+    for (const p of map.places) {
+      if (!p.name || !['suburb', 'neighbourhood', 'quarter'].includes(p.kind)) continue
+      out.labels.push({ text: fmt(p.name), pos: new THREE.Vector3(p.x, 95, p.z), kind: 'district' })
+    }
+    for (const [name, label] of [['שדרות יצחק רגר', 'שד׳ רגר'], ['דרך חברון', 'דרך חברון'], ['שדרות דוד טוביהו', 'שד׳ טוביהו']]) {
+      const ways = map.roads.filter((r) => r.name === name)
+      if (!ways.length) continue
+      const longest = ways.reduce((m, r) => (lenOf(r.pts) > lenOf(m.pts) ? r : m))
+      const mid = longest.pts[Math.floor(longest.pts.length / 2)]
+      out.labels.push({ text: label, pos: new THREE.Vector3(mid.x, 18, mid.y), kind: 'street' })
+    }
+  }
+
   return out
 }
 
-let schoolTreeMat
-function extraTree(parent, x, z) {
-  const t = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 3, 6).translate(0, 1.5, 0), M.trunk)
-  t.position.set(x, 0, z); parent.add(t)
-  if (!schoolTreeMat) { schoolTreeMat = M.tree.clone(); schoolTreeMat.color.set(0x5b7a3a) }
-  const c = new THREE.Mesh(new THREE.IcosahedronGeometry(2.8, 1), schoolTreeMat)
-  c.position.set(x, 4.6, z); c.scale.y = 0.8; c.castShadow = true; parent.add(c)
-}
+const lenOf = (pts) => { let s = 0; for (let i = 1; i < pts.length; i++) s += pts[i].distanceTo(pts[i - 1]); return s }
 
 // irregular low mound of rubble
 export function rubbleGeometry(radius, height, seed = 1) {

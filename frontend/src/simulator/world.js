@@ -8,11 +8,11 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js'
 import { Sky } from 'three/addons/objects/Sky.js'
-import { groundMaterial, M } from './materials.js'
+import { groundMaterial } from './materials.js'
 import { makeNoise, clamp, easeInOut, rng } from './geo.js'
-import { planCity, buildCity } from './city.js'
-import { planLandmarks, buildLandmarks } from './landmarks.js'
-import { buildRoadMeshes } from './roads.js'
+import { buildCity } from './city.js'
+import { buildLandmarks, specialIds, oldCityOf } from './landmarks.js'
+import { RoadNetwork, buildRoadMeshes } from './roads.js'
 import { addPlaceLabels } from './markers.js'
 
 const HAZE = new THREE.Color('#cdc4b2')
@@ -42,7 +42,7 @@ export class World {
     this.container = container
     const w = Math.max(1, container.clientWidth), h = Math.max(1, container.clientHeight)
     const renderer = (this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', stencil: false }))
-    this.maxPR = Math.min(window.devicePixelRatio || 1, 2)
+    this.maxPR = Math.min(window.devicePixelRatio || 1, 1.5)
     this.pr = this.maxPR
     renderer.setPixelRatio(this.pr)
     renderer.setSize(w, h)
@@ -147,119 +147,140 @@ export class World {
     this.scene.add(sun, sun.target)
     this.hemi = new THREE.HemisphereLight(0xd8e4ef, 0xb59a76, 0.22)
     this.scene.add(this.hemi)
-    // point lights reserved for fire and sparks (fixed count: no shader recompiles)
-    this.fireLight = new THREE.PointLight(0xff7a2a, 0, 140, 1.6)
-    this.fireLight2 = new THREE.PointLight(0xff6a20, 0, 120, 1.6)
+    // two point lights, reserved for the fire and the substation sparks (a fixed count: no shader
+    // recompiles; every light costs every pixel). The others are stubs so scenes can still set them.
+    this.fireLight = new THREE.PointLight(0xff7a2a, 0, 160, 1.6)
     this.flashLight = new THREE.PointLight(0x9fd8ff, 0, 260, 1.4)
-    this.siteLight = new THREE.PointLight(0xff3030, 0, 90, 1.6)
-    this.scene.add(this.fireLight, this.fireLight2, this.flashLight, this.siteLight)
+    this.scene.add(this.fireLight, this.flashLight)
+    this.fireLight2 = new THREE.Object3D()
+    this.fireLight2.intensity = 0
+    this.siteLight = new THREE.Object3D()
+    this.siteLight.intensity = 0
   }
 
-  populate(layout) {
-    const lmPlan = planLandmarks(layout)
-    const plan = planCity(layout, lmPlan)
-    plan.extraPalms = lmPlan.extraPalms
-    plan.extraCars = lmPlan.extraCars
-    this.plan = plan
-    this.net = plan.net
-    this._ground(plan)
-    this.scene.add(buildRoadMeshes(plan.net))
-    this._medians(plan)
-    this.city = buildCity(plan, this.scene)
-    this.lm = buildLandmarks(plan, lmPlan, layout, this.scene)
+  populate(layout, map) {
+    this.map = map
+    this.oldCity = oldCityOf(map)
+    const special = specialIds(layout, map)
+    this.net = RoadNetwork.fromRoads(map.roads, 1)
+    this._ground(map)
+    this.scene.add(buildRoadMeshes(map.roads))
+    this.city = buildCity(map, this.scene, { special, oldCity: this.oldCity })
+    this.lm = buildLandmarks(map, layout, this.scene, { net: this.net, roadIdx: this.city.roadIdx })
     this.placeLabels = addPlaceLabels(this.scene, this.lm.labels)
     return this
   }
 
-  _ground(plan) {
-    const size = 10000, N = 640
+  // ground: desert, a soft "city" tint around the real buildings and streets, parks and campuses
+  _ground(map) {
+    const S = 6400, N = 2048
     const c = document.createElement('canvas')
     c.width = c.height = N
     const ctx = c.getContext('2d')
-    const img = ctx.createImageData(N, N)
+    const P = (x, z) => [(x / S + 0.5) * N, (z / S + 0.5) * N]
+    // desert with large-scale variation
+    const nz = document.createElement('canvas')
+    nz.width = nz.height = 256
+    const nctx = nz.getContext('2d'), img = nctx.createImageData(256, 256)
     const noise = makeNoise(21)
-    for (let j = 0; j < N; j++) {
-      for (let i = 0; i < N; i++) {
-        const x = (i / N - 0.5) * size, z = (j / N - 0.5) * size
-        const n1 = noise.fbm(x * 0.0009, z * 0.0009, 4), n2 = noise(x * 0.006, z * 0.006)
-        let r = 200 - n1 * 36 + n2 * 10, g = 177 - n1 * 34 + n2 * 9, b = 136 - n1 * 30 + n2 * 8
-        const d = plan.density(x, z)
-        if (d > 0) {
-          const k = Math.min(1, d * 1.3)
-          r += (178 - r) * k * 0.8; g += (168 - g) * k * 0.8; b += (150 - b) * k * 0.8
-          if (n2 > 0.62 && d > 0.3) { r -= 34; g -= 14; b -= 40 }
-        }
-        if (plan.inOld(x, z, 25)) { r += (196 - r) * 0.8; g += (182 - g) * 0.8; b += (156 - b) * 0.8 }
-        for (const p of plan.parks) {
-          const dd = Math.hypot(p.x - x, p.z - z)
-          if (dd < p.r) { const k = clamp((p.r - dd) / 14, 0, 1); r += (112 - r) * k; g += (134 - g) * k; b += (80 - b) * k }
-        }
-        const wz = Math.abs(z - plan.wadiZ(x))
-        if (wz < 70 && x > -2600 && x < 3000) { const k = clamp((70 - wz) / 30, 0, 1); r += (168 - r) * k; g += (150 - g) * k; b += (118 - b) * k; if (wz < 12) { r -= 12; g -= 12; b -= 10 } }
-        const o = (j * N + i) * 4
-        img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255
-      }
+    for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) {
+      const x = (i / 256 - 0.5) * S, z = (j / 256 - 0.5) * S
+      const n1 = noise.fbm(x * 0.0009, z * 0.0009, 4), n2 = noise(x * 0.006, z * 0.006)
+      const o = (j * 256 + i) * 4
+      img.data[o] = 200 - n1 * 36 + n2 * 10; img.data[o + 1] = 177 - n1 * 34 + n2 * 9; img.data[o + 2] = 136 - n1 * 30 + n2 * 8; img.data[o + 3] = 255
     }
-    ctx.putImageData(img, 0, 0)
+    nctx.putImageData(img, 0, 0)
+    ctx.imageSmoothingEnabled = true
+    ctx.drawImage(nz, 0, 0, N, N)
+    // built-up area: footprints and streets, dilated and blurred by down/up-sampling
+    const M = 640, mk = document.createElement('canvas')
+    mk.width = mk.height = M
+    const m = mk.getContext('2d')
+    const Q = (x, z) => [(x / S + 0.5) * M, (z / S + 0.5) * M]
+    m.fillStyle = m.strokeStyle = 'rgb(176,168,152)'
+    m.lineWidth = 3
+    m.lineJoin = 'round'
+    for (const b of map.buildings) {
+      m.beginPath()
+      b.pts.forEach((p, i) => { const [x, y] = Q(p.x, p.y); i ? m.lineTo(x, y) : m.moveTo(x, y) })
+      m.closePath(); m.fill(); m.stroke()
+    }
+    m.lineWidth = 2
+    for (const r of map.roads) {
+      if (r.cls < 1) continue
+      m.beginPath()
+      r.pts.forEach((p, i) => { const [x, y] = Q(p.x, p.y); i ? m.lineTo(x, y) : m.moveTo(x, y) })
+      m.stroke()
+    }
+    const small = document.createElement('canvas')
+    small.width = small.height = 160
+    const sctx = small.getContext('2d')
+    sctx.imageSmoothingQuality = 'high'
+    sctx.drawImage(mk, 0, 0, 160, 160)
+    ctx.globalAlpha = 0.85
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(small, 0, 0, N, N)
+    ctx.globalAlpha = 0.55
+    ctx.drawImage(mk, 0, 0, N, N)
+    ctx.globalAlpha = 1
+    const poly = (pts, fill, alpha = 1) => {
+      ctx.globalAlpha = alpha
+      ctx.fillStyle = fill
+      ctx.beginPath()
+      pts.forEach((p, i) => { const [x, y] = P(p.x, p.y); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y) })
+      ctx.closePath(); ctx.fill()
+      ctx.globalAlpha = 1
+    }
+    for (const a of map.areas) poly(a.pts, a.kind === 'hospital' ? 'rgb(190,184,172)' : 'rgb(196,188,170)', 0.7)
+    const GREEN = { park: 'rgb(112,134,80)', garden: 'rgb(104,130,74)', grass: 'rgb(122,140,84)', recreation_ground: 'rgb(126,138,86)', pitch: 'rgb(98,128,78)', cemetery: 'rgb(140,142,118)' }
+    for (const g of map.green) poly(g.pts, GREEN[g.kind] || GREEN.park, 0.92)
     const macro = new THREE.CanvasTexture(c)
     macro.colorSpace = THREE.SRGBColorSpace
+    macro.flipY = false
     macro.wrapS = macro.wrapT = THREE.ClampToEdgeWrapping
     macro.anisotropy = 8
     const det = detailTexture()
     det.repeat.set(60000 / 36, 60000 / 36)
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000).rotateX(-Math.PI / 2), groundMaterial(det, macro, size))
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000).rotateX(-Math.PI / 2), groundMaterial(det, macro, S))
     ground.receiveShadow = true
     this.scene.add(ground)
     this.ground = ground
 
     // Negev hills on the horizon
-    const hills = new THREE.RingGeometry(5600, 32000, 220, 34)
+    const hills = new THREE.RingGeometry(6200, 32000, 220, 34)
     hills.rotateX(-Math.PI / 2)
-    const p = hills.attributes.position
-    const cols = new Float32Array(p.count * 3)
+    const hp = hills.attributes.position
+    const cols = new Float32Array(hp.count * 3)
     const hn = makeNoise(5)
     const ca = new THREE.Color('#cdb089'), cb = new THREE.Color('#a8885f'), cc = new THREE.Color()
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), z = p.getZ(i)
+    for (let i = 0; i < hp.count; i++) {
+      const x = hp.getX(i), z = hp.getZ(i)
       const r = Math.hypot(x, z)
-      const rise = clamp((r - 5600) / 5200, 0, 1)
+      const rise = clamp((r - 6200) / 5200, 0, 1)
       const n = hn.fbm(x * 0.00026 + 9, z * 0.00026, 5)
       const ridge = 1 - Math.abs(hn(x * 0.00012, z * 0.00012) * 2 - 1)
-      const hgt = Math.pow(rise, 1.6) * (50 + n * 300 + ridge * 230) - 2
-      p.setY(i, hgt)
+      hp.setY(i, Math.pow(rise, 1.6) * (50 + n * 300 + ridge * 230) - 2)
       cc.copy(ca).lerp(cb, clamp(n * 1.2 - 0.2, 0, 1))
       cols.set([cc.r, cc.g, cc.b], i * 3)
     }
     hills.setAttribute('color', new THREE.BufferAttribute(cols, 3))
     hills.computeVertexNormals()
-    const hm = new THREE.Mesh(hills, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }))
-    hm.receiveShadow = false
-    this.scene.add(hm)
+    this.scene.add(new THREE.Mesh(hills, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })))
   }
 
-  _medians(plan) {
-    const geos = []
-    for (const r of plan.net.roads) {
-      if (r.kind !== 'boulevard') continue
-      for (let i = 0; i < r.pts.length - 1; i++) {
-        const a = r.pts[i], b = r.pts[i + 1]
-        const len = a.distanceTo(b)
-        const g = new THREE.BoxGeometry(4.2, 0.34, len)
-        g.rotateY(Math.atan2(b.x - a.x, b.y - a.y))
-        g.translate((a.x + b.x) / 2, 0.17, (a.y + b.y) / 2)
-        geos.push(g)
-      }
-    }
-    for (const g of geos) {
-      const m = new THREE.Mesh(g, M.dryGrass)
-      m.receiveShadow = true
-      this.scene.add(m)
-    }
+  // shift the picture left so what the camera looks at is centred in the part not covered by the
+  // report log on the right
+  setViewShift(px) {
+    if (Math.abs((this.viewShift || 0) - px) < 1) return
+    this.viewShift = px
+    this.resize()
   }
 
   resize() {
     const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight)
     this.camera.aspect = w / h
+    if (this.viewShift) this.camera.setViewOffset(w, h, this.viewShift, 0, w, h)
+    else this.camera.clearViewOffset()
     this.camera.updateProjectionMatrix()
     this.renderer.setPixelRatio(this.pr)
     this.renderer.setSize(w, h)

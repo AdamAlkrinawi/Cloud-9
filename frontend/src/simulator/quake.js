@@ -1,7 +1,7 @@
 // The earthquake: a seismic wave front sweeps the city from the east, buildings sway with a
 // decaying amplitude, the camera shakes, dust is kicked up, windows flicker, haze thickens.
 import * as THREE from 'three'
-import { shared } from './materials.js'
+import { shared, quakeU } from './materials.js'
 import { clamp } from './geo.js'
 
 const V = 3000 // visual wave speed, m/s
@@ -17,7 +17,7 @@ export class Quake {
     this.seis = new Float32Array(600)
     this.seisHead = 0
     // buildings sorted by distance to the epicentre, for dust along the wave front
-    const b = world.city.buildings.map((x) => ({ x: x.x, z: x.z, h: x.h, d: Math.hypot(x.x - this.E.x, x.z - this.E.y) }))
+    const b = world.city.buildings.map((x) => ({ x: x.cx, z: x.cz, h: x.h, d: Math.hypot(x.cx - this.E.x, x.cz - this.E.y) }))
     this.byDist = b.sort((p, q) => p.d - q.d)
     this._ring()
   }
@@ -63,7 +63,7 @@ export class Quake {
     this.world.shake = 0
     this.world.setHaze(1)
     shared.uGlobalPower.value = 1
-    this.world.city.sway(() => 0, 0)
+    quakeU.uQT.value = -1
     this.seis.fill(0)
   }
 
@@ -83,13 +83,17 @@ export class Quake {
     const sample = amp * noise * (0.7 + Math.random() * 0.3) + (Math.random() - 0.5) * 0.02
     this.seis[this.seisHead] = sample
     this.seisHead = (this.seisHead + 1) % this.seis.length
-    if (!this.active) return
+    if (!this.active) {
+      // the dust in the air settles after the shaking
+      if (this.dust > 0) { this.dust = Math.max(0, this.dust - dt / 60); this.world.setHaze(1 + this.dust * 0.55) }
+      return
+    }
     this.t += dt
     const t = this.t
     const w = this.world
     const tg = w.controls.target
     w.shake = clamp(this.env(tg.x, tg.z) * 1.15 + this._p(tg.x, tg.z) * 0.5, 0, 1.2)
-    const swaying = w.city.sway((x, z) => this.env(x, z), t)
+    quakeU.uQT.value = t // buildings sway in the vertex shader (materials.js)
     // wave ring
     const R = this.front
     this.ringMesh.material.uniforms.uR.value = R
@@ -108,14 +112,14 @@ export class Quake {
       this.fx.dustPuff(tg.x + (Math.random() - 0.5) * r, tg.z + (Math.random() - 0.5) * r, 0.9)
     }
     this.dust = Math.min(1, this.dust + e * dt * 0.35)
-    if (t > 12) this.dust = Math.max(0, this.dust - dt / 120)
-    w.setHaze(1 + this.dust * 0.9)
+    if (t > 12) this.dust = Math.max(0, this.dust - dt / 60)
+    w.setHaze(1 + this.dust * 0.55)
     // windows flicker
     shared.uGlobalPower.value = e > 0.05 && Math.random() < e * 0.6 ? 0.15 + Math.random() * 0.4 : 1
     if (!this.stoppedTraffic && this.env(0, 0) > 0.1) { this.stoppedTraffic = true; this.traffic.stopAll() }
     if (!this.alarms && t > 4) { this.alarms = true; this.sound.carAlarms(0.2) }
     if (t > 7) this.ringMesh.visible = false
-    if (t > 14 && !swaying) { this.active = false; w.shake = 0; shared.uGlobalPower.value = 1 }
+    if (t > 16) { this.active = false; w.shake = 0; shared.uGlobalPower.value = 1; quakeU.uQT.value = -1 }
   }
 
   // weak P-wave tremor that arrives before the main shaking

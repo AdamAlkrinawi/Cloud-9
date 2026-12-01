@@ -5,17 +5,19 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 
 export const CAMS = [
   ['overview', 'מבט על'],
-  ['collapse', 'אתר הקריסה'],
+  ['sce', 'סמי שמעון'],
+  ['bet', 'שכונה ב׳'],
   ['oldcity', 'העיר העתיקה'],
   ['soroka', 'סורוקה'],
-  ['substation', 'שכונה ד׳'],
+  ['ramot', 'רמות'],
   ['rager', 'שד׳ רגר'],
-  ['school', 'בית הספר'],
+  ['school', 'בי״ס מצפה'],
 ]
 
 export class Hud {
   constructor(root, { api, dashboardHref }) {
     this.handlers = {}
+    this.root = root
     root.insertAdjacentHTML('beforeend', `
       <header class="hud-top">
         <div class="brand">
@@ -53,6 +55,7 @@ export class Hud {
         <button class="tog" data-mute title="קול">🔊</button>
       </footer>
       <div class="toast" data-toast></div>
+      <div class="attrib" data-attrib></div>
     `)
     const $ = (s) => root.querySelector(s)
     this.el = {
@@ -73,11 +76,16 @@ export class Hud {
     E.cams.addEventListener('click', (e) => { const b = e.target.closest('button[data-cam]'); if (b) this._emit('camera', b.dataset.cam) })
     E.auto.addEventListener('click', () => { E.auto.classList.toggle('on'); this._emit('auto', E.auto.classList.contains('on')) })
     E.mute.addEventListener('click', () => { const m = !E.mute.classList.contains('muted'); E.mute.classList.toggle('muted', m); E.mute.textContent = m ? '🔇' : '🔊'; this._emit('mute', m) })
-    root.querySelector('[data-logtoggle]').addEventListener('click', () => E.logBox.classList.toggle('collapsed'))
+    root.querySelector('[data-logtoggle]').addEventListener('click', () => { E.logBox.classList.toggle('collapsed'); this._emit('layout') })
     E.log.addEventListener('click', (e) => { const li = e.target.closest('li[data-id]'); if (li) this._emit('focus', li.dataset.id) })
   }
 
   on(name, fn) { this.handlers[name] = fn; return this }
+
+  setAttribution(text) {
+    const el = this.root.querySelector('[data-attrib]')
+    el.innerHTML = `מפה: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${esc(text)}</a>`
+  }
   _emit(name, ...a) { this.handlers[name]?.(...a) }
 
   setConn(state, text) {
@@ -159,6 +167,13 @@ export class Hud {
   }
 
   setMagnitude(m) { this.el.mag.textContent = m ? `M${m}` : '' }
+
+  // how much of the 3D view the log covers on the right (0 when collapsed or on narrow screens)
+  logCover() {
+    const b = this.el.logBox
+    if (b.classList.contains('collapsed') || window.innerWidth < 900) return 0
+    return b.offsetWidth + 16
+  }
 
   drawSeismo(trace, active) {
     const c = this.el.seis

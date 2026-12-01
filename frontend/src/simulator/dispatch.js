@@ -19,7 +19,7 @@ export class Dispatch {
     for (const s of stations) {
       if (!VEHICLE[s.type]) continue
       const v = new Vehicle(s.type, this.scene)
-      const home = this.net.parkingPose(s.x, s.z + 11)
+      const home = this.net.parkingPose(s.x, s.z)
       v.setPose(home.x, home.z, home.heading)
       this.units.set(s.id, { id: s.id, type: s.type, name: s.name || s.id, v, home, taskId: null, state: 'home' })
     }
