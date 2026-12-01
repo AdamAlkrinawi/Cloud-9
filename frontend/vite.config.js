@@ -14,5 +14,6 @@ if (existsSync(page('simulator.html'))) input.simulator = page('simulator.html')
 export default defineConfig({
   plugins: [react()],
   server: { port: 5173, host: true },
-  build: { rollupOptions: { input } },
+  // three.js alone is ~700 kB (the simulator page only; the dashboard bundle stays ~290 kB)
+  build: { rollupOptions: { input }, chunkSizeWarningLimit: 900 },
 })
