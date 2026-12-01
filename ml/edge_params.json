@@ -1,0 +1,7 @@
+{
+  "svc-telephony>svc-hotline": { "impact": 0.9, "delay_min": 0, "backup_min": 0 },
+  "svc-comms-north>svc-cameras-north": { "impact": 0.9, "delay_min": 0, "backup_min": 0 },
+  "svc-power-sub-d>svc-water-pump-d": { "impact": 0.9, "delay_min": 0, "backup_min": 0 },
+  "svc-water-pump-d>svc-water-supply-d": { "impact": 0.9, "delay_min": 30, "backup_min": 0 },
+  "svc-hotline>svc-public-alerts": { "impact": 0.6, "delay_min": 0, "backup_min": 0 }
+}

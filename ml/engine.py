@@ -1,0 +1,215 @@
+"""The ML layer as one stateful object.
+
+    engine = Engine.from_scenario("data/scenarios/scenario-1020.json")
+    state = engine.add_event(event)        # call for every incoming event
+    engine.what_if([{"type": "backup", "service_id": "svc-water-pump-d"}])
+
+`state` is plain JSON-ready data: the backend can return it as is, and the LLM and the
+dashboard read the same object. Everything is recomputed on every event, so scores and
+the forecast always reflect all the reports received so far.
+"""
+from __future__ import annotations
+
+import json
+from datetime import datetime
+from pathlib import Path
+from typing import Dict, List, Optional
+
+from . import cascade, config as cfg, scoring
+from .grouping import ServiceGraph, build_incidents, pair_link, parse_time
+from .semantic import DomainLexicon
+
+EDGE_PARAMS_FILE = Path(__file__).with_name("edge_params.json")
+
+
+class Engine:
+    def __init__(self, services: List[dict], dependencies: List[dict],
+                 city_population: Optional[int] = None, edge_overrides: Optional[dict] = None,
+                 semantic=None):
+        self.graph = ServiceGraph(services, dependencies)
+        self.city_population = city_population
+        if edge_overrides is None and EDGE_PARAMS_FILE.exists():
+            edge_overrides = json.loads(EDGE_PARAMS_FILE.read_text(encoding="utf-8"))
+        self.edge_overrides = edge_overrides or {}
+        self.semantic = semantic or DomainLexicon()
+        self.events: Dict[str, dict] = {}       # insertion order = arrival order
+        self._links: Dict[tuple, dict] = {}
+
+    @classmethod
+    def from_scenario(cls, scenario, **kwargs) -> "Engine":
+        """Build from a scenario file or dict. Does not load the scenario's events."""
+        if not isinstance(scenario, dict):
+            scenario = json.loads(Path(scenario).read_text(encoding="utf-8"))
+        return cls(scenario["services"], scenario["dependencies"],
+                   city_population=scenario.get("city", {}).get("population"), **kwargs)
+
+    # --- input ---------------------------------------------------------------------
+
+    def add_event(self, event: dict, now=None) -> dict:
+        """Add a new event, or replace an existing one with the same id (e.g. a status change)."""
+        event_id = event["id"]
+        if event_id in self.events:
+            self._links = {k: v for k, v in self._links.items() if event_id not in k}
+            self.events[event_id] = event
+        else:
+            self.events[event_id] = event
+        for other_id, other in self.events.items():
+            if other_id != event_id:
+                self._links[tuple(sorted((event_id, other_id)))] = pair_link(
+                    other, event, self.graph, self.semantic)
+        return self.state(now)
+
+    # --- output --------------------------------------------------------------------
+
+    def _now(self, now) -> datetime:
+        if now is not None:
+            return parse_time(now)
+        return max(parse_time(e["timestamp"]) for e in self.events.values())
+
+    def _direct_damage(self, now: datetime) -> Dict[str, dict]:
+        """Damage that active events report directly, per service."""
+        direct: Dict[str, dict] = {}
+        for event in self.events.values():
+            if not scoring.is_active(event):
+                continue
+            level = scoring.severity(event) / 5
+            at = (parse_time(event["timestamp"]) - now).total_seconds() / 60
+            for service_id in event.get("affected_services", []):
+                if service_id not in self.graph.services:
+                    continue
+                current = direct.get(service_id)
+                if current is None or level > current["level"]:
+                    direct[service_id] = {"level": level, "at": at, "event_ids": [event["id"]]}
+                elif level == current["level"]:
+                    current["event_ids"].append(event["id"])
+                    current["at"] = min(current["at"], at)
+        return direct
+
+    def state(self, now=None) -> dict:
+        if not self.events:
+            return {"generated_at": None, "priority": [], "events": [], "incidents": [],
+                    "services": [], "forecast": []}
+        now_dt = self._now(now)
+        events = list(self.events.values())
+        links = list(self._links.values())
+        groups = build_incidents(events, links)
+        incident_of = {eid: "INC-" + group[0] for group in groups for eid in group}
+
+        # confidence first: the forecast and the score both use it
+        conf: Dict[str, dict] = {}
+        for event in events:
+            linked = []
+            for link in links:
+                if link["linked"] and event["id"] in (link["a"], link["b"]):
+                    other = link["b"] if link["a"] == event["id"] else link["a"]
+                    linked.append((self.events[other], link))
+            conf[event["id"]] = scoring.confidence(event, linked)
+
+        direct = self._direct_damage(now_dt)
+        forecast = cascade.forecast(self.graph, direct, {k: v["value"] for k, v in conf.items()},
+                                    self.edge_overrides)
+
+        growth: Dict[str, float] = {}
+        for group in groups:
+            recent = sum(
+                1 for eid in group
+                if scoring.is_active(self.events[eid]) and
+                (now_dt - parse_time(self.events[eid]["timestamp"])).total_seconds() / 60
+                <= cfg.GROWTH_WINDOW_MIN)
+            for eid in group:
+                growth[eid] = scoring.incident_growth(recent)
+
+        out_events = []
+        for event in events:
+            eid = event["id"]
+            related = sorted(
+                (l["b"] if l["a"] == eid else l["a"]) for l in links
+                if l["linked"] and eid in (l["a"], l["b"]))
+            duplicates = sorted(
+                (l["b"] if l["a"] == eid else l["a"]) for l in links
+                if l["linked"] and l["kind"] == "duplicate" and eid in (l["a"], l["b"]))
+            out_events.append({
+                "id": eid,
+                "title": event.get("title"),
+                "incident_id": incident_of[eid],
+                "related_event_ids": related,
+                "duplicate_of": duplicates,
+                "confidence": conf[eid],
+                "risk": scoring.risk(event, self.graph.services, self.city_population, conf[eid],
+                                     growth[eid], scoring.cascade_pressure(eid, forecast)),
+            })
+        by_id = {e["id"]: e for e in out_events}
+        priority = sorted(by_id, key=lambda i: -by_id[i]["risk"]["score"])
+
+        incidents = []
+        for group in groups:
+            members = sorted(group, key=lambda i: -by_id[i]["risk"]["score"])
+            group_links = [l for l in links if l["linked"] and l["a"] in group and l["b"] in group]
+            reasons = sorted({r["text"] for l in group_links for r in l["reasons"] if r["type"] != "time"})
+            incidents.append({
+                "id": "INC-" + group[0],
+                "event_ids": group,
+                "lead_event_id": members[0],
+                "label": by_id[members[0]]["title"],
+                "score": by_id[members[0]]["risk"]["score"],
+                "standalone": len(group) == 1,
+                "explanation": "; ".join(reasons) if reasons else "אירוע בודד, לא נמצא קשר לאירועים אחרים",
+                "links": [{k: l[k] for k in ("a", "b", "score", "kind", "reasons")} for l in group_links],
+            })
+        incidents.sort(key=lambda i: -i["score"])
+
+        result = cascade.simulate(self.graph, direct, self.edge_overrides)
+        services = []
+        for service_id, service in self.graph.services.items():
+            reported = direct.get(service_id)
+            predicted = result.get(service_id)
+            level_now = reported["level"] if reported else 0.0
+            services.append({
+                "id": service_id,
+                "name": service.get("name"),
+                "degradation_now": round(level_now, 2),
+                "degradation_expected": round(predicted["level"], 2) if predicted else 0.0,
+                "status": ("down" if level_now >= 0.8 else "degraded" if level_now > 0
+                           else "at_risk" if predicted else "ok"),
+                "event_ids": reported["event_ids"] if reported else [],
+            })
+
+        return {
+            "generated_at": now_dt.isoformat(),
+            "priority": priority,
+            "events": out_events,
+            "incidents": incidents,
+            "services": services,
+            "forecast": forecast,
+        }
+
+    # --- alternatives ----------------------------------------------------------------
+
+    def what_if(self, actions: List[dict], now=None) -> dict:
+        """Re-run the next hour with commander actions applied, and compare with doing nothing.
+
+        actions: [{"type": "backup",  "service_id": ..., "minutes": 120}]  keep a service running
+                 [{"type": "restore", "service_id": ...}]                  service fixed
+        "minutes" is optional; without it the protection lasts the whole hour.
+        """
+        now_dt = self._now(now)
+        direct = self._direct_damage(now_dt)
+        confidence = {e["id"]: scoring.confidence(e, [])["value"] for e in self.events.values()}
+        forced = {a["service_id"]: a.get("minutes") for a in actions
+                  if a.get("type") in ("backup", "restore")}
+        before = cascade.simulate(self.graph, direct, self.edge_overrides)
+        after = cascade.simulate(self.graph, direct, self.edge_overrides, forced_ok=forced)
+        harm_before = cascade.harm_index(self.graph, before)
+        harm_after = cascade.harm_index(self.graph, after)
+        forecast_after = cascade.forecast(self.graph, direct, confidence, self.edge_overrides,
+                                          forced_ok=forced)
+        protected = sorted(s for s in before if before[s]["level"] - after.get(s, {"level": 0})["level"]
+                           >= cfg.MIN_NEW_DAMAGE)
+        return {
+            "actions": actions,
+            "harm_before": harm_before,
+            "harm_after": harm_after,
+            "harm_avoided_pct": round(100 * (harm_before - harm_after) / harm_before) if harm_before else 0,
+            "services_protected": protected,
+            "forecast_after": forecast_after,
+        }
