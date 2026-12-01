@@ -8,7 +8,7 @@
 data / סימולטור 3D / דפי מתקפה ──POST /events──▶  backend (FastAPI, פורט 8000)  ──WS /live──▶  frontend
                                                      │        ▲
                                                      ▼        │ GET /state, POST /tasks, POST /what-if
-                                                    ml        │ GET /briefing, GET /incidents/{id}/advice
+                                                    ml        │ GET /briefing, GET /incidents/{id}/advice, POST /ask
                                          (קורלציה, ציון, תחזית)
                                                      │
                        ai (ברקע, מודל שפה מקומי ב-Ollama): build_briefing(state), build_advice(state, id)
@@ -218,6 +218,7 @@ ws.onmessage = (msg) => {
 | לוח משימות ומשאבים | `suggested_tasks[]` (ממתינות לאישור), `tasks[]`, `resources[]` |
 | תדריך ה-AI | `GET /briefing`. לקרוא שוב אחרי כל הודעה ב-`/live`. `headline` היא שורת הסיכום; `pending: true` = המודל עוד כותב, מוצג בינתיים תדריך הגיבוי. |
 | מה עושים בתקרית | `GET /incidents/{id}/advice`: חלופות לפי הנהלים (`options[]` עם `procedure`, `steps`, `resource_type`). הקריאה הראשונה לתקרית יכולה לקחת 15 עד 30 שניות. חלופה הופכת למשימה רק כשהמפקד מאשר אותה (`POST /tasks` עם `title`). |
+| שאלה לעוזר | `POST /ask` עם `{"question": "..."}` (עד 300 תווים). תשובה: `answer`, `event_ids`, `procedures`, `source` (`ai`, או `none` כשאין מודל או שהתשובה לא עברה את הבדיקה). 5 עד 30 שניות. |
 
 **פעולות של המשתמש:**
 
@@ -254,6 +255,7 @@ fetch("http://localhost:8000/scenario/reset", { method: "POST" });
 |---|---|
 | `ai/briefing.py` | `build_briefing(state)`: הקוד בונה את השלד מה-state (סדר, מזהים, מספרים), המודל המקומי רק מנסח מחדש את המשפטים |
 | `ai/advice.py` | `build_advice(state, incident_id)`: שליפת נהלים לתקרית מהמאגר, והמודל מציע 2 עד 3 חלופות שכל אחת מצטטת נוהל |
+| `ai/ask.py` | `answer(state, question)`: שאלה חופשית של המפקד, תשובה מה-state ומהמאגר. תשובה שלא עוברת את בדיקת המספרים והמזהים לא מוצגת |
 | `ai/knowledge.py` | מאגר הנהלים: `ai/knowledge_base/playbooks/*.md` מפוצלים לקטעים ונשמרים ב-SQLite עם אינדקס טקסט מלא (FTS5). `python3 -m ai.knowledge "בניין קרס"` מראה מה נשלף |
 
 - **התדריך נכתב ברקע.** מודל מקומי צריך 15 עד 30 שניות. `/briefing` אף פעם לא מחכה: הוא מחזיר את תדריך ה-AI שנכתב בדיוק למצב הנוכחי, ואחרת את תדריך הגיבוי עם `pending: true`. כשהמודל מסיים, `/live` שולח `reason: "briefing"`. תדריך לא מוגש למצב אחר מזה שנכתב עבורו.
