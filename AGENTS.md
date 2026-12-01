@@ -8,31 +8,46 @@ Read [docs/integration.md](docs/integration.md) before writing any code. It is t
 2. **There is one state object:** what `GET /state` returns and what `WS /live` pushes. Read from it. Do not recompute scores, clusters or forecasts elsewhere.
 3. **There is one event schema:** `data/schema/event.schema.json`. Do not add or rename event fields without a decision in `docs/decisions.md`.
 4. Correlation, risk score and the cascade forecast live in `ml/`. Call them through the backend; do not reimplement them.
-5. The AI briefing is one function, `build_briefing(state) -> dict` in `ai/briefing.py`. The backend serves it at `GET /briefing`.
-6. Do not rename or remove existing fields in the state object. Adding a field is fine.
-7. Secrets go in `.env` only, never in git.
+5. The AI briefing is one function, `build_briefing(state) -> dict` in `ai/briefing.py`. The backend serves it at `GET /briefing` and returns a fallback briefing until that function exists.
+6. **Do not invent sample data or response shapes.** Real responses for the demo scenario are in `docs/examples/` (`state.json`, `briefing-fallback.json`, ...). Use them for development without a server.
+7. The system only suggests tasks (`suggested_tasks`). A task exists only after the commander approves it with `POST /tasks`. Do not make anything act without that approval.
+8. Do not rename or remove existing fields in the state object. Adding a field is fine; then run `.venv/bin/python -m backend.export_examples` and update `docs/integration.md`.
+9. Secrets go in `.env` only, never in git.
 
 ## Where things are
 
 | Folder | Owner | Contains |
 |---|---|---|
-| `backend/` | backend | FastAPI app (`main.py`), in-memory state (`store.py`), API tests |
+| `backend/` | backend | FastAPI app (`main.py`), in-memory state (`store.py`), task rules (`playbook.json`), fallback briefing (`briefing.py`), API tests |
 | `ml/` | ml | grouping, scoring, cascade forecast, what-if; standard library only |
 | `ai/` | ai | `briefing.py` (LLM briefing built from the state object) |
 | `frontend/` | frontend | React + Leaflet dashboard; reads `WS /live` |
 | `data/` | data | event schema, demo scenarios |
-| `docs/` | everyone | `integration.md` (the contract), `decisions.md`, `event-schema.md` |
+| `docs/` | everyone | `integration.md` (the contract), `examples/` (real API responses), `decisions.md`, `event-schema.md` |
 
 ## Run
+
+```bash
+./dev.sh                                                     # first run creates .venv and installs
+curl -X POST "http://localhost:8000/scenario/start?speed=20" # in another terminal: load the demo
+```
+
+Without the script (or on Windows, with `.venv\Scripts\` instead of `.venv/bin/`):
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r backend/requirements.txt
 .venv/bin/uvicorn backend.main:app --reload --port 8000
-curl -X POST "http://localhost:8000/scenario/start?speed=20"
 ```
 
 API docs with schemas: http://localhost:8000/docs
+
+## What each team builds
+
+- **frontend:** connect to `ws://localhost:8000/live`; every message is `{type: "state", reason, state}` with the full state. Render it. Send user actions with `POST /tasks`, `PATCH /tasks/{id}`, `POST /what-if`.
+- **ai:** implement `build_briefing(state)` in `ai/briefing.py`, returning the same fields as `docs/examples/briefing-fallback.json`. Take numbers and event ids from the state; do not compute or invent them.
+- **data:** send events to `POST /events` (one per call, following the schema), or add scenario files to `data/scenarios/` and start them with `POST /scenario/start?scenario_id=...`.
+- **backend / ml:** endpoints in `backend/main.py`, state in `backend/store.py`, task rules in `backend/playbook.json`, scoring numbers in `ml/config.py`.
 
 ## Tests (run before every pull request)
 

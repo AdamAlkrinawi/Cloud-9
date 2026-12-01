@@ -1,0 +1,35 @@
+{
+  "actions": [
+    {
+      "type": "backup",
+      "service_id": "svc-water-pump-d"
+    }
+  ],
+  "harm_before": 479160,
+  "harm_after": 458640,
+  "harm_avoided_pct": 4,
+  "services_protected": [
+    "svc-water-pump-d",
+    "svc-water-supply-d"
+  ],
+  "forecast_after": [
+    {
+      "service_id": "svc-public-alerts",
+      "service_name": "מערכת הודעות לתושבים",
+      "within_minutes": 0,
+      "already_likely": true,
+      "expected_degradation": 0.48,
+      "criticality": 4,
+      "population": 210000,
+      "chain": [
+        "svc-hotline",
+        "svc-public-alerts"
+      ],
+      "event_ids": [
+        "E3"
+      ],
+      "confidence": 0.76,
+      "text": "מערכת הודעות לתושבים: כנראה כבר נפגע, בלי שהתקבל דיווח (210,000 תושבים). שרשרת: מוקד עירוני ← מערכת הודעות לתושבים"
+    }
+  ]
+}

@@ -1,0 +1,455 @@
+{
+  "type": "state",
+  "reason": "event:E2",
+  "state": {
+    "generated_at": "2026-12-03T10:19:00+02:00",
+    "scenario_id": "scenario-1020",
+    "priority": [
+      "E1",
+      "E2"
+    ],
+    "events": [
+      {
+        "id": "E1",
+        "timestamp": "2026-12-03T10:18:00+02:00",
+        "source": "communications",
+        "source_reliability": 0.8,
+        "category": "communications",
+        "title": "תקלה ברשת התקשורת העירונית בצפון",
+        "description": "ניתוק חלקי של רכיבי רשת באזור צפון. חלק מהמצלמות והמשרדים לא מגיבים.",
+        "location": {
+          "lat": 31.271,
+          "lng": 34.792,
+          "area": "צפון"
+        },
+        "affected_services": [
+          "svc-comms-north",
+          "svc-cameras-north"
+        ],
+        "affected_population": 60000,
+        "severity_reported": 3,
+        "verified": true,
+        "status": "new",
+        "related_event_ids": [],
+        "incident_id": "INC-E1",
+        "duplicate_of": [],
+        "confidence": {
+          "value": 0.94,
+          "base": 0.94,
+          "corroborated_by": [],
+          "flags": []
+        },
+        "risk": {
+          "score": 54.6,
+          "components": {
+            "criticality": 80.0,
+            "life_safety": 18.0,
+            "population": 83.6,
+            "trend": 0.0,
+            "certainty": 94.0
+          },
+          "explanation": "ציון 55: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 84."
+        }
+      },
+      {
+        "id": "E2",
+        "timestamp": "2026-12-03T10:19:00+02:00",
+        "source": "soc",
+        "source_reliability": 0.9,
+        "category": "cyber",
+        "title": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן",
+        "description": "ה-SOC מדווח על פעילות הצפנה חשודה אצל ספק הטלפוניה. נתיב הכניסה בבדיקה.",
+        "affected_services": [
+          "svc-telephony"
+        ],
+        "severity_reported": 4,
+        "verified": true,
+        "status": "new",
+        "related_event_ids": [],
+        "incident_id": "INC-E2",
+        "duplicate_of": [],
+        "confidence": {
+          "value": 0.97,
+          "base": 0.97,
+          "corroborated_by": [],
+          "flags": []
+        },
+        "risk": {
+          "score": 48.5,
+          "components": {
+            "criticality": 80.0,
+            "life_safety": 16.0,
+            "population": 0.0,
+            "trend": 72.0,
+            "certainty": 97.0
+          },
+          "explanation": "ציון 48: בעיקר קריטיות השירות 80 ומגמת הידרדרות 72. צפויה פגיעה בשירות נוסף."
+        }
+      }
+    ],
+    "incidents": [
+      {
+        "id": "INC-E1",
+        "event_ids": [
+          "E1"
+        ],
+        "lead_event_id": "E1",
+        "label": "תקלה ברשת התקשורת העירונית בצפון",
+        "score": 54.6,
+        "standalone": true,
+        "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
+        "links": []
+      },
+      {
+        "id": "INC-E2",
+        "event_ids": [
+          "E2"
+        ],
+        "lead_event_id": "E2",
+        "label": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן",
+        "score": 48.5,
+        "standalone": true,
+        "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
+        "links": []
+      }
+    ],
+    "services": [
+      {
+        "id": "svc-hotline",
+        "name": "מוקד עירוני",
+        "criticality": 5,
+        "population_served": 210000,
+        "location": {
+          "lat": 31.251,
+          "lng": 34.788,
+          "area": "מרכז"
+        },
+        "status": "at_risk",
+        "protected": false,
+        "degradation_now": 0.0,
+        "degradation_expected": 0.72,
+        "event_ids": [],
+        "depends_on": [
+          "svc-telephony"
+        ]
+      },
+      {
+        "id": "svc-telephony",
+        "name": "שירות טלפוניה בענן (ספק צד ג׳)",
+        "criticality": 4,
+        "population_served": 210000,
+        "status": "down",
+        "protected": false,
+        "degradation_now": 0.8,
+        "degradation_expected": 0.8,
+        "event_ids": [
+          "E2"
+        ],
+        "depends_on": []
+      },
+      {
+        "id": "svc-comms-north",
+        "name": "רשת תקשורת עירונית — צפון",
+        "criticality": 4,
+        "population_served": 60000,
+        "location": {
+          "lat": 31.271,
+          "lng": 34.792,
+          "area": "צפון"
+        },
+        "status": "degraded",
+        "protected": false,
+        "degradation_now": 0.6,
+        "degradation_expected": 0.6,
+        "event_ids": [
+          "E1"
+        ],
+        "depends_on": []
+      },
+      {
+        "id": "svc-cameras-north",
+        "name": "מצלמות ביטחון — צפון",
+        "criticality": 3,
+        "population_served": 60000,
+        "location": {
+          "lat": 31.273,
+          "lng": 34.795,
+          "area": "צפון"
+        },
+        "status": "degraded",
+        "protected": false,
+        "degradation_now": 0.6,
+        "degradation_expected": 0.6,
+        "event_ids": [
+          "E1"
+        ],
+        "depends_on": [
+          "svc-comms-north"
+        ]
+      },
+      {
+        "id": "svc-power-sub-d",
+        "name": "תחנת משנה חשמל — שכונה ד׳",
+        "criticality": 5,
+        "population_served": 18000,
+        "location": {
+          "lat": 31.262,
+          "lng": 34.812,
+          "area": "שכונה ד׳"
+        },
+        "status": "ok",
+        "protected": false,
+        "degradation_now": 0.0,
+        "degradation_expected": 0.0,
+        "event_ids": [],
+        "depends_on": []
+      },
+      {
+        "id": "svc-water-pump-d",
+        "name": "משאבת מים — שכונה ד׳",
+        "criticality": 5,
+        "population_served": 18000,
+        "location": {
+          "lat": 31.263,
+          "lng": 34.815,
+          "area": "שכונה ד׳"
+        },
+        "status": "ok",
+        "protected": false,
+        "degradation_now": 0.0,
+        "degradation_expected": 0.0,
+        "event_ids": [],
+        "depends_on": [
+          "svc-power-sub-d"
+        ]
+      },
+      {
+        "id": "svc-water-supply-d",
+        "name": "אספקת מים — שכונה ד׳",
+        "criticality": 5,
+        "population_served": 18000,
+        "location": {
+          "lat": 31.265,
+          "lng": 34.818,
+          "area": "שכונה ד׳"
+        },
+        "status": "ok",
+        "protected": false,
+        "degradation_now": 0.0,
+        "degradation_expected": 0.0,
+        "event_ids": [],
+        "depends_on": [
+          "svc-water-pump-d"
+        ]
+      },
+      {
+        "id": "svc-traffic-center",
+        "name": "רמזורים — מרכז העיר",
+        "criticality": 3,
+        "population_served": 40000,
+        "location": {
+          "lat": 31.244,
+          "lng": 34.796,
+          "area": "מרכז"
+        },
+        "status": "ok",
+        "protected": false,
+        "degradation_now": 0.0,
+        "degradation_expected": 0.0,
+        "event_ids": [],
+        "depends_on": []
+      },
+      {
+        "id": "svc-public-alerts",
+        "name": "מערכת הודעות לתושבים",
+        "criticality": 4,
+        "population_served": 210000,
+        "status": "at_risk",
+        "protected": false,
+        "degradation_now": 0.0,
+        "degradation_expected": 0.43,
+        "event_ids": [],
+        "depends_on": [
+          "svc-hotline"
+        ]
+      }
+    ],
+    "forecast": [
+      {
+        "service_id": "svc-hotline",
+        "service_name": "מוקד עירוני",
+        "within_minutes": 0,
+        "already_likely": true,
+        "expected_degradation": 0.72,
+        "criticality": 5,
+        "population": 210000,
+        "chain": [
+          "svc-telephony",
+          "svc-hotline"
+        ],
+        "event_ids": [
+          "E2"
+        ],
+        "confidence": 0.78,
+        "text": "מוקד עירוני: כנראה כבר נפגע, בלי שהתקבל דיווח (210,000 תושבים). שרשרת: שירות טלפוניה בענן (ספק צד ג׳) ← מוקד עירוני"
+      },
+      {
+        "service_id": "svc-public-alerts",
+        "service_name": "מערכת הודעות לתושבים",
+        "within_minutes": 0,
+        "already_likely": true,
+        "expected_degradation": 0.43,
+        "criticality": 4,
+        "population": 210000,
+        "chain": [
+          "svc-telephony",
+          "svc-hotline",
+          "svc-public-alerts"
+        ],
+        "event_ids": [
+          "E2"
+        ],
+        "confidence": 0.62,
+        "text": "מערכת הודעות לתושבים: כנראה כבר נפגע, בלי שהתקבל דיווח (210,000 תושבים). שרשרת: שירות טלפוניה בענן (ספק צד ג׳) ← מוקד עירוני ← מערכת הודעות לתושבים"
+      }
+    ],
+    "suggested_tasks": [
+      {
+        "id": "network-check:INC-E1",
+        "title": "בדיקת רכיבי הרשת בשטח (צפון)",
+        "priority": "high",
+        "event_ids": [
+          "E1"
+        ],
+        "reason": "תקלה ברשת התקשורת העירונית בצפון (ציון 55)",
+        "suggested_resource_id": "res-field-2",
+        "suggested_resource_name": "צוות שטח 2",
+        "resource_type": "field_team",
+        "action": null,
+        "impact": null
+      },
+      {
+        "id": "contain-cyber:INC-E2",
+        "title": "תיאום מול ה-SOC ובדיקת התפשטות למערכות נוספות",
+        "priority": "high",
+        "event_ids": [
+          "E2"
+        ],
+        "reason": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן (ציון 48)",
+        "suggested_resource_id": "res-it",
+        "suggested_resource_name": "צוות מערכות מידע",
+        "resource_type": "it_team",
+        "action": null,
+        "impact": null
+      }
+    ],
+    "tasks": [],
+    "resources": [
+      {
+        "id": "res-field-1",
+        "type": "field_team",
+        "name": "צוות שטח 1",
+        "status": "available",
+        "location": {
+          "lat": 31.249,
+          "lng": 34.79
+        }
+      },
+      {
+        "id": "res-field-2",
+        "type": "field_team",
+        "name": "צוות שטח 2",
+        "status": "available",
+        "location": {
+          "lat": 31.258,
+          "lng": 34.805
+        }
+      },
+      {
+        "id": "res-security-1",
+        "type": "security_patrol",
+        "name": "סיירת ביטחון עירונית",
+        "status": "available",
+        "location": {
+          "lat": 31.246,
+          "lng": 34.793
+        }
+      },
+      {
+        "id": "res-it",
+        "type": "it_team",
+        "name": "צוות מערכות מידע",
+        "status": "available"
+      },
+      {
+        "id": "res-backup-hotline",
+        "type": "backup_facility",
+        "name": "מוקד חלופי (קווי טלפון רגילים)",
+        "status": "standby"
+      },
+      {
+        "id": "res-generator-d",
+        "type": "generator",
+        "name": "גנרטור נייד",
+        "status": "available",
+        "location": {
+          "lat": 31.255,
+          "lng": 34.8
+        }
+      },
+      {
+        "id": "res-spokesperson",
+        "type": "communications",
+        "name": "דוברות העירייה",
+        "status": "available"
+      }
+    ],
+    "timeline": [
+      {
+        "seq": 1,
+        "time": "2026-12-03T10:18:00+02:00",
+        "type": "event",
+        "text": "התקבל דיווח (communications): תקלה ברשת התקשורת העירונית בצפון",
+        "event_ids": [
+          "E1"
+        ]
+      },
+      {
+        "seq": 2,
+        "time": "2026-12-03T10:19:00+02:00",
+        "type": "event",
+        "text": "התקבל דיווח (soc): דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן",
+        "event_ids": [
+          "E2"
+        ]
+      },
+      {
+        "seq": 3,
+        "time": "2026-12-03T10:19:00+02:00",
+        "type": "forecast",
+        "text": "תחזית: מוקד עירוני: כנראה כבר נפגע, בלי שהתקבל דיווח (210,000 תושבים). שרשרת: שירות טלפוניה בענן (ספק צד ג׳) ← מוקד עירוני",
+        "service_id": "svc-hotline",
+        "event_ids": [
+          "E2"
+        ]
+      },
+      {
+        "seq": 4,
+        "time": "2026-12-03T10:19:00+02:00",
+        "type": "forecast",
+        "text": "תחזית: מערכת הודעות לתושבים: כנראה כבר נפגע, בלי שהתקבל דיווח (210,000 תושבים). שרשרת: שירות טלפוניה בענן (ספק צד ג׳) ← מוקד עירוני ← מערכת הודעות לתושבים",
+        "service_id": "svc-public-alerts",
+        "event_ids": [
+          "E2"
+        ]
+      }
+    ],
+    "summary": {
+      "events": 2,
+      "incidents": 2,
+      "unassigned_critical_tasks": 0,
+      "pending_suggestions": 2,
+      "unverified_event_ids": []
+    }
+  }
+}

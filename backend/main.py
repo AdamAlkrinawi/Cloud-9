@@ -16,7 +16,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from jsonschema import Draft202012Validator
 from pydantic import BaseModel, Field
 
-from .store import TASK_PRIORITIES, TASK_STATUSES, Store, load_event_schema
+from .briefing import build_fallback
+from .store import TASK_PRIORITIES, TASK_STATUSES, Store, list_scenarios, load_event_schema
 
 app = FastAPI(title="Cloud-9 Unified Crisis Command Center", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -122,20 +123,36 @@ def get_state():
     return store.state()
 
 
-@app.get("/briefing", summary="AI briefing for the commander (built by ai/briefing.py)")
+@app.get("/timeline", summary="What happened, in order: reports, links, forecasts, tasks")
+def get_timeline():
+    return store.timeline
+
+
+@app.get("/briefing", summary="AI briefing for the commander")
 def get_briefing():
     """Calls `build_briefing(state)` from `ai/briefing.py` with the same object `/state` returns.
 
     The AI team owns that function; the backend only serves its result, so there is one server.
-    Returns 503 until the function exists.
+    Until the function exists, and whenever it fails, this returns a fallback briefing built
+    from the state without a language model. `source` says which one you got: "ai" or "fallback".
     """
+    state = store.state()
+    if not state["events"]:
+        raise HTTPException(409, "no events yet")
     try:
         from ai.briefing import build_briefing
     except ModuleNotFoundError as error:
         if error.name not in ("ai", "ai.briefing"):
             raise
-        raise HTTPException(503, "ai/briefing.py with build_briefing(state) is not implemented yet")
-    return build_briefing(store.state())
+        return build_fallback(state)
+    try:
+        briefing = build_briefing(state)
+        briefing.setdefault("source", "ai")
+        return briefing
+    except Exception as error:      # the demo must not break because the model is down
+        fallback = build_fallback(state)
+        fallback["error"] = "{}: {}".format(type(error).__name__, error)
+        return fallback
 
 
 # --- alternatives -----------------------------------------------------------------------
@@ -166,8 +183,9 @@ def post_what_if(body: WhatIf):
 # --- tasks ------------------------------------------------------------------------------
 
 class TaskCreate(BaseModel):
-    title: str
-    priority: str = "normal"
+    title: Optional[str] = Field(None, description="Required unless suggestion_id is given")
+    suggestion_id: Optional[str] = Field(None, description="Approve this suggested task")
+    priority: Optional[str] = None
     event_ids: List[str] = []
     resource_id: Optional[str] = None
     deadline: Optional[str] = None
@@ -194,8 +212,24 @@ def get_tasks():
     return list(store.tasks.values())
 
 
-@app.post("/tasks", status_code=201, summary="Create a task (the commander approved an action)")
+@app.get("/tasks/suggested", summary="Tasks the system suggests; nothing happens until one is approved")
+def get_suggested_tasks():
+    return store.suggestions()
+
+
+@app.post("/tasks", status_code=201, summary="Create a task, or approve a suggested one")
 async def post_task(body: TaskCreate):
+    """Two ways to use it:
+
+    - approve a suggestion: `{"suggestion_id": "...", "resource_id": "..."}` (title, priority and
+      events are taken from the suggestion)
+    - a task of your own: `{"title": "...", "priority": "critical", "event_ids": ["E6"]}`
+
+    When a task that came from a suggestion with an `action` is marked `done`, the action takes
+    effect: the service counts as protected and the forecast is recomputed.
+    """
+    if not body.title and not body.suggestion_id:
+        raise HTTPException(422, "give a title or a suggestion_id")
     _check_task(body.priority, None)
     try:
         task = store.create_task(body.model_dump())
@@ -252,12 +286,21 @@ class Replay:
 replay = Replay()
 
 
-@app.post("/scenario/start", summary="Reset, then replay the demo scenario in time order")
-async def scenario_start(speed: float = 20.0):
+@app.get("/scenarios", summary="Scenario files found in data/scenarios")
+def get_scenarios():
+    return [{"scenario_id": s["scenario_id"], "title": s["title"], "events": s["events"],
+             "active": s["scenario_id"] == store.scenario["scenario_id"]} for s in list_scenarios()]
+
+
+@app.post("/scenario/start", summary="Reset, then replay a scenario in time order")
+async def scenario_start(speed: float = 20.0, scenario_id: Optional[str] = None):
     """`speed` = how many times faster than real time. 20 plays the 5-minute scenario in 15 seconds.
-    `speed=0` loads every event at once."""
+    `speed=0` loads every event at once. `scenario_id` switches to another file from `/scenarios`."""
     replay.stop()
-    store.reset()
+    try:
+        store.reset(scenario_id)
+    except KeyError as error:
+        raise HTTPException(404, str(error.args[0]))
     await live.broadcast("reset")
     if speed <= 0:
         for event in sorted(store.scenario["events"], key=lambda e: e["timestamp"]):

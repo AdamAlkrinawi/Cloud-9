@@ -28,8 +28,12 @@ from ml import Engine
 
 engine = Engine.from_scenario("data/scenarios/scenario-1020.json")
 state = engine.add_event(event)      # לכל אירוע שנכנס; אותו id = עדכון (למשל שינוי סטטוס)
-engine.what_if([{"type": "backup", "service_id": "svc-water-pump-d"}])
+engine.what_if([{"type": "backup", "service_id": "svc-water-pump-d"}])     # השוואה, בלי לשנות כלום
+engine.set_actions([{"type": "backup", "service_id": "svc-water-pump-d"}]) # פעולה שכבר בוצעה
 ```
+
+`set_actions` משנה את המצב החי: השירות מסומן `protected`, מפסיק להעביר פגיעה הלאה, והתחזית מתעדכנת.
+ה-backend קורא לה כשמשימה עם `action` מגיעה ל-`done`.
 
 ## הפלט (`state`)
 
@@ -53,7 +57,7 @@ engine.what_if([{"type": "backup", "service_id": "svc-water-pump-d"}])
     "id": "INC-E4", "event_ids": ["E4", "E5", "E7"], "lead_event_id": "E5", "score": 83.9,
     "standalone": false, "explanation": "אותו מקום (כ-73 מטר); ...", "links": []
   }],
-  "services": [{ "id": "svc-hotline", "status": "down", "degradation_now": 0.8, "degradation_expected": 0.8, "event_ids": ["E3"] }],
+  "services": [{ "id": "svc-hotline", "status": "down", "protected": false, "degradation_now": 0.8, "degradation_expected": 0.8, "event_ids": ["E3"] }],
   "forecast": [{
     "service_id": "svc-water-supply-d", "within_minutes": 29, "already_likely": false,
     "expected_degradation": 0.54, "population": 18000, "confidence": 0.76,

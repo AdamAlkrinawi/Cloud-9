@@ -1,0 +1,116 @@
+"""Suggested tasks: what the commander could do now, and with which resource.
+
+Rules live in `playbook.json`. A suggestion is only a proposal: nothing happens until the
+commander approves it (`POST /tasks` with its `suggestion_id`).
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Dict, List, Optional
+
+from ml.grouping import distance_m
+
+PLAYBOOK_FILE = Path(__file__).with_name("playbook.json")
+PRIORITY_ORDER = {"critical": 0, "high": 1, "normal": 2}
+FREE = ("available", "standby")
+
+
+def load_rules(path: Path = PLAYBOOK_FILE) -> List[dict]:
+    return json.loads(Path(path).read_text(encoding="utf-8"))["rules"]
+
+
+def _pick_resource(rule: dict, resources: Dict[str, dict], taken: set, near: Optional[dict]) -> Optional[str]:
+    if rule.get("resource_id"):
+        candidates = [resources[rule["resource_id"]]] if rule["resource_id"] in resources else []
+    else:
+        candidates = [r for r in resources.values() if r.get("type") == rule.get("resource_type")]
+    candidates = [r for r in candidates if r.get("status") in FREE and r["id"] not in taken]
+    if not candidates:
+        return None
+    if near:
+        candidates.sort(key=lambda r: distance_m(near, r["location"]) if r.get("location") else 1e9)
+    return candidates[0]["id"]
+
+
+def suggest(state: dict, resources: Dict[str, dict], tasks: List[dict], what_if=None,
+            rules: Optional[List[dict]] = None) -> List[dict]:
+    """Suggestions for the current state, most urgent first.
+
+    state      the ML state plus the enriched events (needs events, incidents, services)
+    what_if    optional function(actions) -> result, used to attach the expected benefit
+    """
+    rules = load_rules() if rules is None else rules
+    events = {e["id"]: e for e in state["events"]}
+    active = {i: e for i, e in events.items() if e.get("status", "new") in ("new", "verified", "in_progress")}
+    services = {s["id"]: s for s in state["services"]}
+    handled = {t.get("suggestion_id") for t in tasks if t.get("status") != "cancelled"}
+
+    found: List[dict] = []
+    for rule in rules:
+        when = rule["when"]
+        if "category" in when:
+            # one suggestion per incident: the highest-risk matching event leads
+            by_incident: Dict[str, List[dict]] = {}
+            for event in active.values():
+                if (event.get("category") == when["category"]
+                        and (event.get("severity_reported") or 3) >= when.get("min_severity", 1)):
+                    by_incident.setdefault(event["incident_id"], []).append(event)
+            for incident_id, matched in by_incident.items():
+                matched.sort(key=lambda e: -e["risk"]["score"])
+                lead = matched[0]
+                found.append({
+                    "id": "{}:{}".format(rule["id"], incident_id), "rule": rule, "lead": lead,
+                    "event_ids": [e["id"] for e in matched],
+                    "reason": "{} (ציון {:.0f})".format(lead["title"], lead["risk"]["score"]),
+                })
+        elif "service_id" in when:
+            service = services.get(when["service_id"])
+            if service and service["status"] in when.get("status", ["degraded", "down"]):
+                related = [events[i] for i in service.get("event_ids", []) if i in active]
+                if not related:
+                    continue
+                related.sort(key=lambda e: -e["risk"]["score"])
+                found.append({
+                    "id": "{}:{}".format(rule["id"], service["id"]), "rule": rule, "lead": related[0],
+                    "event_ids": [e["id"] for e in related],
+                    "reason": "{}: {}".format(service["name"], "מושבת" if service["status"] == "down" else "פגוע"),
+                })
+
+    found = [f for f in found if f["id"] not in handled]
+    found.sort(key=lambda f: (PRIORITY_ORDER.get(f["rule"].get("priority", "normal"), 2),
+                              -f["lead"]["risk"]["score"]))
+
+    taken: set = set()
+    suggestions = []
+    for item in found:
+        rule, lead = item["rule"], item["lead"]
+        place = (lead.get("location") or {}).get("area") or "האזור"
+        resource_id = _pick_resource(rule, resources, taken, lead.get("location"))
+        if resource_id:
+            taken.add(resource_id)
+        suggestion = {
+            "id": item["id"],
+            "title": rule["title"].format(place=place),
+            "priority": rule.get("priority", "normal"),
+            "event_ids": item["event_ids"],
+            "reason": item["reason"],
+            "suggested_resource_id": resource_id,
+            "suggested_resource_name": resources[resource_id]["name"] if resource_id else None,
+            "resource_type": rule.get("resource_type") or (
+                resources.get(rule.get("resource_id"), {}).get("type")),
+            "action": rule.get("action"),
+            "impact": None,
+        }
+        if rule.get("action") and what_if:
+            result = what_if([rule["action"]])
+            protected = result["services_protected"]
+            suggestion["impact"] = {
+                "services_protected": protected,
+                # the widest service that is saved, not a sum: the same residents use several services
+                "residents_protected": max(
+                    [services.get(s, {}).get("population_served") or 0 for s in protected] or [0]),
+                "harm_avoided_pct": result["harm_avoided_pct"],
+            }
+        suggestions.append(suggestion)
+    return suggestions
