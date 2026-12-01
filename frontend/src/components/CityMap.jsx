@@ -145,11 +145,14 @@ export default function CityMap({ state, preview, mode, selectedIncident, onSele
   const events = state.events || []
   const resources = state.resources || []
 
+  // with a real map the frame is the city (services and units) and stays put while reports arrive,
+  // so a zoomed-in view does not drift; without one it also fits the reports, as before
+  const fitReports = !state.city?.map
   const baseProject = useMemo(() => projector([
     ...services.filter((s) => s.location).map((s) => s.location),
-    ...events.filter((e) => e.location).map((e) => e.location),
+    ...(fitReports ? events.filter((e) => e.location).map((e) => e.location) : []),
     ...resources.filter((r) => r.location).map((r) => r.location),
-  ]), [state.scenario_id, services.length, events.length]) // eslint-disable-line
+  ]), [state.scenario_id, services.length, fitReports ? events.length : -1]) // eslint-disable-line
 
   const realMap = useRealMap(state.city?.map)
   // the real map is projected once and zoomed as a whole (an SVG transform); markers use `project`
