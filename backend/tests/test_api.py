@@ -164,6 +164,10 @@ class Api(unittest.TestCase):
         pump = next(s for s in state["services"] if s["id"] == "svc-water-pump-d")
         self.assertEqual((pump["status"], pump["protected"]), ("ok", True))
         self.assertEqual(state["timeline"][-1]["type"], "forecast_cleared")
+        # the generator stays at the pump: it is not free for another task
+        generator = next(r for r in state["resources"] if r["id"] == "res-generator-d")
+        self.assertEqual(generator["status"], "in_use")
+        self.assertNotIn("res-generator-d", [s["suggested_resource_id"] for s in state["suggested_tasks"]])
 
     def test_task_needs_a_title_or_a_suggestion(self):
         self.assertEqual(self.client.post("/tasks", json={"priority": "high"}).status_code, 422)

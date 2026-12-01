@@ -804,7 +804,8 @@
       "id": "res-backup-hotline",
       "type": "backup_facility",
       "name": "מוקד חלופי (קווי טלפון רגילים)",
-      "status": "standby"
+      "status": "in_use",
+      "task_id": "T1"
     },
     {
       "id": "res-generator-d",

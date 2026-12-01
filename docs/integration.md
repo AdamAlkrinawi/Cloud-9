@@ -152,7 +152,7 @@ curl -X POST "http://localhost:8000/scenario/start?speed=20"
 | `suggested_tasks[].action`, `impact` | `null` כשלמשימה אין השפעה שאפשר לחשב על גרף השירותים |
 | `tasks[].status` | `open`, `assigned`, `in_progress`, `done`, `cancelled` |
 | `tasks[].priority`, `suggested_tasks[].priority` | `critical`, `high`, `normal` |
-| `resources[].status` | מה שכתוב בתרחיש (`available`, `standby`), או `assigned` כשהמשאב משויך למשימה |
+| `resources[].status` | מה שכתוב בתרחיש (`available`, `standby`); `assigned` כשהמשאב משויך למשימה; `in_use` כשמשימה עם `action` הושלמה והמשאב נשאר במקום (גנרטור ליד המשאבה) |
 | `timeline[].type` | `event`, `event_status`, `incident`, `forecast`, `forecast_cleared`, `task` |
 | `summary.unassigned_critical_tasks` | משימות קריטיות בלי גורם מטפל: הצעות קריטיות שלא אושרו, ועוד משימות קריטיות בלי משאב |
 
@@ -163,7 +163,7 @@ curl -X POST "http://localhost:8000/scenario/start?speed=20"
 1. המערכת מציעה משימות ב-`suggested_tasks`, לפי החוקים ב-`backend/playbook.json`. לכל הצעה יש משאב מוצע, וכשאפשר גם `impact`.
 2. המפקד מאשר: `POST /tasks` עם `suggestion_id` ו-`resource_id`. ההצעה נעלמת מהרשימה ונוצרת משימה בסטטוס `assigned`.
 3. הסטטוס מתקדם ב-`PATCH /tasks/{id}`: `in_progress`, ואז `done`.
-4. כשמשימה עם `action` מגיעה ל-`done`, הפעולה נכנסת לתוקף: השירות מסומן `protected`, התחזית מחושבת מחדש, וב-`timeline` נוספת שורת `forecast_cleared`.
+4. כשמשימה עם `action` מגיעה ל-`done`, הפעולה נכנסת לתוקף: השירות מסומן `protected`, התחזית מחושבת מחדש, ב-`timeline` נוספת שורת `forecast_cleared`, והמשאב עובר ל-`in_use`. משימה בלי `action` שמסתיימת משחררת את המשאב.
 
 משימה בלי הצעה יוצרים עם `title` במקום `suggestion_id`.
 

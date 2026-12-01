@@ -206,7 +206,10 @@ class Store:
         if task["status"] != old_status and "status" in changes:
             self._log("task", "המשימה {}: {}".format(STATUS_TEXT[task["status"]], task["title"]),
                       task_id=task_id, event_ids=task["event_ids"])
-        if task["status"] in ("done", "cancelled"):
+        if task["status"] == "done" and task.get("action") and task.get("resource_id"):
+            # the resource is what keeps the service running (a generator in place): it stays there
+            self.resources[task["resource_id"]]["status"] = "in_use"
+        elif task["status"] in ("done", "cancelled"):
             self._release(task)
         # a finished task with an action changes the picture: the generator is now in place
         in_effect = [t["action"] for t in self.tasks.values() if t.get("action") and t["status"] == "done"]
