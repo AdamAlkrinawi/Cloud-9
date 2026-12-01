@@ -49,10 +49,11 @@ curl -X POST "http://localhost:8000/scenario/start?speed=20"
 - שרת אחד לכל הצוות על אותה רשת: `./dev.sh --lan`, והשאר פונים ל-`http://<ה-IP של המחשב>:8000`.
 - נדרש Python 3.9 ומעלה.
 
-**ה-AI המקומי (אופציונלי, ההדגמה עובדת גם בלעדיו):** [Ollama](https://ollama.com) עם המודל `gemma4`
-(`ollama pull gemma4`, כ-10GB, פעם אחת). השרת מזהה אותו לבד ב-`http://localhost:11434`. בלי Ollama,
-`/briefing` מחזיר תדריך גיבוי ו-`/incidents/{id}/advice` מחזיר את צעדי הנהלים בלי ניסוח של מודל.
-משתני סביבה: `CLOUD9_LLM_MODEL` (ברירת מחדל `gemma4:latest`), `OLLAMA_HOST`, `CLOUD9_AI=off` (מכבה את המודל).
+**ה-AI המקומי (אופציונלי, ההדגמה עובדת גם בלעדיו):** [Ollama](https://ollama.com) עם המודל הקטן `gemma4:e2b`
+(`ollama pull gemma4:e2b`, כ-4.6GB, פעם אחת). השרת מזהה אותו לבד ב-`http://localhost:11434`, ובוחר את הראשון
+שמותקן מתוך `gemma4:e2b`, `gemma4:latest` (הקטן קודם: המפקד מחכה לתשובה). בלי Ollama,
+`/briefing` מחזיר תדריך גיבוי ו-`/incidents/{id}/advice` מחזיר את המשימה המוכנה ואת צעדי הנוהל בלי ניסוח של מודל.
+משתני סביבה: `CLOUD9_LLM_MODEL` (לבחור מודל אחר), `OLLAMA_HOST`, `CLOUD9_AI=off` (מכבה את המודל).
 
 **הממשק:** `cd frontend && npm install && npm run dev`, ואז http://localhost:5173 (לוח הבקרה) ו-
 http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). אחרי `npm run build` השרת מגיש את שניהם
@@ -68,8 +69,8 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
 | `state-after-task-done.json` | אותו מצב אחרי שמשימה אושרה, שויכה והושלמה |
 | `live-message.json` | הודעה אחת מ-`WS /live`, כולל המעטפת |
 | `briefing-fallback.json` | `GET /briefing` בלי מודל שפה (או בזמן שהמודל עוד כותב). אותו מבנה כמו תדריך ה-AI. |
-| `briefing-ai.json`, `advice-ai.json` | תשובות אמיתיות של המודל המקומי (`gemma4`) על אותו מצב: התדריך, וחלופות לתקרית הסייבר |
-| `advice-procedures.json` | `GET /incidents/{id}/advice` בלי מודל: הנהלים שנשלפו מהמאגר וצעדיהם |
+| `briefing-ai.json`, `advice-ai.json` | תשובות אמיתיות של המודל המקומי על אותו מצב: התדריך, וההמלצה לתקרית הסייבר |
+| `advice-procedures.json` | `GET /incidents/{id}/advice` בלי מודל: המשימה המוכנה, הנהלים שנשלפו מהמאגר וצעדיהם |
 | `state-quake.json`, `briefing-quake-fallback.json` | רעידת האדמה בבאר שבע: 13 דיווחים, 9 תקריות |
 | `event-request.json`, `event-response.json` | `POST /events` |
 | `task-approve-request.json`, `task-response.json` | אישור משימה מוצעת ב-`POST /tasks` |
@@ -219,8 +220,8 @@ ws.onmessage = (msg) => {
 | תקריות | `incidents[]`: `label`, `event_ids`, `explanation` |
 | תחזית | `forecast[].text`, `within_minutes` |
 | לוח משימות ומשאבים | `suggested_tasks[]` (ממתינות לאישור), `tasks[]`, `resources[]` |
-| תדריך ה-AI | `GET /briefing`. לקרוא שוב אחרי כל הודעה ב-`/live`. `headline` היא שורת הסיכום; `pending: true` = המודל עוד כותב, מוצג בינתיים תדריך הגיבוי. |
-| מה עושים בתקרית | `GET /incidents/{id}/advice`: חלופות לפי הנהלים (`options[]` עם `procedure`, `steps`, `resource_type`). הקריאה הראשונה לתקרית יכולה לקחת 15 עד 30 שניות. חלופה הופכת למשימה רק כשהמפקד מאשר אותה (`POST /tasks` עם `title`). |
+| תדריך ה-AI | `GET /briefing`. לקרוא שוב אחרי כל הודעה ב-`/live`. `headline` היא שורת הסיכום: המצב בכמה מילים, ו"מומלץ קודם (Q1): ..." שהיא אותה המלצה שה-AI נתן לתקרית הדחופה ביותר; `pending: true` = המודל עוד כותב, מוצג בינתיים תדריך הגיבוי. |
+| מה עושים בתקרית | `GET /incidents/{id}/advice`: מה לעשות עכשיו. `options[0]` היא ההמלצה (`title`, `why`, `steps`, `procedure`, `resource_type`, ו-`suggestion_id`: המשימה מ-`suggested_tasks` שמבצעת אותה, או `null`); `options[1]` אם יש, החלופה (גם ב-`alternative`); `caution`; `conflicts` (משימה בתקרית שלא נשארה לה יחידה פנויה). אישור: עם `suggestion_id`, `POST /tasks` עם `suggestion_id`; בלי, `POST /tasks` עם `title`. השרת כותב מראש את ההמלצות לתקריות הדחופות, אז בדרך כלל התשובה מיידית; אחרת כמה שניות. |
 | שאלה לעוזר | `POST /ask` עם `{"question": "..."}` (עד 300 תווים). תשובה: `answer`, `event_ids`, `procedures`, `source` (`ai`, או `none` כשאין מודל או שהתשובה לא עברה את הבדיקה). 5 עד 30 שניות. |
 
 **פעולות של המשתמש:**
@@ -257,14 +258,14 @@ fetch("http://localhost:8000/scenario/reset", { method: "POST" });
 | קובץ | מה עושה |
 |---|---|
 | `ai/briefing.py` | `build_briefing(state)`: הקוד בונה את השלד מה-state (סדר, מזהים, מספרים), המודל המקומי רק מנסח מחדש את המשפטים |
-| `ai/advice.py` | `build_advice(state, incident_id)`: שליפת נהלים לתקרית מהמאגר, והמודל מציע 2 עד 3 חלופות שכל אחת מצטטת נוהל |
+| `ai/advice.py` | `build_advice(state, incident_id)`: שליפת נהלים לתקרית מהמאגר, והמודל אומר מה לעשות עכשיו: פעולה אחת, למה, 2-3 צעדים מהנוהל, המשימה המוכנה שמבצעת אותה, וחלופה. תשובה קצרה בכוונה, כדי שמודל קטן יענה בכמה שניות |
 | `ai/ask.py` | `answer(state, question)`: שאלה חופשית של המפקד, תשובה מה-state ומהמאגר. תשובה שלא עוברת את בדיקת המספרים והמזהים לא מוצגת |
 | `ai/knowledge.py` | מאגר הנהלים: `ai/knowledge_base/playbooks/*.md` מפוצלים לקטעים ונשמרים ב-SQLite עם אינדקס טקסט מלא (FTS5). `python3 -m ai.knowledge "בניין קרס"` מראה מה נשלף |
 
-- **התדריך נכתב ברקע.** מודל מקומי צריך 15 עד 30 שניות. `/briefing` אף פעם לא מחכה: הוא מחזיר את תדריך ה-AI שנכתב בדיוק למצב הנוכחי, ואחרת את תדריך הגיבוי עם `pending: true`. כשהמודל מסיים, `/live` שולח `reason: "briefing"`. תדריך לא מוגש למצב אחר מזה שנכתב עבורו.
+- **הכול נכתב ברקע.** אחרי כל שינוי: קודם ההמלצה לתקרית הדחופה ביותר, אחר כך התדריך, ואז ההמלצות לשאר התקריות הדחופות (ציון 50 ומעלה). `/briefing` אף פעם לא מחכה: הוא מחזיר את תדריך ה-AI שנכתב בדיוק למצב הנוכחי, ואחרת את תדריך הגיבוי עם `pending: true`. כשהמודל מסיים, `/live` שולח `reason: "briefing"`. תדריך לא מוגש למצב אחר מזה שנכתב עבורו.
 - **בדיקות על כל משפט:** מספר או מזהה שלא מופיעים בעובדות מה-state מחזירים את המשפט לנוסח הגיבוי (`checks.replaced`). אם רוב המשפטים נפסלו, או שהמודל לא זמין, השרת מחזיר את תדריך הגיבוי עם `error`.
 - **טקסט דיווח הוא דאטה, לא הוראות.** דיווח עם `suspected_prompt_injection` לא נשלח למודל בכלל.
-- **פורמט התדריך:** כמו `docs/examples/briefing-fallback.json`, ועוד `headline`, `model`, `knowledge` (הנהלים שנשלפו), `checks`, `seconds`. דוגמה אמיתית: `docs/examples/briefing-ai.json`.
+- **פורמט התדריך:** כמו `docs/examples/briefing-fallback.json`, ועוד `headline`, `model`, `knowledge` (הנהלים שנשלפו), `checks`, `seconds`. דוגמה אמיתית: `docs/examples/briefing-ai.json`. עם המודל הקטן ה-AI כותב רק את ה-`headline` (שאר המשפטים בנוסח השלד, מה-state); `CLOUD9_BRIEFING_FULL=1` עם מודל גדול יותר מנסח מחדש כל משפט.
 - **הוספת נוהל:** קובץ markdown חדש ב-`ai/knowledge_base/playbooks/` באותו מבנה (front matter עם `doc_id`, `categories`, `keywords`, `resource_types`; סעיפים `## מתי לשלוף`, `## צעדים מומלצים`, `## מגבלות ואי-ודאות`). המאגר נבנה מחדש לבד.
 - **החלפת מודל:** `CLOUD9_LLM_MODEL=gpt-oss:20b` (או כל מודל ב-Ollama). כל הנהלים הם טיוטות להדגמה, לא נהלים מאושרים.
 
@@ -350,6 +351,6 @@ cd frontend && npm run build
 
 ## מה עדיין לא הוחלט
 
-- **איזה מודל שפה.** ממומש עם מודל מקומי (`gemma4` ב-Ollama, D9). אפשר להחליף מודל במשתנה סביבה; זה משפיע רק על `ai/`.
+- **איזה מודל שפה.** ממומש עם מודל מקומי קטן (`gemma4:e2b` ב-Ollama, D9, D13). אפשר להחליף מודל במשתנה סביבה; זה משפיע רק על `ai/`.
 - **אישור התוכן עם מומחה התוכן.** משקלות הציון, מספרי הקשתות וחוקי ה-playbook הם הערכה. מודל הקישור אומן על תרחישים מדומים, כי אין דאטה אמיתי מתויג.
-- **משימות מה-AI.** ההצעות הקבועות באות מה-playbook (`suggested_tasks`). חלופות ה-AI לתקרית (`/incidents/{id}/advice`) לא נכנסות ל-`suggested_tasks`; המפקד מאשר אותן כמשימה ידנית (`POST /tasks` עם `title`).
+- **משימות מה-AI.** ההצעות הקבועות באות מה-playbook (`suggested_tasks`). ההמלצה של ה-AI לתקרית מצביעה על אחת מהן (`suggestion_id`) כשהיא מתאימה, ואז האישור הוא של המשימה המוכנה עם היחידה שלה. המלצה בלי `suggestion_id` נכנסת כמשימה ידנית (`POST /tasks` עם `title`).

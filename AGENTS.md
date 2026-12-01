@@ -8,7 +8,7 @@ Read [docs/integration.md](docs/integration.md) before writing any code. It is t
 2. **There is one state object:** what `GET /state` returns and what `WS /live` pushes. Read from it. Do not recompute scores, clusters or forecasts elsewhere.
 3. **There is one event schema:** `data/schema/event.schema.json`. Do not add or rename event fields without a decision in `docs/decisions.md`.
 4. Correlation, risk score and the cascade forecast live in `ml/`. Call them through the backend; do not reimplement them.
-5. The AI is `ai/briefing.py` (`build_briefing(state)`), `ai/advice.py` (`build_advice(state, incident_id)`) and the procedures database `ai/knowledge.py`. It runs on a local model (Ollama, `gemma4`), in the background (`backend/assistant.py`), served at `GET /briefing` and `GET /incidents/{id}/advice`. Without the model both still answer (fallback briefing, procedures' own steps). The model only words things: every number and id is checked against the state.
+5. The AI is `ai/briefing.py` (`build_briefing(state)`), `ai/advice.py` (`build_advice(state, incident_id)`) and the procedures database `ai/knowledge.py`. It runs on a small local model (Ollama, `gemma4:e2b`, the first installed of `PREFERRED_MODELS` in `ai/briefing.py`), in the background (`backend/assistant.py`), served at `GET /briefing` and `GET /incidents/{id}/advice`. Without the model both still answer (fallback briefing, procedures' own steps). The model only words things: every number and id is checked against the state.
 6. **Do not invent sample data or response shapes.** Real responses for the demo scenario are in `docs/examples/` (`state.json`, `briefing-fallback.json`, ...). Use them for development without a server.
 7. The system only suggests tasks (`suggested_tasks`). A task exists only after the commander approves it with `POST /tasks`. Do not make anything act without that approval.
 8. Do not rename or remove existing fields in the state object. Adding a field is fine; then run `.venv/bin/python -m backend.export_examples` and update `docs/integration.md`.
@@ -21,7 +21,7 @@ Read [docs/integration.md](docs/integration.md) before writing any code. It is t
 | `backend/` | backend | FastAPI app (`main.py`), in-memory state (`store.py`), task rules (`playbook.json`), fallback briefing (`briefing.py`), API tests |
 | `ml/` | ml | grouping (trained link model + rule fallback), scoring, danger learned from real 911 calls (`ml/triage/`), cascade forecast, what-if, evaluation (`ml/eval/`), training (`ml/train.py`, `ml/triage/train.py`); runs on the standard library only. How it works and what is learned from what: `ml/HOW_IT_WORKS.md` |
 | `ai/` | ai | `briefing.py` (briefing by the local model), `advice.py` (options per incident), `knowledge.py` + `knowledge_base/` (procedures database, SQLite full-text) |
-| `frontend/` | frontend | React dashboard (`index.html`, reads `WS /live`) and the 3D earthquake simulator (`simulator.html`, three.js, sends `POST /events`) |
+| `frontend/` | frontend | React command console (`index.html`, reads `WS /live`: full-screen map, one decision card, the pipeline rail) and the 3D earthquake simulator (`simulator.html`, three.js, sends `POST /events`) |
 | `data/` | data | event schema, demo scenarios (`scenario-1020`, `scenario-quake`), cyber-attack pages (`simulations/`), the real Beer Sheva map builder (`maps/fetch_beersheva.py`, OpenStreetMap, ODbL: always show "© OpenStreetMap contributors") |
 | `docs/` | everyone | `integration.md` (the contract), `examples/` (real API responses), `decisions.md`, `event-schema.md` |
 
@@ -31,7 +31,7 @@ Read [docs/integration.md](docs/integration.md) before writing any code. It is t
 ./dev.sh                                                     # first run creates .venv and installs
 curl -X POST "http://localhost:8000/scenario/start?speed=20" # in another terminal: load the demo
 cd frontend && npm install && npm run dev                    # dashboard :5173, 3D simulator :5173/simulator.html
-ollama pull gemma4                                           # optional, once: the local AI (~10 GB)
+ollama pull gemma4:e2b                                       # optional, once: the local AI, small and fast (~4.6 GB)
 ```
 
 Without the script (or on Windows, with `.venv\Scripts\` instead of `.venv/bin/`):

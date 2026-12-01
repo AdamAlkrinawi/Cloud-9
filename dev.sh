@@ -26,8 +26,8 @@ fi
 echo "API docs: http://localhost:8000/docs   Cyber-attack pages: http://localhost:8000/simulations/"
 echo "Load the demo scenario: curl -X POST \"http://localhost:8000/scenario/start?speed=20\""
 if curl -s -m 1 http://localhost:11434/api/tags >/dev/null 2>&1; then
-  echo "Local AI: Ollama is running (model: ${CLOUD9_LLM_MODEL:-gemma4:latest})"
+  echo "Local AI: Ollama is running (model: ${CLOUD9_LLM_MODEL:-the first installed of gemma4:e2b, gemma4:latest})"
 else
-  echo "Local AI: Ollama is not running, the briefing will be the fallback (install: ollama pull gemma4)"
+  echo "Local AI: Ollama is not running, the briefing will be the fallback (install: ollama pull gemma4:e2b)"
 fi
 exec .venv/bin/uvicorn backend.main:app --reload --host "$HOST" --port 8000

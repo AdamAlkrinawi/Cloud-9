@@ -1,6 +1,6 @@
 """The AI in the background, so the API never waits for the language model.
 
-A local model needs 15-30 s for a briefing. Every change of the state (a report, a task) makes
+A local model needs several seconds for a briefing. Every change of the state (a report, a task) makes
 the current briefing stale. After a short pause (reports come in bursts) the worker writes a
 new one in a thread; when it is done, /live pushes a state message with reason "briefing" and
 dashboards fetch GET /briefing again. GET /briefing returns the AI briefing written for exactly
@@ -9,8 +9,8 @@ briefing is never served for a state it was not written for: after a task is app
 numbers change, so the old text would be wrong.
 
 Advice for one incident (GET /incidents/{id}/advice) is written on request and cached for that
-incident's facts; after each briefing the worker also prepares advice for the top incidents, so
-opening them is instant.
+incident's facts. The worker also writes it ahead: for the most urgent incident before the briefing,
+for the other urgent ones after it, so opening them is instant.
 
 CLOUD9_AI=off turns the model off (tests, or a laptop without Ollama). Everything still works:
 the fallback briefing, and advice made of the procedures' own steps.
@@ -26,7 +26,8 @@ import time
 from typing import Awaitable, Callable, Dict, Optional
 
 DEBOUNCE_S = float(os.environ.get("CLOUD9_AI_DEBOUNCE", "2.0"))
-PREFETCH_INCIDENTS = 2
+PREFETCH_INCIDENTS = 5          # advice is written ahead for the urgent incidents, most urgent first
+PREFETCH_MIN_SCORE = 50
 KEEP = 12
 
 
@@ -128,6 +129,15 @@ class Assistant:
             state = self.get_state()
             if not state["events"]:
                 continue
+            urgent = [i for i in sorted(state["incidents"], key=lambda i: -i["score"])
+                      if i["score"] >= PREFETCH_MIN_SCORE][:PREFETCH_INCIDENTS]
+            # first, what to do about the most urgent incident: the commander looks at it first,
+            # and the briefing's headline recommends the same thing
+            first = None
+            if urgent:
+                first = await self._prefetch(urgent[0]["id"], state)
+                if self._wake.is_set():
+                    continue
             key = state_key(state)
             if key not in self.briefings and key not in self.failed:
                 build = self._load("ai.briefing", "build_briefing")
@@ -135,7 +145,9 @@ class Assistant:
                 started = time.time()
                 try:
                     # a copy: the thread must not read lists the API keeps changing meanwhile
-                    briefing = await asyncio.to_thread(build, copy.deepcopy(state))
+                    snapshot = copy.deepcopy(state)
+                    briefing = await asyncio.to_thread(
+                        lambda: build(snapshot, first=first) if first is not None else build(snapshot))
                     _remember(self.briefings, key, briefing)
                     self.last_seconds = round(time.time() - started, 1)
                 except Exception as error:      # the model is down or wrote nonsense: fallback
@@ -143,14 +155,17 @@ class Assistant:
                 finally:
                     self.writing = None
                 await self.announce("briefing")
-            # prepare advice for the most urgent incidents, unless the picture changed again
-            for incident in sorted(state["incidents"], key=lambda i: -i["score"])[:PREFETCH_INCIDENTS]:
+            # then the other urgent incidents, unless the picture changed again
+            for incident in urgent[1:]:
                 if self._wake.is_set():
                     break
-                try:
-                    await self.advise(incident["id"], state)
-                except Exception:
-                    pass
+                await self._prefetch(incident["id"], state)
+
+    async def _prefetch(self, incident_id: str, state: dict) -> Optional[dict]:
+        try:
+            return await self.advise(incident_id, state)
+        except Exception:                               # the dashboard asks again, and sees the error
+            return None
 
     # --- a question from the commander ------------------------------------------------------
 

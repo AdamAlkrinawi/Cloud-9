@@ -226,7 +226,10 @@ class Api(unittest.TestCase):
         advice = self.client.get("/incidents/{}/advice".format(incident["id"])).json()
         self.assertEqual(advice["source"], "procedures")
         self.assertIn("PB-01", [p["doc_id"] for p in advice["procedures"]])
-        self.assertTrue(all(o["procedure"] and o["steps"] for o in advice["options"]))
+        first = advice["options"][0]                    # what to do now: the system's own task, by the procedure
+        self.assertTrue(first["procedure"] and first["steps"])
+        self.assertIn(first["suggestion_id"], [s["id"] for s in self.client.get("/tasks/suggested").json()])
+        self.assertEqual(advice["summary"], first["title"])
         self.assertEqual(self.client.get("/incidents/nope/advice").status_code, 404)
 
     def test_ask_without_a_model_says_so(self):
