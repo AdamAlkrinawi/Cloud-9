@@ -1,5 +1,58 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { CATEGORY, RESOURCE_STATUS, SERVICE_STATUS, level, minutes, num, pct } from '../util'
+
+// Real map under the picture, when the scenario names one (state.city.map, e.g. the earthquake in
+// Beer Sheva): OpenStreetMap streets, building footprints, parks, campuses. Loaded once from this
+// page's own server (frontend/public/maps/...), so it works offline. Data: data/maps/fetch_beersheva.py
+const mapCache = {}
+function useRealMap(path) {
+  const [data, setData] = useState(path ? mapCache[path] || null : null)
+  useEffect(() => {
+    if (!path) { setData(null); return }
+    if (mapCache[path]) { setData(mapCache[path]); return }
+    let alive = true
+    fetch(`${import.meta.env.BASE_URL}${path}`).then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d && alive) { mapCache[path] = d; setData(d) } }).catch(() => {})
+    return () => { alive = false }
+  }, [path])
+  return data
+}
+
+// short labels for the sites people know by a shorter name
+const SHORT = [[/סמי שמעון/, 'מכללת סמי שמעון (SCE)'], [/ברגמן/, 'בן-גוריון · קמפוס ברגמן'],
+  [/אוניברסיטת בן גוריון בנגב/, 'אוניברסיטת בן-גוריון'], [/טוביהו/, 'קריית טוביהו'], [/סורוקה/, 'בית החולים סורוקה']]
+const shortName = (name) => (SHORT.find(([re]) => re.test(name)) || [null, name.length > 24 ? name.slice(0, 23) + '…' : name])[1]
+
+function realMapPaths(map, project) {
+  const lat0 = map.center.lat, lng0 = map.center.lng, k = Math.cos((lat0 * Math.PI) / 180)
+  const pt = (x, y) => project({ lat: lat0 + y / 10 / 110540, lng: lng0 + x / 10 / (111320 * k) })
+  const poly = (flat, close) => {
+    let d = ''
+    for (let i = 0; i < flat.length; i += 2) {
+      const p = pt(flat[i], flat[i + 1])
+      d += `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`
+    }
+    return close ? d + 'Z' : d
+  }
+  const roads = ['', '', '', '']
+  map.roads.forEach(([cls, , flat]) => { roads[cls] += poly(flat, false) })
+  const byId = {}
+  map.buildings.forEach((b) => { byId[b[0]] = b })
+  return {
+    buildings: map.buildings.map((b) => poly(b[3], true)).join(''),
+    green: map.green.map(([, flat]) => poly(flat, true)).join(''),
+    roads,
+    sites: map.areas.filter((a) => a.kind !== 'school' && a.name).map((a) => {
+      let sx = 0, sy = 0
+      for (let i = 0; i < a.poly.length; i += 2) { const p = pt(a.poly[i], a.poly[i + 1]); sx += p.x; sy += p.y }
+      const n = a.poly.length / 2
+      return { id: a.id, name: a.name, label: shortName(a.name), d: poly(a.poly, true), x: sx / n, y: sy / n }
+    }),
+    places: map.places.filter((p) => (p.kind === 'suburb' || p.kind === 'neighbourhood') && p.name)
+      .map((p) => ({ name: p.name, ...pt(p.x, p.y) })),
+    building: (id) => (byId[id] ? poly(byId[id][3], true) : null),
+  }
+}
 
 // Offline map: lat/lng from the state are projected onto an SVG canvas (no tile server needed).
 // "Graph" mode re-lays the same services by dependency depth.
@@ -56,6 +109,13 @@ export default function CityMap({ state, preview, mode, selectedIncident, onSele
     ...resources.filter((r) => r.location).map((r) => r.location),
   ]), [state.scenario_id, services.length, events.length]) // eslint-disable-line
 
+  const realMap = useRealMap(state.city?.map)
+  const real = useMemo(() => (realMap && mode !== 'graph' ? realMapPaths(realMap, project) : null), [realMap, project, mode])
+  // buildings that reports name (raw.osm_building): the collapsed block, the burning building, Sami Shamoon
+  const hitBuildings = real ? events.filter((e) => e.raw?.osm_building && !['resolved', 'false_alarm'].includes(e.status))
+    .map((e) => ({ id: e.raw.osm_building, d: real.building(e.raw.osm_building), color: level(e.risk?.score || 0).color }))
+    .filter((b, i, all) => b.d && all.findIndex((x) => x.id === b.id) === i) : []
+
   const gpos = useMemo(() => graphLayout(services), [state.scenario_id, services.length]) // eslint-disable-line
   const floating = services.filter((s) => !s.location)
   const svcPos = {}
@@ -94,13 +154,29 @@ export default function CityMap({ state, preview, mode, selectedIncident, onSele
           <filter id="soft"><feGaussianBlur stdDeviation="2.2" /></filter>
         </defs>
         <rect width={W} height={H} fill="url(#grid)" />
+        {real && (
+          <g className="realmap" pointerEvents="none">
+            <path d={real.green} fill="#0d1d17" />
+            <path d={real.buildings} fill="#132033" stroke="#1b2b42" strokeWidth=".3" />
+            <path d={real.roads[0]} stroke="#152236" strokeWidth=".5" fill="none" />
+            <path d={real.roads[1]} stroke="#1c2c43" strokeWidth=".9" fill="none" />
+            <path d={real.roads[2]} stroke="#2a3d58" strokeWidth="1.6" fill="none" />
+            <path d={real.roads[3]} stroke="#35506f" strokeWidth="2.4" fill="none" />
+            {real.sites.map((s) => <path key={s.id} d={s.d} fill="none" stroke={/שמעון/.test(s.name) ? '#7dd3fc' : '#2f4a6e'} strokeWidth={/שמעון/.test(s.name) ? 1.4 : .9} strokeDasharray="4 3" />)}
+            {hitBuildings.map((b) => <path key={b.id} d={b.d} fill={b.color} fillOpacity=".55" stroke={b.color} strokeWidth="1.6" />)}
+            {real.places.map((p) => <text key={p.name} x={p.x} y={p.y} textAnchor="middle" fill="#3e5574" fontSize="12" fontWeight="600">{p.name}</text>)}
+            {real.sites.map((s) => <text key={'t' + s.id} x={s.x} y={s.y} textAnchor="middle" fill={/שמעון/.test(s.name) ? '#7dd3fc' : '#4a6488'} fontSize={/שמעון/.test(s.name) ? 12 : 10.5} fontWeight={/שמעון/.test(s.name) ? 700 : 400}>{s.label}</text>)}
+            <text x={W - 10} y={H - 8} textAnchor="end" fill="#4a5f7c" fontSize="10">מפה: © OpenStreetMap contributors (ODbL)</text>
+          </g>
+        )}
         {mode !== 'graph' && (
           <g>
-            {Object.entries(areas).map(([name, pts]) => {
+            {/* scenario areas as circles only when there is no real map (the real one has its own names) */}
+            {!real && Object.entries(areas).map(([name, pts]) => {
               const x = pts.reduce((a, p) => a + p.x, 0) / pts.length, y = pts.reduce((a, p) => a + p.y, 0) / pts.length
               return <g key={name}><circle cx={x} cy={y} r="120" fill="#0b1320" stroke="#172234" strokeDasharray="3 6" /><text x={x} y={y - 100} textAnchor="middle" fill="#3a4a62" fontSize="14" fontWeight="600">{name}</text></g>
             })}
-            {floating.length > 0 && <g><rect x="30" y="26" width={floating.length * 200 + 20} height="74" rx="14" fill="#0a1220" stroke="#1d2a3c" strokeDasharray="4 4" /><text x={floating.length * 200 + 40} y="20" textAnchor="end" fill="#3a4a62" fontSize="12">ללא מיקום פיזי (ענן / מערכת)</text></g>}
+            {floating.length > 0 && <g><rect x="30" y="26" width={floating.length * 200 + 20} height="74" rx="14" fill={real ? 'rgba(10,18,32,.92)' : '#0a1220'} stroke="#1d2a3c" strokeDasharray="4 4" /><text x={floating.length * 200 + 40} y="20" textAnchor="end" fill="#3a4a62" fontSize="12">ללא מיקום פיזי (ענן / מערכת)</text></g>}
           </g>
         )}
         {mode === 'graph' && <text x={W / 2} y="40" textAnchor="middle" fill="#3a4a62" fontSize="13">גרף תלויות בין שירותים · השפעה זורמת מימין לשמאל</text>}

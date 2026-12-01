@@ -22,7 +22,7 @@ Read [docs/integration.md](docs/integration.md) before writing any code. It is t
 | `ml/` | ml | grouping (trained link model + rule fallback), scoring, cascade forecast, what-if, evaluation (`ml/eval/`), training (`ml/train.py`); runs on the standard library only |
 | `ai/` | ai | `briefing.py` (briefing by the local model), `advice.py` (options per incident), `knowledge.py` + `knowledge_base/` (procedures database, SQLite full-text) |
 | `frontend/` | frontend | React dashboard (`index.html`, reads `WS /live`) and the 3D earthquake simulator (`simulator.html`, three.js, sends `POST /events`) |
-| `data/` | data | event schema, demo scenarios (`scenario-1020`, `scenario-quake`), cyber-attack pages (`simulations/`) |
+| `data/` | data | event schema, demo scenarios (`scenario-1020`, `scenario-quake`), cyber-attack pages (`simulations/`), the real Beer Sheva map builder (`maps/fetch_beersheva.py`, OpenStreetMap, ODbL: always show "© OpenStreetMap contributors") |
 | `docs/` | everyone | `integration.md` (the contract), `examples/` (real API responses), `decisions.md`, `event-schema.md` |
 
 ## Run

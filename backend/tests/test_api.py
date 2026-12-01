@@ -17,7 +17,8 @@ EVENTS = {e["id"]: e for e in store.scenario["events"]}
 class Api(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
-        self.client.post("/scenario/reset")
+        # every test starts from the 10:20 city, even if a test before it switched city and failed
+        self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
 
     def load_all(self):
         self.assertEqual(self.client.post("/scenario/start", params={"speed": 0}).status_code, 200)
@@ -244,17 +245,20 @@ class Api(unittest.TestCase):
         state = self.client.get("/state").json()
         self.assertEqual(state["events"], [])
         self.assertIn("svc-soroka", [s["id"] for s in state["services"]])
+        self.assertEqual(state["city"]["map"], "maps/beersheva.json")   # draw the real map
         for event in scenario["events"]:                       # as the 3D simulator sends them
             self.assertEqual(self.client.post("/events", json=event).status_code, 201)
         state = self.client.get("/state").json()
-        self.assertEqual((state["summary"]["events"], state["summary"]["incidents"]), (12, 8))
-        rules = {s["id"].split(":")[0]: s["suggested_resource_id"] for s in state["suggested_tasks"]}
-        self.assertEqual(rules["rescue-collapse"], "res-rescue-hfc")
-        self.assertEqual(rules["fire-gas"], "res-fire-1")
-        self.assertEqual(rules["mass-casualty"], "res-mda-1")
-        self.assertEqual(rules["generator-pump-d"], "res-generator-d")   # at risk: forecast only
-        self.assertEqual(rules["hotline-backup"], "res-backup-hotline")
-        self.assertIsNone(rules["quake-public-guidance"])                # the spokesperson is taken
+        self.assertEqual((state["summary"]["events"], state["summary"]["incidents"]), (13, 9))
+        rules = {s["id"]: s["suggested_resource_id"] for s in state["suggested_tasks"]}
+        self.assertEqual(rules["rescue-collapse:INC-Q2"], "res-rescue-hfc")
+        # one rescue unit, two collapsed buildings: Sami Shamoon waits for the commander's decision
+        self.assertIsNone(rules["rescue-collapse:INC-Q13"])
+        self.assertEqual(rules["fire-gas:INC-Q5"], "res-fire-1")
+        self.assertEqual(rules["mass-casualty:INC-Q9"], "res-mda-2")      # the team next to Soroka
+        self.assertEqual(rules["generator-pump-d:svc-water-pump-d"], "res-generator-d")   # forecast only
+        self.assertEqual(rules["hotline-backup:svc-hotline"], "res-backup-hotline")
+        self.assertIsNone(rules["quake-public-guidance:INC-Q1"])          # the spokesperson is taken
         self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
 
     def test_reset_clears_everything(self):

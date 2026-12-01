@@ -93,7 +93,7 @@
           "down"
         ]
       },
-      "title": "הצבת גנרטור ליד המשאבה בשכונה ד׳",
+      "title": "הצבת גנרטור ליד תחנת השאיבה ({place})",
       "resource_type": "generator",
       "priority": "critical",
       "action": {

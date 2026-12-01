@@ -27,6 +27,7 @@ npm run dev        # http://localhost:5173
 |---|---|---|
 | שורת מצב ומונה רציפות תפקודית | למעלה, קבוע בכל הלשוניות | `incidents` (התקרית החמורה), `suggested_tasks` (הצעד הבא), `forecast` (הפגיעה הקרובה), `services[].status` ו-`protected` (מושבתים, פגועים, בסיכון, מוגנים), `summary.unassigned_critical_tasks` |
 | רשימת תקריות | עמודה ימנית | `incidents[]`: `label`, `score`, `explanation`, `event_ids`. לכל אירוע: ציון, ו"לא מאומת" לפי `confidence.flags` |
+| מפה אמיתית | מתחת למפת ה-COP | כשב-`state.city.map` יש מפה (רעידת האדמה): רחובות, בניינים, פארקים וקמפוסים של באר שבע מ-OpenStreetMap, מ-`public/maps/beersheva.json`. בניין שאירוע מצביע עליו (`raw.osm_building`) נצבע לפי הציון |
 | מפת COP | מרכז | `services[].location` ו-`status`, `events[].location` וצבע לפי `risk.score`, `resources[].location`, קווי התפשטות לפי `forecast[].chain`, קישורים לפי `incidents[].links`. שירות בלי מיקום (ענן) מוצג בפס "ללא מיקום פיזי" |
 | גרף תלויות | כפתור במפה | `services[].depends_on`, מסודר לפי עומק התלות |
 | חלון תקרית | לחיצה על תקרית | אירועים, `risk.components` ו-`risk.explanation`, תחזית לפי `forecast[].event_ids`, וחלופות מתוך `suggested_tasks` של אותה תקרית |

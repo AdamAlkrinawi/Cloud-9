@@ -70,7 +70,7 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
 | `briefing-fallback.json` | `GET /briefing` בלי מודל שפה (או בזמן שהמודל עוד כותב). אותו מבנה כמו תדריך ה-AI. |
 | `briefing-ai.json`, `advice-ai.json` | תשובות אמיתיות של המודל המקומי (`gemma4`) על אותו מצב: התדריך, וחלופות לתקרית הסייבר |
 | `advice-procedures.json` | `GET /incidents/{id}/advice` בלי מודל: הנהלים שנשלפו מהמאגר וצעדיהם |
-| `state-quake.json`, `briefing-quake-fallback.json` | רעידת האדמה בבאר שבע: 12 דיווחים, 8 תקריות |
+| `state-quake.json`, `briefing-quake-fallback.json` | רעידת האדמה בבאר שבע: 13 דיווחים, 9 תקריות |
 | `event-request.json`, `event-response.json` | `POST /events` |
 | `task-approve-request.json`, `task-response.json` | אישור משימה מוצעת ב-`POST /tasks` |
 | `what-if-request.json`, `what-if-response.json` | `POST /what-if` |
@@ -139,6 +139,7 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
     "created_at": "2026-12-03T10:23:00+02:00"
   }],
   "resources": [{ "id": "res-generator-d", "type": "generator", "name": "גנרטור נייד", "status": "available" }],
+  "city": { "name": "עיר הדגמה", "center": { "lat": 31.252, "lng": 34.791 }, "population": 210000, "map": null },
   "timeline": [{
     "seq": 4, "time": "2026-12-03T10:19:00+02:00", "type": "forecast",
     "text": "תחזית: מוקד עירוני: כנראה כבר נפגע, בלי שהתקבל דיווח ...",
@@ -166,6 +167,7 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
 | `confidence.value`, `degradation_*`, `expected_degradation` | 0 עד 1 |
 | `confidence.flags` | `unverified`, `needs_verification`, `suspected_disinformation`, `suspected_prompt_injection` (הטקסט נותן הוראות למודל; הוודאות יורדת ל-0.1 והטקסט לא נשלח למודל), `suspected_flooding` (4 עותקים ומעלה של אותו דיווח ממקורות חלשים) |
 | `duplicate_of` | דיווחים על אותו דבר (אותו סוג, אותו מקום, דקות זה מזה). עותקים נספרים פעם אחת ב"תקרית מתרחבת": עשר שיחות על אותו בניין הן דיווח אחד. |
+| `city` | העיר של התרחיש: `name`, `center`, `population`, ו-`map` (נתיב למפה אמיתית ב-`frontend/public`, או `null`) |
 | `assistant` | מה עושה ה-AI עכשיו: `enabled`, `model`, `writing` (`briefing`, `advice:<incident>` או `null`), `last_seconds` |
 | `services[].status` | `ok`, `at_risk` (לא דווח אבל צפוי להיפגע), `degraded`, `down` |
 | `services[].protected` | `true` אחרי שמשימה עם `action` על השירות הושלמה |
@@ -317,7 +319,9 @@ curl -X POST http://localhost:8000/events -H "Content-Type: application/json" -d
 - כל קובץ JSON ב-`data/scenarios/` עם `scenario_id` מופיע ב-`GET /scenarios`.
 - `POST /scenario/start?scenario_id=<id>` מאפס, עובר לתרחיש הזה ומזרים את האירועים שלו לפי ה-`timestamp`. בלי `scenario_id`, התרחיש הפעיל רץ שוב.
 - `POST /scenario/reset?scenario_id=<id>` עובר לעיר של התרחיש (שירותים, משאבים) בלי לשלוח אירועים, ו-`GET /scenarios/<id>` מחזיר את הקובץ כולו. כך עובד הסימולטור התלת-ממדי: הוא שולח את האירועים בעצמו, בקצב של ההדמיה.
-- התרחישים: `scenario-1020` (חמישה דיווחים בבת אחת, כולל מתקפת כופרה שה-SOC זיהה) ו-`scenario-quake` (רעידת אדמה בבאר שבע: 12 דיווחים ב-4 דקות שהופכים ל-8 תקריות).
+- התרחישים: `scenario-1020` (חמישה דיווחים בבת אחת, כולל מתקפת כופרה שה-SOC זיהה; "עיר הדגמה") ו-`scenario-quake` (רעידת אדמה בבאר שבע האמיתית: 13 דיווחים ב-4 דקות שהופכים ל-9 תקריות, כולל קריסה במכללת סמי שמעון).
+- **מפה אמיתית:** תרחיש יכול לכתוב `"map": "maps/beersheva.json"`. ה-state מחזיר אותו ב-`city.map`, ולוח הבקרה והסימולטור מציירים את העיר האמיתית מתחת לאירועים. הקובץ נוצר מ-OpenStreetMap עם `python3 data/maps/fetch_beersheva.py` (מוריד כ-9MB, כותב כ-1.4MB; `--offline` בונה מחדש מההורדה האחרונה). יחידות: דצימטרים מזרחה (x) וצפונה (y) ממרכז העיר. רישיון ODbL: כל מסך שמציג את המפה כותב "© OpenStreetMap contributors".
+- `raw.osm_building` באירוע (אופציונלי, בתוך `raw` של הסכמה) מצביע על הבניין האמיתי שהדיווח עליו; המפה צובעת אותו, והסימולטור מפיל אותו.
 - תרחיש חדש צריך את אותו מבנה כמו `scenario-1020.json`: `scenario_id`, `city`, `services`, `dependencies`, `resources`, `events`.
 - לכל קשת ב-`dependencies` אפשר להוסיף שלושה שדות אופציונליים שהתחזית משתמשת בהם:
   `impact` (0 עד 1, כמה קשה נפגע התלוי), `delay_min` (דקות עד שהפגיעה מגיעה), `backup_min` (כמה זמן התלוי מחזיק לבד).

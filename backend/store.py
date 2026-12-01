@@ -237,6 +237,8 @@ class Store:
         return {
             "generated_at": self._ml_state.get("generated_at"),
             "scenario_id": self.scenario["scenario_id"],
+            # the city on screen; `map` = a real map to draw under it (frontend/public/<map>), or null
+            "city": dict(self.scenario.get("city") or {}, map=self.scenario.get("map")),
             "priority": self._ml_state["priority"],
             "events": self.enriched_events(),
             "incidents": self._ml_state["incidents"],

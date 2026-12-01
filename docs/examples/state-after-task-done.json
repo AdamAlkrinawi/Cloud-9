@@ -1,6 +1,15 @@
 {
   "generated_at": "2026-12-03T10:23:00+02:00",
   "scenario_id": "scenario-1020",
+  "city": {
+    "name": "עיר הדגמה",
+    "center": {
+      "lat": 31.252,
+      "lng": 34.791
+    },
+    "population": 210000,
+    "map": null
+  },
   "priority": [
     "E5",
     "E2",
@@ -720,7 +729,7 @@
     },
     {
       "id": "generator-pump-d:svc-water-pump-d",
-      "title": "הצבת גנרטור ליד המשאבה בשכונה ד׳",
+      "title": "הצבת גנרטור ליד תחנת השאיבה (שכונה ד׳)",
       "priority": "critical",
       "event_ids": [
         "E6"

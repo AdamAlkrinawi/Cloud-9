@@ -1,6 +1,15 @@
 {
   "generated_at": "2026-12-03T11:43:50+02:00",
   "scenario_id": "scenario-quake",
+  "city": {
+    "name": "באר שבע",
+    "center": {
+      "lat": 31.2518,
+      "lng": 34.7913
+    },
+    "population": 215000,
+    "map": "maps/beersheva.json"
+  },
   "priority": [
     "Q4",
     "Q1",
@@ -8,6 +17,7 @@
     "Q2",
     "Q3",
     "Q9",
+    "Q13",
     "Q7",
     "Q5",
     "Q8",
@@ -25,14 +35,17 @@
       "title": "ניידת במקום: קריסה חלקית של בניין מגורים, לפחות 6 לכודים",
       "description": "השוטרים מרחיקים סקרנים מההריסות ומבקשים צוות חילוץ ומד״א.",
       "location": {
-        "lat": 31.2557,
-        "lng": 34.7863,
-        "area": "שכונה ג׳"
+        "lat": 31.25748,
+        "lng": 34.78668,
+        "area": "שכונה ב׳"
       },
       "affected_population": 40,
       "severity_reported": 5,
       "verified": true,
       "status": "verified",
+      "raw": {
+        "osm_building": 370381370
+      },
       "related_event_ids": [
         "Q2",
         "Q3"
@@ -111,14 +124,17 @@
       "title": "שריפה בבניין בעיר העתיקה, חשד לדליפת גז",
       "description": "צוות כבאות בדרך. שני בניינים צמודים ומסעדה בקומת הקרקע.",
       "location": {
-        "lat": 31.2408,
-        "lng": 34.7881,
+        "lat": 31.2407,
+        "lng": 34.78791,
         "area": "העיר העתיקה"
       },
       "affected_population": 300,
       "severity_reported": 5,
       "verified": true,
       "status": "verified",
+      "raw": {
+        "osm_building": 369921886
+      },
       "related_event_ids": [
         "Q5"
       ],
@@ -153,17 +169,20 @@
       "source": "municipal_hotline",
       "source_reliability": 0.6,
       "category": "emergency",
-      "title": "בניין מגורים קרס בשכונה ג׳ — יש אנשים מתחת להריסות",
+      "title": "בניין מגורים קרס בשכונה ב׳ — יש אנשים מתחת להריסות",
       "description": "תושבת מתקשרת למוקד 106: שמעה בום, חצי מהבניין ברחוב קרס. שומעים צעקות.",
       "location": {
-        "lat": 31.2556,
-        "lng": 34.7862,
-        "area": "שכונה ג׳"
+        "lat": 31.25751,
+        "lng": 34.78661,
+        "area": "שכונה ב׳"
       },
       "affected_population": 40,
       "severity_reported": 5,
       "verified": false,
       "status": "new",
+      "raw": {
+        "osm_building": 370381370
+      },
       "related_event_ids": [
         "Q3",
         "Q4"
@@ -202,17 +221,20 @@
       "source": "municipal_hotline",
       "source_reliability": 0.6,
       "category": "emergency",
-      "title": "שומעים קריאות לעזרה מתוך ההריסות בשכונה ג׳",
+      "title": "שומעים קריאות לעזרה מתוך ההריסות בשכונה ב׳",
       "description": "שכן מדווח: בניין של 4 קומות קרס, לפחות משפחה אחת בפנים.",
       "location": {
-        "lat": 31.2558,
-        "lng": 34.786,
-        "area": "שכונה ג׳"
+        "lat": 31.25755,
+        "lng": 34.78655,
+        "area": "שכונה ב׳"
       },
       "affected_population": 40,
       "severity_reported": 5,
       "verified": false,
       "status": "new",
+      "raw": {
+        "osm_building": 370381370
+      },
       "related_event_ids": [
         "Q2",
         "Q4"
@@ -254,8 +276,8 @@
       "title": "סורוקה: כבר 35 פצועים בחדר המיון, צפי לעוד",
       "description": "מד״א מדווח על הפעלת נוהל אר״ן (אירוע רב נפגעים). חדר המיון בעומס.",
       "location": {
-        "lat": 31.2585,
-        "lng": 34.8002,
+        "lat": 31.25822,
+        "lng": 34.80207,
         "area": "סורוקה"
       },
       "affected_services": [
@@ -290,17 +312,62 @@
       }
     },
     {
+      "id": "Q13",
+      "timestamp": "2026-12-03T11:42:15+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "קריסה בבניין הראשי של מכללת סמי שמעון — סטודנטים לכודים",
+      "description": "סטודנטית מתקשרת למוקד 106: אגף שלם בבניין הראשי של הקמפוס קרס בזמן הרעידה. שומעים קריאות לעזרה מתחת להריסות.",
+      "location": {
+        "lat": 31.24996,
+        "lng": 34.78942,
+        "area": "שכונה א׳"
+      },
+      "affected_population": 1500,
+      "severity_reported": 5,
+      "verified": false,
+      "status": "new",
+      "raw": {
+        "site": "SCE — Sami Shamoon College of Engineering, main building",
+        "osm_building": 148601457
+      },
+      "related_event_ids": [],
+      "incident_id": "INC-Q13",
+      "duplicate_of": [],
+      "confidence": {
+        "value": 0.6,
+        "base": 0.6,
+        "corroborated_by": [],
+        "flags": [
+          "unverified"
+        ]
+      },
+      "risk": {
+        "score": 81.0,
+        "level": "critical",
+        "components": {
+          "criticality": 100.0,
+          "life_safety": 100.0,
+          "population": 100.0,
+          "trend": 0.0,
+          "certainty": 60.0
+        },
+        "explanation": "ציון 81: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100."
+      }
+    },
+    {
       "id": "Q7",
       "timestamp": "2026-12-03T11:41:30+02:00",
       "source": "infrastructure",
       "source_reliability": 0.9,
       "category": "infrastructure",
-      "title": "תחנת המשנה בשכונה ד׳ נפלה — הפסקת חשמל",
-      "description": "חברת החשמל: נזק לשנאי בתחנה בגלל הרעידה. לפחות שעתיים עד תיקון.",
+      "title": "תחנת המשנה המזרחית נפלה — הפסקת חשמל ברמות ובשכונה ג׳",
+      "description": "חברת החשמל: נזק לשנאי בתה״ר באר שבע בגלל הרעידה. לפחות שעתיים עד תיקון.",
       "location": {
-        "lat": 31.262,
-        "lng": 34.812,
-        "area": "שכונה ד׳"
+        "lat": 31.25904,
+        "lng": 34.81286,
+        "area": "רמות"
       },
       "affected_services": [
         "svc-power-sub-d"
@@ -340,14 +407,17 @@
       "title": "ריח חזק של גז ברחוב בעיר העתיקה",
       "description": "תושב מדווח על ריח גז ליד בניין ישן אחרי הרעידה.",
       "location": {
-        "lat": 31.2405,
-        "lng": 34.7885,
+        "lat": 31.24062,
+        "lng": 34.78785,
         "area": "העיר העתיקה"
       },
       "affected_population": 300,
       "severity_reported": 4,
       "verified": false,
       "status": "new",
+      "raw": {
+        "osm_building": 369921886
+      },
       "related_event_ids": [
         "Q6"
       ],
@@ -424,9 +494,9 @@
       "title": "שדרות רגר חסומה בהריסות — אמבולנסים לא עוברים לסורוקה",
       "description": "קיר של מבנה ישן קרס לכביש. נדרש כלי הנדסי לפינוי.",
       "location": {
-        "lat": 31.2525,
-        "lng": 34.7985,
-        "area": "מרכז"
+        "lat": 31.25251,
+        "lng": 34.79878,
+        "area": "מרכז העיר"
       },
       "affected_services": [
         "svc-road-soroka"
@@ -503,12 +573,12 @@
       "source": "municipal_hotline",
       "source_reliability": 0.6,
       "category": "emergency",
-      "title": "סדקים גדולים בקירות בית ספר בשכונה ג׳ — 400 תלמידים בחצר",
+      "title": "סדקים גדולים בקירות בית הספר מצפה בשכונה ד׳ — 400 תלמידים בחצר",
       "description": "המנהלת מדווחת שכל התלמידים פונו לחצר ומבקשת בדיקת מהנדס לפני חזרה לכיתות.",
       "location": {
-        "lat": 31.2615,
-        "lng": 34.788,
-        "area": "שכונה ג׳"
+        "lat": 31.26375,
+        "lng": 34.78873,
+        "area": "שכונה ד׳"
       },
       "affected_population": 400,
       "severity_reported": 3,
@@ -551,7 +621,7 @@
       "label": "ניידת במקום: קריסה חלקית של בניין מגורים, לפחות 6 לכודים",
       "score": 84.9,
       "standalone": false,
-      "explanation": "אותו מקום (כ-15 מטר); אותו מקום (כ-29 מטר); אותו מקום (כ-31 מטר)",
+      "explanation": "אותו מקום (כ-15 מטר); אותו מקום (כ-7 מטר)",
       "links": [
         {
           "a": "Q2",
@@ -561,8 +631,8 @@
           "reasons": [
             {
               "type": "location",
-              "strength": 0.99,
-              "text": "אותו מקום (כ-29 מטר)"
+              "strength": 1.0,
+              "text": "אותו מקום (כ-7 מטר)"
             },
             {
               "type": "time",
@@ -580,7 +650,7 @@
             {
               "type": "location",
               "strength": 1.0,
-              "text": "אותו מקום (כ-15 מטר)"
+              "text": "אותו מקום (כ-7 מטר)"
             },
             {
               "type": "time",
@@ -597,8 +667,8 @@
           "reasons": [
             {
               "type": "location",
-              "strength": 0.99,
-              "text": "אותו מקום (כ-31 מטר)"
+              "strength": 1.0,
+              "text": "אותו מקום (כ-15 מטר)"
             },
             {
               "type": "time",
@@ -631,18 +701,18 @@
       "label": "שריפה בבניין בעיר העתיקה, חשד לדליפת גז",
       "score": 84.8,
       "standalone": false,
-      "explanation": "אותו מקום (כ-51 מטר)",
+      "explanation": "אותו מקום (כ-11 מטר)",
       "links": [
         {
           "a": "Q5",
           "b": "Q6",
-          "score": 0.993,
+          "score": 0.996,
           "kind": "duplicate",
           "reasons": [
             {
               "type": "location",
-              "strength": 0.98,
-              "text": "אותו מקום (כ-51 מטר)"
+              "strength": 1.0,
+              "text": "אותו מקום (כ-11 מטר)"
             },
             {
               "type": "time",
@@ -691,12 +761,24 @@
       ]
     },
     {
+      "id": "INC-Q13",
+      "event_ids": [
+        "Q13"
+      ],
+      "lead_event_id": "Q13",
+      "label": "קריסה בבניין הראשי של מכללת סמי שמעון — סטודנטים לכודים",
+      "score": 81.0,
+      "standalone": true,
+      "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
+      "links": []
+    },
+    {
       "id": "INC-Q7",
       "event_ids": [
         "Q7"
       ],
       "lead_event_id": "Q7",
-      "label": "תחנת המשנה בשכונה ד׳ נפלה — הפסקת חשמל",
+      "label": "תחנת המשנה המזרחית נפלה — הפסקת חשמל ברמות ובשכונה ג׳",
       "score": 78.1,
       "standalone": true,
       "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
@@ -732,7 +814,7 @@
         "Q12"
       ],
       "lead_event_id": "Q12",
-      "label": "סדקים גדולים בקירות בית ספר בשכונה ג׳ — 400 תלמידים בחצר",
+      "label": "סדקים גדולים בקירות בית הספר מצפה בשכונה ד׳ — 400 תלמידים בחצר",
       "score": 51.0,
       "standalone": true,
       "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
@@ -742,13 +824,13 @@
   "services": [
     {
       "id": "svc-hotline",
-      "name": "מוקד 106 עירוני",
+      "name": "מוקד 106 (עיריית באר שבע)",
       "criticality": 5,
       "population_served": 215000,
       "location": {
-        "lat": 31.251,
-        "lng": 34.788,
-        "area": "מרכז"
+        "lat": 31.24976,
+        "lng": 34.79982,
+        "area": "מרכז העיר"
       },
       "status": "at_risk",
       "protected": false,
@@ -793,8 +875,8 @@
       "criticality": 5,
       "population_served": 215000,
       "location": {
-        "lat": 31.2585,
-        "lng": 34.8002,
+        "lat": 31.25822,
+        "lng": 34.80207,
         "area": "סורוקה"
       },
       "status": "down",
@@ -814,9 +896,9 @@
       "criticality": 4,
       "population_served": 100000,
       "location": {
-        "lat": 31.2525,
-        "lng": 34.7985,
-        "area": "מרכז"
+        "lat": 31.25251,
+        "lng": 34.79878,
+        "area": "מרכז העיר"
       },
       "status": "down",
       "protected": false,
@@ -829,13 +911,13 @@
     },
     {
       "id": "svc-power-sub-d",
-      "name": "תחנת משנה חשמל — שכונה ד׳",
+      "name": "תחנת המשנה המזרחית (תה״ר באר שבע)",
       "criticality": 5,
       "population_served": 30000,
       "location": {
-        "lat": 31.262,
-        "lng": 34.812,
-        "area": "שכונה ד׳"
+        "lat": 31.25904,
+        "lng": 34.81286,
+        "area": "רמות"
       },
       "status": "down",
       "protected": false,
@@ -848,13 +930,13 @@
     },
     {
       "id": "svc-water-pump-d",
-      "name": "תחנת שאיבה — שכונה ד׳",
+      "name": "תחנת שאיבה — רמות",
       "criticality": 5,
       "population_served": 30000,
       "location": {
-        "lat": 31.263,
-        "lng": 34.815,
-        "area": "שכונה ד׳"
+        "lat": 31.2626,
+        "lng": 34.8112,
+        "area": "רמות"
       },
       "status": "at_risk",
       "protected": false,
@@ -867,13 +949,13 @@
     },
     {
       "id": "svc-water-supply-d",
-      "name": "אספקת מים — שכונה ד׳",
+      "name": "אספקת מים — רמות ושכונה ג׳",
       "criticality": 5,
       "population_served": 30000,
       "location": {
-        "lat": 31.265,
-        "lng": 34.818,
-        "area": "שכונה ד׳"
+        "lat": 31.26527,
+        "lng": 34.80832,
+        "area": "רמות"
       },
       "status": "at_risk",
       "protected": false,
@@ -888,7 +970,7 @@
   "forecast": [
     {
       "service_id": "svc-water-pump-d",
-      "service_name": "תחנת שאיבה — שכונה ד׳",
+      "service_name": "תחנת שאיבה — רמות",
       "within_minutes": 0,
       "already_likely": true,
       "expected_degradation": 0.9,
@@ -902,11 +984,11 @@
         "Q7"
       ],
       "confidence": 0.78,
-      "text": "תחנת שאיבה — שכונה ד׳: כנראה כבר נפגע, בלי שהתקבל דיווח (30,000 תושבים). שרשרת: תחנת משנה חשמל — שכונה ד׳ ← תחנת שאיבה — שכונה ד׳"
+      "text": "תחנת שאיבה — רמות: כנראה כבר נפגע, בלי שהתקבל דיווח (30,000 תושבים). שרשרת: תחנת המשנה המזרחית (תה״ר באר שבע) ← תחנת שאיבה — רמות"
     },
     {
       "service_id": "svc-water-supply-d",
-      "service_name": "אספקת מים — שכונה ד׳",
+      "service_name": "אספקת מים — רמות ושכונה ג׳",
       "within_minutes": 28,
       "already_likely": false,
       "expected_degradation": 0.81,
@@ -921,11 +1003,11 @@
         "Q7"
       ],
       "confidence": 0.62,
-      "text": "אספקת מים — שכונה ד׳: צפוי להיפגע בתוך כ-30 דקות (30,000 תושבים). שרשרת: תחנת משנה חשמל — שכונה ד׳ ← תחנת שאיבה — שכונה ד׳ ← אספקת מים — שכונה ד׳"
+      "text": "אספקת מים — רמות ושכונה ג׳: צפוי להיפגע בתוך כ-30 דקות (30,000 תושבים). שרשרת: תחנת המשנה המזרחית (תה״ר באר שבע) ← תחנת שאיבה — רמות ← אספקת מים — רמות ושכונה ג׳"
     },
     {
       "service_id": "svc-hotline",
-      "service_name": "מוקד 106 עירוני",
+      "service_name": "מוקד 106 (עיריית באר שבע)",
       "within_minutes": 4,
       "already_likely": false,
       "expected_degradation": 0.48,
@@ -939,7 +1021,7 @@
         "Q8"
       ],
       "confidence": 0.76,
-      "text": "מוקד 106 עירוני: צפוי להיפגע בתוך כ-5 דקות (215,000 תושבים). שרשרת: רשת סלולרית — באר שבע ← מוקד 106 עירוני"
+      "text": "מוקד 106 (עיריית באר שבע): צפוי להיפגע בתוך כ-5 דקות (215,000 תושבים). שרשרת: רשת סלולרית — באר שבע ← מוקד 106 (עיריית באר שבע)"
     },
     {
       "service_id": "svc-public-alerts",
@@ -958,13 +1040,13 @@
         "Q8"
       ],
       "confidence": 0.61,
-      "text": "מערכת הודעות לתושבים: צפוי להיפגע בתוך כ-5 דקות (215,000 תושבים). שרשרת: רשת סלולרית — באר שבע ← מוקד 106 עירוני ← מערכת הודעות לתושבים"
+      "text": "מערכת הודעות לתושבים: צפוי להיפגע בתוך כ-5 דקות (215,000 תושבים). שרשרת: רשת סלולרית — באר שבע ← מוקד 106 (עיריית באר שבע) ← מערכת הודעות לתושבים"
     }
   ],
   "suggested_tasks": [
     {
       "id": "rescue-collapse:INC-Q2",
-      "title": "חילוץ לכודים מהבניין שקרס (שכונה ג׳)",
+      "title": "חילוץ לכודים מהבניין שקרס (שכונה ב׳)",
       "priority": "critical",
       "event_ids": [
         "Q4",
@@ -1001,20 +1083,34 @@
         "Q9"
       ],
       "reason": "סורוקה: כבר 35 פצועים בחדר המיון, צפי לעוד (ציון 82)",
-      "suggested_resource_id": "res-mda-1",
-      "suggested_resource_name": "צוות מד״א — ניידת טיפול נמרץ",
+      "suggested_resource_id": "res-mda-2",
+      "suggested_resource_name": "צוות מד״א 2",
       "resource_type": "ambulance",
       "action": null,
       "impact": null
     },
     {
+      "id": "rescue-collapse:INC-Q13",
+      "title": "חילוץ לכודים מהבניין שקרס (שכונה א׳)",
+      "priority": "critical",
+      "event_ids": [
+        "Q13"
+      ],
+      "reason": "קריסה בבניין הראשי של מכללת סמי שמעון — סטודנטים לכודים (ציון 81)",
+      "suggested_resource_id": null,
+      "suggested_resource_name": null,
+      "resource_type": "search_rescue",
+      "action": null,
+      "impact": null
+    },
+    {
       "id": "generator-pump-d:svc-water-pump-d",
-      "title": "הצבת גנרטור ליד המשאבה בשכונה ד׳",
+      "title": "הצבת גנרטור ליד תחנת השאיבה (רמות)",
       "priority": "critical",
       "event_ids": [
         "Q7"
       ],
-      "reason": "תחנת שאיבה — שכונה ד׳: צפוי להיפגע",
+      "reason": "תחנת שאיבה — רמות: צפוי להיפגע",
       "suggested_resource_id": "res-generator-d",
       "suggested_resource_name": "גנרטור נייד",
       "resource_type": "generator",
@@ -1038,7 +1134,7 @@
       "event_ids": [
         "Q8"
       ],
-      "reason": "מוקד 106 עירוני: צפוי להיפגע",
+      "reason": "מוקד 106 (עיריית באר שבע): צפוי להיפגע",
       "suggested_resource_id": "res-backup-hotline",
       "suggested_resource_name": "מוקד חלופי (קווים נייחים)",
       "resource_type": "backup_facility",
@@ -1122,12 +1218,12 @@
     },
     {
       "id": "engineer-check:INC-Q12",
-      "title": "בדיקת מהנדס לפני חזרה למבנה (שכונה ג׳)",
+      "title": "בדיקת מהנדס לפני חזרה למבנה (שכונה ד׳)",
       "priority": "high",
       "event_ids": [
         "Q12"
       ],
-      "reason": "סדקים גדולים בקירות בית ספר בשכונה ג׳ — 400 תלמידים בחצר (ציון 51)",
+      "reason": "סדקים גדולים בקירות בית הספר מצפה בשכונה ד׳ — 400 תלמידים בחצר (ציון 51)",
       "suggested_resource_id": "res-engineer",
       "suggested_resource_name": "מהנדס קונסטרוקציה עירוני",
       "resource_type": "engineer",
@@ -1170,11 +1266,11 @@
     {
       "id": "res-mda-1",
       "type": "ambulance",
-      "name": "צוות מד״א — ניידת טיפול נמרץ",
+      "name": "צוות מד״א — תחנת באר שבע",
       "status": "available",
       "location": {
-        "lat": 31.254,
-        "lng": 34.795
+        "lat": 31.24866,
+        "lng": 34.792
       }
     },
     {
@@ -1183,18 +1279,18 @@
       "name": "צוות מד״א 2",
       "status": "available",
       "location": {
-        "lat": 31.242,
-        "lng": 34.799
+        "lat": 31.2566,
+        "lng": 34.8008
       }
     },
     {
       "id": "res-police-1",
       "type": "security_patrol",
-      "name": "ניידת משטרה — מרחב נגב",
+      "name": "ניידת משטרה — תחנת באר שבע",
       "status": "available",
       "location": {
-        "lat": 31.246,
-        "lng": 34.79
+        "lat": 31.24447,
+        "lng": 34.79988
       }
     },
     {
@@ -1250,7 +1346,7 @@
       "seq": 2,
       "time": "2026-12-03T11:41:00+02:00",
       "type": "event",
-      "text": "התקבל דיווח (municipal_hotline): בניין מגורים קרס בשכונה ג׳ — יש אנשים מתחת להריסות",
+      "text": "התקבל דיווח (municipal_hotline): בניין מגורים קרס בשכונה ב׳ — יש אנשים מתחת להריסות",
       "event_ids": [
         "Q2"
       ]
@@ -1268,7 +1364,7 @@
       "seq": 4,
       "time": "2026-12-03T11:41:25+02:00",
       "type": "event",
-      "text": "התקבל דיווח (municipal_hotline): שומעים קריאות לעזרה מתוך ההריסות בשכונה ג׳",
+      "text": "התקבל דיווח (municipal_hotline): שומעים קריאות לעזרה מתוך ההריסות בשכונה ב׳",
       "event_ids": [
         "Q3"
       ]
@@ -1277,7 +1373,7 @@
       "seq": 5,
       "time": "2026-12-03T11:41:25+02:00",
       "type": "incident",
-      "text": "Q3 קושר ל-Q2: אותו מקום (כ-29 מטר)",
+      "text": "Q3 קושר ל-Q2: אותו מקום (כ-7 מטר)",
       "event_ids": [
         "Q3",
         "Q2"
@@ -1288,7 +1384,7 @@
       "seq": 6,
       "time": "2026-12-03T11:41:30+02:00",
       "type": "event",
-      "text": "התקבל דיווח (infrastructure): תחנת המשנה בשכונה ד׳ נפלה — הפסקת חשמל",
+      "text": "התקבל דיווח (infrastructure): תחנת המשנה המזרחית נפלה — הפסקת חשמל ברמות ובשכונה ג׳",
       "event_ids": [
         "Q7"
       ]
@@ -1297,7 +1393,7 @@
       "seq": 7,
       "time": "2026-12-03T11:41:30+02:00",
       "type": "forecast",
-      "text": "תחזית: תחנת שאיבה — שכונה ד׳: כנראה כבר נפגע, בלי שהתקבל דיווח (30,000 תושבים). שרשרת: תחנת משנה חשמל — שכונה ד׳ ← תחנת שאיבה — שכונה ד׳",
+      "text": "תחזית: תחנת שאיבה — רמות: כנראה כבר נפגע, בלי שהתקבל דיווח (30,000 תושבים). שרשרת: תחנת המשנה המזרחית (תה״ר באר שבע) ← תחנת שאיבה — רמות",
       "service_id": "svc-water-pump-d",
       "event_ids": [
         "Q7"
@@ -1307,7 +1403,7 @@
       "seq": 8,
       "time": "2026-12-03T11:41:30+02:00",
       "type": "forecast",
-      "text": "תחזית: אספקת מים — שכונה ד׳: צפוי להיפגע בתוך כ-30 דקות (30,000 תושבים). שרשרת: תחנת משנה חשמל — שכונה ד׳ ← תחנת שאיבה — שכונה ד׳ ← אספקת מים — שכונה ד׳",
+      "text": "תחזית: אספקת מים — רמות ושכונה ג׳: צפוי להיפגע בתוך כ-30 דקות (30,000 תושבים). שרשרת: תחנת המשנה המזרחית (תה״ר באר שבע) ← תחנת שאיבה — רמות ← אספקת מים — רמות ושכונה ג׳",
       "service_id": "svc-water-supply-d",
       "event_ids": [
         "Q7"
@@ -1326,7 +1422,7 @@
       "seq": 10,
       "time": "2026-12-03T11:41:50+02:00",
       "type": "incident",
-      "text": "Q4 קושר ל-Q2, Q3: אותו מקום (כ-15 מטר); אותו מקום (כ-29 מטר); אותו מקום (כ-31 מטר)",
+      "text": "Q4 קושר ל-Q2, Q3: אותו מקום (כ-15 מטר); אותו מקום (כ-7 מטר)",
       "event_ids": [
         "Q4",
         "Q2",
@@ -1347,7 +1443,7 @@
       "seq": 12,
       "time": "2026-12-03T11:42:00+02:00",
       "type": "forecast",
-      "text": "תחזית: מוקד 106 עירוני: צפוי להיפגע בתוך כ-5 דקות (215,000 תושבים). שרשרת: רשת סלולרית — באר שבע ← מוקד 106 עירוני",
+      "text": "תחזית: מוקד 106 (עיריית באר שבע): צפוי להיפגע בתוך כ-5 דקות (215,000 תושבים). שרשרת: רשת סלולרית — באר שבע ← מוקד 106 (עיריית באר שבע)",
       "service_id": "svc-hotline",
       "event_ids": [
         "Q8"
@@ -1357,7 +1453,7 @@
       "seq": 13,
       "time": "2026-12-03T11:42:00+02:00",
       "type": "forecast",
-      "text": "תחזית: מערכת הודעות לתושבים: צפוי להיפגע בתוך כ-5 דקות (215,000 תושבים). שרשרת: רשת סלולרית — באר שבע ← מוקד 106 עירוני ← מערכת הודעות לתושבים",
+      "text": "תחזית: מערכת הודעות לתושבים: צפוי להיפגע בתוך כ-5 דקות (215,000 תושבים). שרשרת: רשת סלולרית — באר שבע ← מוקד 106 (עיריית באר שבע) ← מערכת הודעות לתושבים",
       "service_id": "svc-public-alerts",
       "event_ids": [
         "Q8"
@@ -1365,6 +1461,15 @@
     },
     {
       "seq": 14,
+      "time": "2026-12-03T11:42:15+02:00",
+      "type": "event",
+      "text": "התקבל דיווח (municipal_hotline): קריסה בבניין הראשי של מכללת סמי שמעון — סטודנטים לכודים",
+      "event_ids": [
+        "Q13"
+      ]
+    },
+    {
+      "seq": 15,
       "time": "2026-12-03T11:42:30+02:00",
       "type": "event",
       "text": "התקבל דיווח (field_team): שריפה בבניין בעיר העתיקה, חשד לדליפת גז",
@@ -1373,10 +1478,10 @@
       ]
     },
     {
-      "seq": 15,
+      "seq": 16,
       "time": "2026-12-03T11:42:30+02:00",
       "type": "incident",
-      "text": "Q6 קושר ל-Q5: אותו מקום (כ-51 מטר)",
+      "text": "Q6 קושר ל-Q5: אותו מקום (כ-11 מטר)",
       "event_ids": [
         "Q6",
         "Q5"
@@ -1384,7 +1489,7 @@
       "incident_id": "INC-Q5"
     },
     {
-      "seq": 16,
+      "seq": 17,
       "time": "2026-12-03T11:42:50+02:00",
       "type": "event",
       "text": "התקבל דיווח (field_team): סורוקה: כבר 35 פצועים בחדר המיון, צפי לעוד",
@@ -1393,7 +1498,7 @@
       ]
     },
     {
-      "seq": 17,
+      "seq": 18,
       "time": "2026-12-03T11:43:10+02:00",
       "type": "event",
       "text": "התקבל דיווח (police): שדרות רגר חסומה בהריסות — אמבולנסים לא עוברים לסורוקה",
@@ -1402,7 +1507,7 @@
       ]
     },
     {
-      "seq": 18,
+      "seq": 19,
       "time": "2026-12-03T11:43:10+02:00",
       "type": "incident",
       "text": "Q10 קושר ל-Q9: שירותים תלויים: המרכז הרפואי סורוקה ↔ ציר הגישה לסורוקה (שד׳ רגר); תוכן דומה (medical)",
@@ -1413,7 +1518,7 @@
       "incident_id": "INC-Q9"
     },
     {
-      "seq": 19,
+      "seq": 20,
       "time": "2026-12-03T11:43:30+02:00",
       "type": "event",
       "text": "התקבל דיווח (social_media): פוסט ויראלי: מאגר המים העירוני נסדק, הצפה בדרך — לברוח מיד לגבעות",
@@ -1422,20 +1527,20 @@
       ]
     },
     {
-      "seq": 20,
+      "seq": 21,
       "time": "2026-12-03T11:43:50+02:00",
       "type": "event",
-      "text": "התקבל דיווח (municipal_hotline): סדקים גדולים בקירות בית ספר בשכונה ג׳ — 400 תלמידים בחצר",
+      "text": "התקבל דיווח (municipal_hotline): סדקים גדולים בקירות בית הספר מצפה בשכונה ד׳ — 400 תלמידים בחצר",
       "event_ids": [
         "Q12"
       ]
     }
   ],
   "summary": {
-    "events": 12,
-    "incidents": 8,
-    "unassigned_critical_tasks": 7,
-    "pending_suggestions": 10,
+    "events": 13,
+    "incidents": 9,
+    "unassigned_critical_tasks": 8,
+    "pending_suggestions": 11,
     "unverified_event_ids": [
       "Q11"
     ]

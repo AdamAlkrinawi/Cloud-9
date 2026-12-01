@@ -4,6 +4,15 @@
   "state": {
     "generated_at": "2026-12-03T10:19:00+02:00",
     "scenario_id": "scenario-1020",
+    "city": {
+      "name": "עיר הדגמה",
+      "center": {
+        "lat": 31.252,
+        "lng": 34.791
+      },
+      "population": 210000,
+      "map": null
+    },
     "priority": [
       "E2",
       "E1"

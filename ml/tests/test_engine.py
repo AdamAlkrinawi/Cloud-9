@@ -246,7 +246,7 @@ if __name__ == "__main__":
 
 
 class EarthquakeMess(unittest.TestCase):
-    """12 reports in 4 minutes after an earthquake: the ML has to make sense of the mess."""
+    """13 reports in 4 minutes after an earthquake in Beer Sheva: the ML has to make sense of the mess."""
 
     @classmethod
     def setUpClass(cls):
@@ -258,7 +258,7 @@ class EarthquakeMess(unittest.TestCase):
         cls.expected = cls.scenario["expected"]
         cls.by_id = {e["id"]: e for e in cls.state["events"]}
 
-    def test_twelve_reports_become_eight_incidents(self):
+    def test_thirteen_reports_become_nine_incidents(self):
         got = sorted(sorted(i["event_ids"]) for i in self.state["incidents"] if not i["standalone"])
         self.assertEqual(got, sorted(sorted(c["event_ids"]) for c in self.expected["clusters"]))
         alone = sorted(i["event_ids"][0] for i in self.state["incidents"] if i["standalone"])
@@ -271,7 +271,7 @@ class EarthquakeMess(unittest.TestCase):
         self.assertEqual(self.by_id["Q4"]["risk"]["components"]["trend"], 0.0)
 
     def test_life_threatening_sites_are_critical_and_the_rumour_is_not_believed(self):
-        for event_id in ("Q4", "Q6", "Q9", "Q1"):
+        for event_id in ("Q4", "Q6", "Q9", "Q1", "Q13"):            # Q13: Sami Shamoon College
             self.assertEqual(self.by_id[event_id]["risk"]["level"], "critical", event_id)
         self.assertIn("suspected_disinformation", self.by_id["Q11"]["confidence"]["flags"])
         self.assertLess(self.by_id["Q11"]["risk"]["score"], self.by_id["Q12"]["risk"]["score"] + 15)
