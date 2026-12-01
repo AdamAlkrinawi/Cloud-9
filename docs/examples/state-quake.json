@@ -1310,6 +1310,7 @@
       "id": "res-rescue-hfc",
       "type": "search_rescue",
       "name": "פלוגת חילוץ — פיקוד העורף",
+      "base": "בסיס פיקוד העורף, נפת באר שבע",
       "status": "available",
       "location": {
         "lat": 31.238,
@@ -1320,6 +1321,7 @@
       "id": "res-fire-1",
       "type": "fire_team",
       "name": "צוות כבאות — תחנה מרכזית",
+      "base": "תחנת הכיבוי המרכזית",
       "status": "available",
       "location": {
         "lat": 31.247,
@@ -1330,6 +1332,7 @@
       "id": "res-fire-2",
       "type": "fire_team",
       "name": "צוות כבאות — תחנת צפון",
+      "base": "תחנת כיבוי צפון",
       "status": "available",
       "location": {
         "lat": 31.264,
@@ -1340,6 +1343,7 @@
       "id": "res-mda-1",
       "type": "ambulance",
       "name": "צוות מד״א — תחנת באר שבע",
+      "base": "תחנת מד״א באר שבע",
       "status": "available",
       "location": {
         "lat": 31.24866,
@@ -1350,6 +1354,7 @@
       "id": "res-mda-2",
       "type": "ambulance",
       "name": "צוות מד״א 2",
+      "base": "עמדת מד״א ליד סורוקה",
       "status": "available",
       "location": {
         "lat": 31.2566,
@@ -1357,9 +1362,32 @@
       }
     },
     {
+      "id": "res-mda-3",
+      "type": "ambulance",
+      "name": "אמבולנס נט״ן 3 — מד״א",
+      "base": "תחנת מד״א נווה זאב",
+      "status": "available",
+      "location": {
+        "lat": 31.2368,
+        "lng": 34.7672
+      }
+    },
+    {
+      "id": "res-mda-4",
+      "type": "ambulance",
+      "name": "אמבולנס 4 — מד״א",
+      "base": "תחנת מד״א רמות",
+      "status": "available",
+      "location": {
+        "lat": 31.2668,
+        "lng": 34.8112
+      }
+    },
+    {
       "id": "res-police-1",
       "type": "security_patrol",
-      "name": "ניידת משטרה — תחנת באר שבע",
+      "name": "ניידת 21 — משטרת באר שבע",
+      "base": "תחנת משטרת באר שבע",
       "status": "available",
       "location": {
         "lat": 31.24447,
@@ -1367,9 +1395,32 @@
       }
     },
     {
+      "id": "res-police-2",
+      "type": "security_patrol",
+      "name": "ניידת 22 — משטרת באר שבע",
+      "base": "סיור בשכונה ה׳",
+      "status": "available",
+      "location": {
+        "lat": 31.2498,
+        "lng": 34.7752
+      }
+    },
+    {
+      "id": "res-mgb-1",
+      "type": "security_patrol",
+      "name": "פלוגת מג״ב — מחוז דרום",
+      "base": "בסיס מג״ב, הכניסה המזרחית לעיר",
+      "status": "available",
+      "location": {
+        "lat": 31.2452,
+        "lng": 34.8188
+      }
+    },
+    {
       "id": "res-field-1",
       "type": "field_team",
       "name": "צוות תשתיות עירוני עם כלי הנדסי",
+      "base": "מחסן העירייה",
       "status": "available",
       "location": {
         "lat": 31.25,
@@ -1386,6 +1437,7 @@
       "id": "res-generator-d",
       "type": "generator",
       "name": "גנרטור נייד",
+      "base": "מחסן החירום העירוני",
       "status": "available",
       "location": {
         "lat": 31.255,
@@ -1609,6 +1661,8 @@
       ]
     }
   ],
+  "field_reports": [],
+  "server_ms": 1796153345065,
   "summary": {
     "events": 13,
     "incidents": 9,
@@ -1616,7 +1670,10 @@
     "pending_suggestions": 11,
     "unverified_event_ids": [
       "Q11"
-    ]
+    ],
+    "arrivals_to_confirm": [],
+    "reports_to_classify": [],
+    "units_en_route": []
   },
   "assistant": {
     "enabled": false,

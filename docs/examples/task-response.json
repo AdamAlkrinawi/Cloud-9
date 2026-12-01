@@ -13,5 +13,22 @@
     "type": "backup",
     "service_id": "svc-hotline"
   },
-  "created_at": "2026-12-03T10:23:00+02:00"
+  "created_at": "2026-12-03T10:23:00+02:00",
+  "field": {
+    "unit_id": "res-backup-hotline",
+    "phase": "dispatched",
+    "phase_text": "קיבלה את המשימה",
+    "from": null,
+    "to": {
+      "lat": 31.251,
+      "lng": 34.788,
+      "name": "מוקד עירוני"
+    },
+    "route": null,
+    "on_streets": false,
+    "distance_km": null,
+    "eta_minutes": null,
+    "trip": null,
+    "updates": []
+  }
 }

@@ -97,3 +97,61 @@ export function metres(a, b) {
   const dx = (a.lng - b.lng) * 111320 * k, dy = (a.lat - b.lat) * 110540
   return Math.sqrt(dx * dx + dy * dy)
 }
+
+// ------------------------------------------------------------------ units in the field (tasks[].field)
+export const PHASE = {
+  dispatched: { he: 'קיבלה את המשימה', short: 'יוצאת' },
+  en_route: { he: 'בדרך', short: 'בדרך' },
+  arrived: { he: 'דיווחה שהגיעה, ממתין לאישור שלך', short: 'הגיעה? לאשר' },
+  on_scene: { he: 'במקום, בביצוע', short: 'בביצוע' },
+}
+export const PHASE_ORDER = ['dispatched', 'en_route', 'arrived', 'on_scene']
+export const isOpenTask = (t) => t.status !== 'done' && t.status !== 'cancelled'
+export const taskOfUnit = (state, unitId) => state.tasks.find((t) => t.resource_id === unitId && isOpenTask(t)) || null
+export const shortUnit = (name) => String(name || '').split(' — ')[0]
+
+// Before a unit is sent there is no route yet: the same rule of thumb as backend/routing.py
+// (streets are ~1.35 times the straight line, 45 km/h in town, a minute to get going).
+export function estimateDrive(from, to) {
+  if (!from || !to) return null
+  const km = (metres(from, to) / 1000) * 1.35
+  return { km: Math.round(km * 10) / 10, minutes: Math.max(1, Math.round(1 + (km / 45) * 60)) }
+}
+
+// how far along its drive a unit is (0..1), on the server's clock
+export function tripProgress(field, clockOffset = 0) {
+  const trip = field?.trip
+  if (!trip) return field?.phase === 'arrived' || field?.phase === 'on_scene' ? 1 : 0
+  if (!trip.duration_ms) return 1
+  return Math.min(1, Math.max(0, (Date.now() + clockOffset - trip.started_ms) / trip.duration_ms))
+}
+
+// the point at fraction p of a route ([[lat, lng], ...]), and the route from there to the end
+export function alongRoute(route, p) {
+  if (!route?.length) return null
+  if (route.length === 1 || p <= 0) return { at: route[0], rest: route }
+  const seg = []
+  let total = 0
+  for (let i = 1; i < route.length; i++) {
+    const d = metres({ lat: route[i - 1][0], lng: route[i - 1][1] }, { lat: route[i][0], lng: route[i][1] })
+    seg.push(d); total += d
+  }
+  let left = Math.min(1, p) * total
+  for (let i = 0; i < seg.length; i++) {
+    if (left <= seg[i] || i === seg.length - 1) {
+      const f = seg[i] ? Math.min(1, left / seg[i]) : 1
+      const a = route[i], b = route[i + 1]
+      const at = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
+      return { at, rest: [at, ...route.slice(i + 1)] }
+    }
+    left -= seg[i]
+  }
+  return { at: route[route.length - 1], rest: [route[route.length - 1]] }
+}
+
+// minutes left on the drive, in the world's minutes
+export function minutesLeft(field, clockOffset = 0) {
+  const total = field?.eta_reported ?? field?.eta_minutes
+  if (!total) return null
+  return Math.max(0, Math.ceil(total * (1 - tripProgress(field, clockOffset))))
+}

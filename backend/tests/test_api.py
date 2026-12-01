@@ -5,6 +5,7 @@ import os
 import unittest
 
 os.environ["CLOUD9_AI"] = "off"     # no language model in tests: the fallback paths are tested here
+os.environ["CLOUD9_RADIO_SIM"] = "off"   # no simulated radio: the tests send the messages themselves
 
 from fastapi.testclient import TestClient
 
@@ -262,6 +263,65 @@ class Api(unittest.TestCase):
         self.assertEqual(rules["generator-pump-d:svc-water-pump-d"], "res-generator-d")   # forecast only
         self.assertEqual(rules["hotline-backup:svc-hotline"], "res-backup-hotline")
         self.assertIsNone(rules["quake-public-guidance:INC-Q1"])          # the spokesperson is taken
+        self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
+
+    def test_a_sent_unit_drives_reports_and_waits_for_the_commander_at_the_scene(self):
+        self.client.post("/scenario/start", params={"speed": 0, "scenario_id": "scenario-quake"})
+        task = self.client.post("/tasks", json={"suggestion_id": "rescue-collapse:INC-Q2",
+                                                "resource_id": "res-rescue-hfc"}).json()
+        field = task["field"]
+        self.assertEqual((field["unit_id"], field["phase"]), ("res-rescue-hfc", "dispatched"))
+        self.assertTrue(field["on_streets"])                     # along real Beer Sheva streets
+        self.assertGreater(len(field["route"]), 2)
+        self.assertEqual(field["route"][0], [field["from"]["lat"], field["from"]["lng"]])
+        self.assertIn(field["to"]["event_id"], ["Q2", "Q3", "Q4"])
+        self.assertGreaterEqual(field["eta_minutes"], 1)
+
+        # "on the way" over the radio: classified (rules, no model in tests) and applied at once
+        report = self.client.post("/field-reports", json={
+            "text": "פלוגת חילוץ — פיקוד העורף: קיבלנו, יוצאים, זמן הגעה משוער 4 דקות"}).json()
+        self.assertEqual(report["status"], "applied")
+        self.assertEqual((report["classification"]["task_id"], report["classification"]["phase"]),
+                         (task["id"], "en_route"))
+        state = self.client.get("/state").json()
+        moving = next(t for t in state["tasks"] if t["id"] == task["id"])["field"]
+        self.assertEqual(moving["phase"], "en_route")
+        self.assertEqual(moving["eta_reported"], 4)
+        self.assertGreater(moving["trip"]["duration_ms"], 0)
+        self.assertEqual(state["summary"]["units_en_route"], ["res-rescue-hfc"])
+
+        # "arrived": not applied to the task until the commander confirms
+        self.client.post("/field-reports", json={"text": "פיקוד העורף: הגענו לשכונה ב׳"})
+        state = self.client.get("/state").json()
+        self.assertEqual(state["summary"]["arrivals_to_confirm"], [task["id"]])
+        self.assertEqual(next(t for t in state["tasks"] if t["id"] == task["id"])["status"], "assigned")
+
+        self.assertEqual(self.client.post("/tasks/{}/arrival".format(task["id"]), json={"confirmed": False}).json()
+                         ["field"]["phase"], "en_route")             # not there yet: still on its way
+        self.client.post("/field-reports", json={"text": "פלוגת החילוץ הגיעה לאתר"})
+        done = self.client.post("/tasks/{}/arrival".format(task["id"]), json={"confirmed": True}).json()
+        self.assertEqual((done["field"]["phase"], done["status"]), ("on_scene", "in_progress"))
+        unit = next(r for r in self.client.get("/state").json()["resources"] if r["id"] == "res-rescue-hfc")
+        self.assertEqual(unit["status"], "in_use")
+        self.assertEqual(self.client.post("/tasks/{}/arrival".format(task["id"]), json={}).status_code, 409)
+        self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
+
+    def test_a_radio_message_nobody_can_place_waits_for_the_commander(self):
+        self.client.post("/scenario/start", params={"speed": 0, "scenario_id": "scenario-quake"})
+        first = self.client.post("/tasks", json={"suggestion_id": "rescue-collapse:INC-Q2",
+                                                 "resource_id": "res-rescue-hfc"}).json()
+        second = self.client.post("/tasks", json={"suggestion_id": "mass-casualty:INC-Q9",
+                                                  "resource_id": "res-mda-2"}).json()
+        report = self.client.post("/field-reports", json={"text": "הגענו, יש פה הרבה עשן"}).json()
+        self.assertEqual(report["status"], "needs_review")      # which of the two units? not said
+        self.assertEqual(self.client.get("/state").json()["summary"]["reports_to_classify"], [report["id"]])
+        classified = self.client.post("/field-reports/{}/classify".format(report["id"]),
+                                      json={"task_id": second["id"], "phase": "arrived"}).json()
+        self.assertEqual(classified["status"], "classified")
+        state = self.client.get("/state").json()
+        self.assertEqual(state["summary"]["arrivals_to_confirm"], [second["id"]])
+        self.assertEqual(state["summary"]["reports_to_classify"], [])
+        self.assertEqual(next(t for t in state["tasks"] if t["id"] == first["id"])["field"]["phase"], "dispatched")
         self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
 
     def test_reset_clears_everything(self):

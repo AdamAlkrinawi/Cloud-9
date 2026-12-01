@@ -2,14 +2,27 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { API, connectLive, get, post } from './api'
 import { useBriefing, useToasts } from './hooks'
 import { clock, eventLevel, rankedIncidents } from './util'
+import ArrivalPrompt from './components/ArrivalPrompt'
 import Copilot from './components/Copilot'
 import DecisionCard from './components/DecisionCard'
 import DemoBar from './components/DemoBar'
 import FlowRail from './components/FlowRail'
+import Inbox from './components/Inbox'
 import MapCanvas from './components/MapCanvas'
 import Sitrep from './components/Sitrep'
 
 const WIDE = '(min-width: 1181px)'
+
+// Development without a server (AGENTS.md rule 6): ?state=<url of a state JSON> shows that state, frozen.
+// The buttons still call the server, if there is one.
+const FIXTURE = new URLSearchParams(location.search).get('state')
+function loadFixture(setState, setConn, setClockOffset) {
+  fetch(FIXTURE).then((r) => r.json()).then((s) => {
+    setState(s); setConn('fixture')
+    if (s.server_ms) setClockOffset(s.server_ms - Date.now())
+  }).catch((e) => { console.error('state file', FIXTURE, e); setConn('offline') })
+  return undefined
+}
 function useWide() {
   const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches)
   useEffect(() => {
@@ -37,6 +50,7 @@ export default function App() {
   const [speed, setSpeed] = useState(20)
   const [status, setStatus] = useState(null)
   const [briefingTick, setBriefingTick] = useState(0)
+  const [clockOffset, setClockOffset] = useState(0)   // server clock - this clock: units move in step with the server
   const [toasts, toast] = useToasts()
   const selectedEvents = useRef([])
   const freshKey = useRef(0)
@@ -48,9 +62,10 @@ export default function App() {
     setScenarioId((cur) => active?.scenario_id || cur || l[0]?.scenario_id || '')
   }).catch(() => {}), [])
 
-  useEffect(() => connectLive((msg) => {
+  useEffect(() => (FIXTURE ? loadFixture(setState, setConn, setClockOffset) : connectLive((msg) => {
     const s = msg.state
     setState(s)
+    if (s.server_ms) setClockOffset(s.server_ms - Date.now())
     if (msg.reason === 'reset') {
       setSelected(null); setFollow(true); setSheet(null)
       loadScenarios() // the 3D simulator may have switched the city
@@ -64,8 +79,12 @@ export default function App() {
       if (ev && eventLevel(ev) === 'critical') toast(`דיווח קריטי: ${ev.title}`, 'critical')
     } else if (msg.reason === 'scenario:loaded') {
       setFresh({ key: ++freshKey.current, ids: s.events.map((e) => e.id) })
+    } else if (msg.reason.startsWith('field:')) {
+      const r = (s.field_reports || []).find((x) => x.id === msg.reason.slice(6))
+      if (r?.status === 'applied' && r.classification?.phase === 'en_route') toast(`ה-AI סיווג הודעת קשר: ${r.classification.unit} בדרך`, 'info')
+      else if (r?.status === 'needs_review') toast('הודעת קשר שה-AI לא הצליח לסווג: מחכה לך ב"מה מחכה לך"', 'warn')
     }
-  }, setConn), []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, setConn)), []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     loadScenarios()
@@ -122,7 +141,7 @@ export default function App() {
           <span className="brand__city">{state.city?.name || ''}</span>
           <span className="simtag">סימולציה</span>
           <span className="grow" />
-          <span className={`brand__live${conn === 'live' ? ' is-on' : ''}`}><i />{conn === 'live' ? 'חי' : 'מתחבר'}</span>
+          <span className={`brand__live${conn === 'live' ? ' is-on' : ''}`}><i />{conn === 'live' ? 'חי' : conn === 'fixture' ? 'קובץ מצב' : 'מתחבר'}</span>
           <b className="brand__clock num">{clock(state.generated_at)}</b>
         </div>
         <Copilot state={state} briefing={briefing} error={briefingError} />
@@ -131,13 +150,19 @@ export default function App() {
       </header>
 
       <div className="mapwrap">
-        <MapCanvas state={state} incident={inc} unitId={unitId} fresh={fresh} wide={wide} onPick={pick} />
+        <MapCanvas state={state} incident={inc} unitId={unitId} fresh={fresh} wide={wide} onPick={pick} clockOffset={clockOffset} />
       </div>
+
+      {state.events.length > 0 && (
+        <Inbox state={state} current={inc?.id} clockOffset={clockOffset} onPick={pick} toast={toast}
+          onOpenIncident={(id) => { setSelected(id); setFollow(false) }} />
+      )}
+      <ArrivalPrompt state={state} onPick={pick} toast={toast} />
 
       <FlowRail state={state} fresh={fresh} open={sheet} setOpen={setSheet} current={inc?.id} onPick={pick} toast={toast} />
 
       <DecisionCard state={state} inc={inc} rank={rank} follow={follow || !selected} onFollow={() => { setFollow(true); setSelected(null) }}
-        onStep={step} onPick={pick} onUnit={setUnitId} onStart={start} toast={toast} />
+        onStep={step} onPick={pick} onUnit={setUnitId} onStart={start} toast={toast} clockOffset={clockOffset} />
 
       {sitrep && <Sitrep state={state} onClose={() => setSitrep(false)} />}
       <div className="toasts" aria-live="polite">

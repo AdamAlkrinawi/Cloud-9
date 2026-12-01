@@ -1031,6 +1031,8 @@
       "incident_id": "INC-E4"
     }
   ],
+  "field_reports": [],
+  "server_ms": 1796153344963,
   "summary": {
     "events": 7,
     "incidents": 3,
@@ -1038,7 +1040,10 @@
     "pending_suggestions": 7,
     "unverified_event_ids": [
       "E7"
-    ]
+    ],
+    "arrivals_to_confirm": [],
+    "reports_to_classify": [],
+    "units_en_route": []
   },
   "assistant": {
     "enabled": false,

@@ -37,8 +37,10 @@ def fingerprint(value) -> str:
 
 
 def state_key(state: dict) -> str:
-    """Everything the briefing reads. The timeline only logs changes of the rest."""
-    return fingerprint({k: v for k, v in state.items() if k not in ("timeline", "assistant")})
+    """Everything the briefing reads. The timeline only logs changes of the rest; the radio log and the
+    server clock are not part of the picture the briefing describes."""
+    return fingerprint({k: v for k, v in state.items()
+                        if k not in ("timeline", "assistant", "field_reports", "server_ms")})
 
 
 def incident_key(state: dict, incident_id: str) -> str:
@@ -166,6 +168,18 @@ class Assistant:
             return await self.advise(incident_id, state)
         except Exception:                               # the dashboard asks again, and sees the error
             return None
+
+    # --- a radio message from a unit ---------------------------------------------------------
+
+    async def classify_field(self, text: str, unit_id: Optional[str] = None) -> dict:
+        """Which unit sent this radio message and what it says (ai/field.py). Without the model: the rules."""
+        try:
+            from ai.field import classify
+        except ModuleNotFoundError:
+            return {"task_id": None, "unit_id": None, "phase": "other", "eta_minutes": None, "by": "none",
+                    "confidence": 0.0, "reason": "אין מסווג"}
+        state = copy.deepcopy(self.get_state())
+        return await asyncio.to_thread(classify, state, text, unit_id, None, not self.available())
 
     # --- a question from the commander ------------------------------------------------------
 

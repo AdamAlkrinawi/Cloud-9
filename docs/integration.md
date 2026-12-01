@@ -72,6 +72,8 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
 | `briefing-ai.json`, `advice-ai.json` | תשובות אמיתיות של המודל המקומי על אותו מצב: התדריך, וההמלצה לתקרית הסייבר |
 | `advice-procedures.json` | `GET /incidents/{id}/advice` בלי מודל: המשימה המוכנה, הנהלים שנשלפו מהמאגר וצעדיהם |
 | `state-quake.json`, `briefing-quake-fallback.json` | רעידת האדמה בבאר שבע: 13 דיווחים, 9 תקריות |
+| `state-quake-field.json` | אותה רעידה אחרי ששתי יחידות נשלחו: פלוגת החילוץ בדרך, מד״א דיווח שהגיע ומחכה לאישור, והודעת קשר אחת שלא סווגה |
+| `field-report-request.json`, `field-report-response.json`, `arrival-request.json` | `POST /field-reports` (הודעת קשר והסיווג שלה), ואישור הגעה ב-`POST /tasks/{id}/arrival` |
 | `event-request.json`, `event-response.json` | `POST /events` |
 | `task-approve-request.json`, `task-response.json` | אישור משימה מוצעת ב-`POST /tasks` |
 | `what-if-request.json`, `what-if-response.json` | `POST /what-if` |
@@ -178,9 +180,14 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
 | `suggested_tasks[].action`, `impact` | `null` כשלמשימה אין השפעה שאפשר לחשב על גרף השירותים |
 | `tasks[].status` | `open`, `assigned`, `in_progress`, `done`, `cancelled` |
 | `tasks[].priority`, `suggested_tasks[].priority` | `critical`, `high`, `normal` |
-| `resources[].status` | מה שכתוב בתרחיש (`available`, `standby`); `assigned` כשהמשאב משויך למשימה; `in_use` כשמשימה עם `action` הושלמה והמשאב נשאר במקום (גנרטור ליד המשאבה) |
-| `timeline[].type` | `event`, `event_status`, `incident`, `forecast`, `forecast_cleared`, `task` |
+| `resources[].status` | מה שכתוב בתרחיש (`available`, `standby`); `assigned` כשהמשאב משויך למשימה; `in_use` כשהמפקד אישר שהיחידה הגיעה למקום, או כשמשימה עם `action` הושלמה והמשאב נשאר במקום (גנרטור ליד המשאבה) |
+| `resources[].base` | הבסיס שממנו היחידה יוצאת (תחנה, עמדה, סיור); `location` הוא המיקום שלה שם |
+| `tasks[].field` | יש רק כשלמשימה יש יחידה: איפה היחידה. `unit_id`, `phase` (`dispatched` קיבלה את המשימה, `en_route` בדרך, `arrived` דיווחה שהגיעה ומחכה לאישור המפקד, `on_scene` במקום), `phase_text`, `from` ו-`to` (`lat`, `lng`, `name`), `route` (נקודות `[lat, lng]` לאורך רחובות אמיתיים כשיש מפת עיר, `on_streets`), `distance_km`, `eta_minutes`, `eta_reported` (מה שהיחידה אמרה בקשר), `trip` (`started_ms`, `duration_ms`: הנסיעה על המפה, בזמן אמיתי מואץ לפי מהירות התרחיש), `updates[]` (הודעות הקשר על המשימה: `text`, `phase`, `by` = `ai`/`rules`/`commander`, `confidence`) |
+| `field_reports[]` | 40 הודעות הקשר האחרונות מהשטח: `id`, `ms`, `text`, `source`, `simulated` (נשלחה על ידי סימולציית הקשר), `classification` (`task_id`, `unit_id`, `unit`, `phase` = `en_route`/`arrived`/`other`, `eta_minutes`, `by`, `confidence`, `reason`), `status` (`applied` הוחל אוטומטית, `needs_review` מחכה לסיווג של המפקד, `classified`, `ignored`, `not_a_unit_update`) |
+| `server_ms` | שעון השרת באלפיות שנייה, כדי לצייר את נסיעת היחידות בתיאום עם השרת |
+| `timeline[].type` | `event`, `event_status`, `incident`, `forecast`, `forecast_cleared`, `task`, `field` (יחידה בדרך, דיווחה שהגיעה, אושרה במקום; הודעת קשר שלא סווגה) |
 | `summary.unassigned_critical_tasks` | משימות קריטיות בלי גורם מטפל: הצעות קריטיות שלא אושרו, ועוד משימות קריטיות בלי משאב |
+| `summary.arrivals_to_confirm`, `reports_to_classify`, `units_en_route` | מה מחכה למפקד: משימות שהיחידה שלהן דיווחה שהגיעה, הודעות קשר שלא סווגו, ויחידות שבדרך |
 
 השעון של המערכת (`generated_at`, `timeline[].time`, `created_at`) הוא הזמן של האירוע האחרון שהתקבל, לא שעון הקיר.
 
@@ -192,6 +199,13 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
 4. כשמשימה עם `action` מגיעה ל-`done`, הפעולה נכנסת לתוקף: השירות מסומן `protected`, התחזית מחושבת מחדש, ב-`timeline` נוספת שורת `forecast_cleared`, והמשאב עובר ל-`in_use`. משימה בלי `action` שמסתיימת משחררת את המשאב.
 
 משימה בלי הצעה יוצרים עם `title` במקום `suggestion_id`.
+
+**היחידה בשטח (D14):** כשמשימה מקבלת יחידה, השרת מחשב לה דרך ברחובות וזמן נסיעה (`tasks[].field`, `phase: "dispatched"`). מכאן היחידה מדווחת בקשר, ו-`POST /field-reports` מקבל כל הודעה כטקסט חופשי. ה-AI מסווג אותה (`ai/field.py`: המודל המקומי בוחר את היחידה ומה ההודעה אומרת, כללים בודקים אותו; בלי מודל הכללים לבד):
+- "בדרך" (`en_route`) מוחל מיד: היחידה זזה על המפה לאורך הדרך שלה.
+- "הגענו" (`arrived`) לא מוחל עד שהמפקד מאשר: `POST /tasks/{id}/arrival` עם `{"confirmed": true}` (היחידה במקום, `on_scene`, והמשימה `in_progress`), או `false` (עוד לא; היחידה עדיין בדרך).
+- הודעה שהמסווג לא בטוח בה (פחות מ-0.7) נשארת `needs_review`, והמפקד מסווג: `POST /field-reports/{id}/classify` עם `task_id` ו-`phase` (`en_route`, `arrived` או `ignore`).
+
+בהדגמה אף אחד לא בקשר, אז **סימולציית קשר** (`backend/field.py` `RadioSim`, חלק מהעולם המדומה כמו הזרמת התרחיש, לא מהמוצר) שולחת בשם היחידה שנשלחה "קיבלנו, יוצאים..." אחרי 3 שניות, ו"הגענו..." כשהנסיעה נגמרת; ההודעות עוברות דרך אותו מסווג. `CLOUD9_RADIO_SIM=off` מכבה אותה.
 
 ---
 
@@ -223,6 +237,10 @@ ws.onmessage = (msg) => {
 | תדריך ה-AI | `GET /briefing`. לקרוא שוב אחרי כל הודעה ב-`/live`. `headline` היא שורת הסיכום: המצב בכמה מילים, ו"מומלץ קודם (Q1): ..." שהיא אותה המלצה שה-AI נתן לתקרית הדחופה ביותר; `pending: true` = המודל עוד כותב, מוצג בינתיים תדריך הגיבוי. |
 | מה עושים בתקרית | `GET /incidents/{id}/advice`: מה לעשות עכשיו. `options[0]` היא ההמלצה (`title`, `why`, `steps`, `procedure`, `resource_type`, ו-`suggestion_id`: המשימה מ-`suggested_tasks` שמבצעת אותה, או `null`); `options[1]` אם יש, החלופה (גם ב-`alternative`); `caution`; `conflicts` (משימה בתקרית שלא נשארה לה יחידה פנויה). אישור: עם `suggestion_id`, `POST /tasks` עם `suggestion_id`; בלי, `POST /tasks` עם `title`. השרת כותב מראש את ההמלצות לתקריות הדחופות, אז בדרך כלל התשובה מיידית; אחרת כמה שניות. |
 | שאלה לעוזר | `POST /ask` עם `{"question": "..."}` (עד 300 תווים). תשובה: `answer`, `event_ids`, `procedures`, `source` (`ai`, או `none` כשאין מודל או שהתשובה לא עברה את הבדיקה). 5 עד 30 שניות. |
+| יחידות על המפה | `resources[]` בבסיס; יחידה עם משימה פתוחה: לפי `tasks[].field` (על `route`, בהתקדמות `trip` לפי `server_ms`), `phase` לצבע ולמילה |
+| אישור הגעה | `summary.arrivals_to_confirm` → חלון קופץ, `POST /tasks/{id}/arrival` |
+| הודעות קשר | `POST /field-reports` עם `{"text": "..."}`; `summary.reports_to_classify` → סיווג ידני ב-`POST /field-reports/{id}/classify` |
+| בלי שרת | `?state=<כתובת של קובץ state>` בכתובת הממשק מציג את המצב מהקובץ, קפוא (למשל `docs/examples/state-quake-field.json` מועתק ל-`frontend/public`) |
 
 **פעולות של המשתמש:**
 

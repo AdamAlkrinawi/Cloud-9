@@ -20,7 +20,8 @@ from pydantic import BaseModel, Field
 
 from .assistant import Assistant
 from .briefing import build_fallback
-from .store import ROOT, TASK_PRIORITIES, TASK_STATUSES, Store, list_scenarios, load_event_schema
+from .field import FieldDesk, RadioSim
+from .store import DEFAULT_SPEED, ROOT, TASK_PRIORITIES, TASK_STATUSES, Store, list_scenarios, load_event_schema
 
 @asynccontextmanager
 async def lifespan(_app):
@@ -64,10 +65,13 @@ class Live:
                     self.clients.remove(client)
         if reason != "briefing":
             assistant.changed()             # the picture changed: the briefing must be rewritten
+            radio.sync()                    # a unit that was just sent reports in a moment (demo world)
 
 
 live = Live()
 assistant = Assistant(store.state, live.broadcast)
+desk = FieldDesk(store, assistant.classify_field, live.broadcast)
+radio = RadioSim(store, desk)
 
 
 @app.websocket("/live")
@@ -303,6 +307,59 @@ async def patch_task(task_id: str, body: TaskUpdate):
     return task
 
 
+class Arrival(BaseModel):
+    confirmed: bool = Field(True, description="true: the unit is there. false: not yet, it is still on its way.")
+
+
+@app.post("/tasks/{task_id}/arrival", summary="Confirm that the unit of a task really arrived")
+async def post_arrival(task_id: str, body: Arrival):
+    """When a unit reports over the radio that it arrived, its task waits for this
+    (`tasks[].field.phase == "arrived"`, listed in `summary.arrivals_to_confirm`). Confirmed: the unit is
+    on scene and the task is in progress. Not confirmed: the unit is still on its way."""
+    if task_id not in store.tasks:
+        raise HTTPException(404, "unknown task: {}".format(task_id))
+    try:
+        task = store.confirm_arrival(task_id, body.confirmed)
+    except ValueError as error:
+        raise HTTPException(409, str(error))
+    await live.broadcast("arrival:{}".format(task_id))
+    return task
+
+
+# --- radio messages from units in the field ----------------------------------------------
+
+class FieldReport(BaseModel):
+    text: str = Field(..., min_length=1, max_length=400, description="The message, as said on the radio")
+    source: Optional[str] = Field(None, description="Where it came from, e.g. 'radio'")
+    unit_id: Optional[str] = Field(None, description="The unit that sent it, if the channel says so")
+
+
+@app.post("/field-reports", status_code=201, summary="A radio message from a unit in the field")
+async def post_field_report(body: FieldReport):
+    """The AI classifies the message (`ai/field.py`): which unit sent it (of the units the commander sent),
+    and whether it is on its way or arrived. On its way is applied at once (the unit moves on the map);
+    arrived waits for the commander's confirmation (`POST /tasks/{id}/arrival`). A message the classifier is
+    not sure about is kept with `status: "needs_review"` for the commander to classify."""
+    return await desk.receive(body.text, body.source, body.unit_id)
+
+
+class FieldClassification(BaseModel):
+    task_id: Optional[str] = Field(None, description="The task whose unit sent the message")
+    phase: str = Field(..., description="'en_route', 'arrived' or 'ignore'")
+
+
+@app.post("/field-reports/{report_id}/classify", summary="The commander classifies a radio message")
+async def post_field_classify(report_id: str, body: FieldClassification):
+    if body.phase not in ("en_route", "arrived", "ignore"):
+        raise HTTPException(422, "phase must be 'en_route', 'arrived' or 'ignore'")
+    try:
+        report = store.classify_report(report_id, body.task_id, body.phase)
+    except KeyError as error:
+        raise HTTPException(404, str(error.args[0]))
+    await live.broadcast("field:{}".format(report_id))
+    return report
+
+
 # --- demo scenario ------------------------------------------------------------------------
 
 class Replay:
@@ -356,10 +413,12 @@ async def scenario_start(speed: float = 20.0, scenario_id: Optional[str] = None)
     """`speed` = how many times faster than real time. 20 plays the 5-minute scenario in 15 seconds.
     `speed=0` loads every event at once. `scenario_id` switches to another file from `/scenarios`."""
     replay.stop()
+    radio.reset()
     try:
         store.reset(scenario_id)
     except KeyError as error:
         raise HTTPException(404, str(error.args[0]))
+    store.speed = speed if speed > 0 else DEFAULT_SPEED      # units drive on the map at the same pace
     await live.broadcast("reset")
     if speed <= 0:
         for event in sorted(store.scenario["events"], key=lambda e: e["timestamp"]):
@@ -377,6 +436,7 @@ async def scenario_reset(scenario_id: Optional[str] = None):
     """With `scenario_id`, also switch to that scenario's city (services, resources) without
     sending its events: the 3D simulator uses this and then posts the events itself."""
     replay.stop()
+    radio.reset()
     try:
         store.reset(scenario_id)
     except KeyError as error:

@@ -504,12 +504,17 @@
         ]
       }
     ],
+    "field_reports": [],
+    "server_ms": 1796153344954,
     "summary": {
       "events": 2,
       "incidents": 1,
       "unassigned_critical_tasks": 2,
       "pending_suggestions": 3,
-      "unverified_event_ids": []
+      "unverified_event_ids": [],
+      "arrivals_to_confirm": [],
+      "reports_to_classify": [],
+      "units_en_route": []
     },
     "assistant": {
       "enabled": false,

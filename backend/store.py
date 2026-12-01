@@ -8,12 +8,13 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
 from typing import Dict, List, Optional
 
 from ml import Engine
 
-from . import playbook
+from . import playbook, routing
 
 ROOT = Path(__file__).resolve().parent.parent
 SCENARIO_DIR = ROOT / "data" / "scenarios"
@@ -25,6 +26,18 @@ TASK_STATUSES = ("open", "assigned", "in_progress", "done", "cancelled")
 TASK_PRIORITIES = ("critical", "high", "normal")
 STATUS_TEXT = {"open": "פתוחה", "assigned": "שויכה", "in_progress": "בביצוע",
                "done": "הושלמה", "cancelled": "בוטלה"}
+
+# Where the unit of a task is (tasks[].field.phase). Units report "on the way" and "arrived" over the radio;
+# "on the way" is applied as soon as the AI classifies the message, "arrived" waits for the commander.
+FIELD_PHASES = ("dispatched", "en_route", "arrived", "on_scene")
+PHASE_TEXT = {"dispatched": "קיבלה את המשימה", "en_route": "בדרך", "arrived": "דיווחה שהגיעה",
+              "on_scene": "במקום"}
+AUTO_APPLY = 0.7            # a radio message classified with less confidence waits for the commander
+DEFAULT_SPEED = 20.0        # the demo world runs this many times faster than real time
+
+
+def now_ms() -> int:
+    return int(time.time() * 1000)
 
 
 def list_scenarios() -> List[dict]:
@@ -46,6 +59,7 @@ def list_scenarios() -> List[dict]:
 class Store:
     def __init__(self, scenario_file: Path = SCENARIO_FILE):
         self.scenario = json.loads(Path(scenario_file).read_text(encoding="utf-8"))
+        self.speed = DEFAULT_SPEED      # how fast the world runs: drive times on the map are divided by it
         self.reset()
 
     def reset(self, scenario_id: Optional[str] = None) -> None:
@@ -60,8 +74,10 @@ class Store:
         self.tasks: Dict[str, dict] = {}
         self.resources: Dict[str, dict] = {r["id"]: dict(r) for r in self.scenario.get("resources", [])}
         self.timeline: List[dict] = []
+        self.field_reports: List[dict] = []
         self._ml_state: dict = self.engine.state()
         self._task_counter = 0
+        self._report_counter = 0
 
     # --- timeline --------------------------------------------------------------------
 
@@ -197,8 +213,11 @@ class Store:
                     task["status"] = "assigned"
                 self._log("task", "{} שויך למשימה: {}".format(self.resources[new]["name"], task["title"]),
                           task_id=task_id, resource_id=new, event_ids=task["event_ids"])
-            elif task["status"] == "assigned":
-                task["status"] = "open"
+                self._plan_trip(task)
+            else:
+                task.pop("field", None)
+                if task["status"] == "assigned":
+                    task["status"] = "open"
         old_status = task["status"]
         for key in ("title", "priority", "status", "deadline", "event_ids"):
             if key in changes and changes[key] is not None:
@@ -225,6 +244,143 @@ class Store:
             resource["status"] = original.get("status", "available")
             resource.pop("task_id", None)
 
+    # --- units in the field ----------------------------------------------------------
+
+    def _destination(self, task: dict) -> Optional[dict]:
+        """Where the unit of this task drives: the service it protects, else the task's most serious report."""
+        service_id = (task.get("action") or {}).get("service_id")
+        service = next((s for s in self.scenario["services"] if s["id"] == service_id), None)
+        if service and service.get("location"):
+            return {"lat": service["location"]["lat"], "lng": service["location"]["lng"], "name": service["name"]}
+        risk = {e["id"]: e["risk"]["score"] for e in self._ml_state.get("events", [])}
+        located = [self.events[i] for i in task["event_ids"] if i in self.events and self.events[i].get("location")]
+        if not located:
+            return None
+        lead = max(located, key=lambda e: risk.get(e["id"], 0))
+        where = lead["location"]
+        return {"lat": where["lat"], "lng": where["lng"], "name": where.get("area") or lead["title"],
+                "event_id": lead["id"]}
+
+    def _plan_trip(self, task: dict) -> None:
+        """The unit was just given this task: where it starts, the way there on real streets, the drive time."""
+        unit = self.resources[task["resource_id"]]
+        start, end = unit.get("location"), self._destination(task)
+        field = {"unit_id": unit["id"], "phase": "dispatched", "phase_text": PHASE_TEXT["dispatched"],
+                 "from": None, "to": end, "route": None, "on_streets": False, "distance_km": None,
+                 "eta_minutes": None, "trip": None, "updates": []}
+        if start and end:
+            way = routing.route(self.scenario.get("map"), start, end)
+            field.update({
+                "from": {"lat": start["lat"], "lng": start["lng"], "name": unit.get("base") or unit["name"]},
+                "route": way["points"], "on_streets": way["on_streets"],
+                "distance_km": round(way["metres"] / 1000, 1), "eta_minutes": routing.eta_minutes(way["metres"])})
+        task["field"] = field
+
+    def _drive(self, field: dict, minutes: Optional[float], started: Optional[int] = None) -> None:
+        """Start (or restart) the drive on the map: `minutes` of world time, shown `self.speed` times faster."""
+        minutes = minutes if minutes is not None else (field.get("eta_minutes") or 1)
+        field["trip"] = {"started_ms": started or now_ms(), "duration_ms": int(minutes * 60000 / max(self.speed, 0.1))}
+
+    def report_phase(self, task_id: str, phase: str, text: str = "", by: str = "commander",
+                     confidence: Optional[float] = None, eta_minutes: Optional[float] = None,
+                     report_id: Optional[str] = None) -> dict:
+        """A unit says it is on its way, or that it arrived. On the way moves it on the map; arrived waits for
+        the commander to confirm (confirm_arrival). Raises KeyError if the task has no unit in the field."""
+        task = self.tasks[task_id]
+        field = task.get("field")
+        if not field or task["status"] in ("done", "cancelled"):
+            raise KeyError("task {} has no unit in the field".format(task_id))
+        unit = self.resources.get(field["unit_id"], {}).get("name", field["unit_id"])
+        to = (field.get("to") or {}).get("name") or task["title"]
+        changed = False
+        if phase == "en_route" and field["phase"] in ("dispatched", "en_route"):
+            if field["phase"] == "dispatched" or eta_minutes:
+                self._drive(field, eta_minutes)
+            changed = field["phase"] != "en_route"
+            field["phase"] = "en_route"
+        elif phase == "arrived" and field["phase"] in ("dispatched", "en_route"):
+            field["phase"] = "arrived"
+            field["arrived_ms"] = now_ms()
+            if not field.get("trip"):
+                self._drive(field, 0)
+            changed = True
+        if eta_minutes:
+            field["eta_reported"] = eta_minutes
+        field["phase_text"] = PHASE_TEXT[field["phase"]]
+        field["updates"].append({"ms": now_ms(), "phase": phase, "text": text, "by": by,
+                                 "confidence": confidence, "report_id": report_id})
+        if changed:
+            what = "בדרך אל {}".format(to) if phase == "en_route" else "דיווחה שהגיעה אל {}, ממתין לאישור".format(to)
+            self._log("field", "{} {}{}".format(unit, what, " (סווג על ידי AI)" if by == "ai" else ""),
+                      task_id=task_id, resource_id=field["unit_id"], event_ids=task["event_ids"])
+        return task
+
+    def confirm_arrival(self, task_id: str, confirmed: bool = True) -> dict:
+        """The commander confirms that the unit is really there (or says it is not there yet)."""
+        task = self.tasks[task_id]
+        field = task.get("field")
+        if not field or field["phase"] != "arrived":
+            raise ValueError("task {} has no arrival waiting for confirmation".format(task_id))
+        unit = self.resources.get(field["unit_id"], {})
+        if confirmed:
+            field.update(phase="on_scene", phase_text=PHASE_TEXT["on_scene"], confirmed_ms=now_ms())
+            if unit:
+                unit["status"] = "in_use"
+            self._log("field", "המפקד אישר: {} במקום".format(unit.get("name", field["unit_id"])),
+                      task_id=task_id, resource_id=field["unit_id"], event_ids=task["event_ids"])
+            if task["status"] in ("open", "assigned"):
+                self.update_task(task_id, {"status": "in_progress"})
+        else:
+            # not there yet: it is still on its way, close to the end of the drive
+            trip = field.get("trip") or {"duration_ms": 0}
+            field.update(phase="en_route", phase_text=PHASE_TEXT["en_route"])
+            field["trip"] = {"started_ms": now_ms() - int(0.9 * trip["duration_ms"]),
+                             "duration_ms": int(trip["duration_ms"] + 60000 / max(self.speed, 0.1))}
+            self._log("field", "המפקד: {} עוד לא במקום".format(unit.get("name", field["unit_id"])),
+                      task_id=task_id, resource_id=field["unit_id"], event_ids=task["event_ids"])
+        field["updates"].append({"ms": now_ms(), "phase": field["phase"], "by": "commander",
+                                 "text": "אישור הגעה" if confirmed else "עוד לא במקום"})
+        return task
+
+    def add_field_report(self, text: str, source: Optional[str], classification: dict,
+                         simulated: bool = False) -> dict:
+        """A radio message from the field, with what the classifier made of it. Applied at once when the
+        classifier is sure; otherwise it waits for the commander (classify_report)."""
+        self._report_counter += 1
+        report = {"id": "R{}".format(self._report_counter), "ms": now_ms(), "source": source or "radio",
+                  "text": text, "simulated": simulated, "classification": classification,
+                  "status": "needs_review"}
+        c = classification or {}
+        if c.get("phase") in ("en_route", "arrived") and c.get("task_id") in self.tasks \
+                and (c.get("confidence") or 0) >= AUTO_APPLY:
+            try:
+                self.report_phase(c["task_id"], c["phase"], text, c.get("by") or "ai", c.get("confidence"),
+                                  c.get("eta_minutes"), report["id"])
+                report["status"] = "applied"
+            except KeyError:
+                pass
+        elif c.get("phase") == "other" and (c.get("confidence") or 0) >= AUTO_APPLY:
+            report["status"] = "not_a_unit_update"
+        self.field_reports.append(report)
+        if report["status"] == "needs_review":
+            self._log("field", "דיווח קשר שלא סווג: {}".format(text), report_id=report["id"])
+        return report
+
+    def classify_report(self, report_id: str, task_id: Optional[str], phase: str) -> dict:
+        """The commander classifies a radio message the classifier was not sure about."""
+        report = next((r for r in self.field_reports if r["id"] == report_id), None)
+        if report is None:
+            raise KeyError("unknown field report: {}".format(report_id))
+        if phase == "ignore":
+            report["status"] = "ignored"
+        else:
+            if task_id not in self.tasks:
+                raise KeyError("unknown task: {}".format(task_id))
+            self.report_phase(task_id, phase, report["text"], "commander", None, None, report_id)
+            report["status"] = "classified"
+        report["classified_by_commander"] = {"task_id": task_id, "phase": phase}
+        return report
+
     # --- the whole picture -----------------------------------------------------------
 
     def state(self) -> dict:
@@ -248,6 +404,9 @@ class Store:
             "tasks": tasks,
             "resources": list(self.resources.values()),
             "timeline": self.timeline,
+            # radio messages from units, newest last, with what the classifier made of them
+            "field_reports": self.field_reports[-40:],
+            "server_ms": now_ms(),          # to draw a unit's drive (tasks[].field.trip) in step with the server
             "summary": {
                 "events": len(self.events),
                 "incidents": len(self._ml_state["incidents"]),
@@ -255,6 +414,11 @@ class Store:
                 "pending_suggestions": len(suggestions),
                 "unverified_event_ids": [e["id"] for e in self._ml_state["events"]
                                          if "needs_verification" in e["confidence"]["flags"]],
+                "arrivals_to_confirm": [t["id"] for t in tasks if (t.get("field") or {}).get("phase") == "arrived"
+                                        and t["status"] not in ("done", "cancelled")],
+                "reports_to_classify": [r["id"] for r in self.field_reports if r["status"] == "needs_review"],
+                "units_en_route": [t["resource_id"] for t in tasks if (t.get("field") or {}).get("phase") == "en_route"
+                                   and t["status"] not in ("done", "cancelled")],
             },
         }
 

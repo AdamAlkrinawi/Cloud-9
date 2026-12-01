@@ -26,6 +26,9 @@ export default function FlowRail({ state, fresh, open, setOpen, current, onPick,
   const pendingCritical = pending.filter((s) => s.priority === 'critical').length
   const active = state.tasks.filter(isOpen)
   const done = state.tasks.filter((t) => t.status === 'done').length
+  const onWay = active.filter((t) => ['dispatched', 'en_route'].includes(t.field?.phase)).length
+  const there = active.filter((t) => t.field?.phase === 'on_scene').length
+  const toConfirm = (state.summary?.arrivals_to_confirm || []).length
   const last = [...state.events].sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)))[0]
 
   const stages = [
@@ -33,7 +36,7 @@ export default function FlowRail({ state, fresh, open, setOpen, current, onPick,
     { key: 'incidents', n: state.incidents.length, label: 'אירועים', sub: state.events.length ? `ה-ML איחד ${state.events.length} ל-${state.incidents.length}` : 'איחוד דיווחים כפולים' },
     { key: 'urgent', n: critical + high, label: 'דחופים', sub: `${critical} קריטיים · ${high} גבוהים`, alert: critical > 0 },
     { key: 'decide', n: pending.length, label: 'ממתינות לאישורך', sub: pending.length ? `${pendingCritical} קריטיות` : 'הכול אושר' },
-    { key: 'field', n: active.length, label: 'בשטח', sub: `${done} הושלמו` },
+    { key: 'field', n: active.length, label: 'בשטח', sub: toConfirm ? `${toConfirm} הגיעו, לאשר` : `${onWay} בדרך · ${there} בביצוע · ${done} הושלמו`, alert: toConfirm > 0 },
   ]
 
   return (

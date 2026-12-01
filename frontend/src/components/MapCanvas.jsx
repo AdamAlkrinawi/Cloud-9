@@ -3,13 +3,17 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useMapData } from '../hooks'
 import { VectorCity, vectorShapes } from '../map/vectorCity'
-import { LEVEL_HE, LEVEL_RANK, SOURCE, clock, eventLevel, etaText } from '../util'
+import {
+  LEVEL_HE, LEVEL_RANK, PHASE, RESOURCE_STATUS, RESOURCE_TYPE, SOURCE, alongRoute, clock, eventLevel, etaText,
+  minutesLeft, shortUnit, taskOfUnit, tripProgress,
+} from '../util'
 import { RESOURCE_ICON, serviceIcon, svgIcon } from './icons'
 
 // The city is the screen: the real street map (OpenStreetMap), darkened so that only danger has colour.
-// Each report is a pin: red = critical, amber = high, white = the rest. The incident on the decision
-// card is in focus: its pins, the building a report names, the unit the decision would send (and its
-// way there), and the services the incident hits. Nothing is computed here: it is the state, drawn.
+// Each report is a pin: red = critical, amber = high, white = the rest. Every unit is on the map too: at its
+// base, on its way (moving along the streets of its route, minutes left), reported there (waiting for the
+// commander), or at the scene working. The incident on the decision card is in focus: its pins, the building
+// a report names, the services it hits. Nothing is computed here: it is the state, drawn.
 
 const OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const OSM_ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
@@ -35,11 +39,40 @@ function tipFor(e, lvl) {
     + `<div>${esc(e.title)}</div><span>${esc(SOURCE[e.source] || e.source)} · ${clock(e.timestamp)}${e.location?.area ? ` · ${esc(e.location.area)}` : ''}</span></div>`
 }
 
-export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick }) {
+function unitTip(r, task) {
+  const f = task?.field
+  const what = f ? `${PHASE[f.phase]?.he || f.phase}${f.to?.name ? ` · אל ${esc(f.to.name)}` : ''}` : (RESOURCE_STATUS[r.status]?.he || r.status)
+  return `<div class="tip" dir="rtl"><b>${esc(r.name)}</b><div>${what}</div>`
+    + `<span>${esc(RESOURCE_TYPE[r.type] || r.type)}${r.base ? ` · בסיס: ${esc(r.base)}` : ''}${task ? ` · ${esc(task.id)}: ${esc(task.title)}` : ''}</span></div>`
+}
+
+// where a unit is now, and the rest of its way (for the dashed line)
+function placeUnit(u, offset) {
+  const { r, field } = u
+  const phase = field?.phase || 'idle'
+  const end = field?.route?.length ? field.route[field.route.length - 1] : field?.to ? [field.to.lat, field.to.lng] : null
+  let at = r.location ? [r.location.lat, r.location.lng] : end, rest = []
+  if (phase === 'en_route' && field.route?.length) ({ at, rest } = alongRoute(field.route, tripProgress(field, offset)))
+  else if ((phase === 'arrived' || phase === 'on_scene') && end) at = end
+  else if (phase === 'dispatched') rest = field.route || []
+  if (!at) return
+  u.m.setLatLng(at)
+  u.line.setLatLngs(rest.length > 1 ? rest : [])
+  const small = u.m.getElement()?.querySelector('.unit__tag small')
+  if (small) {
+    const left = phase === 'en_route' ? minutesLeft(field, offset) : null
+    small.textContent = phase === 'en_route' ? (left ? `בדרך · ${left} דק׳` : 'מגיעה') : PHASE[phase]?.short || ''
+  }
+}
+
+export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick, clockOffset = 0 }) {
   const elRef = useRef(null)
   const mapRef = useRef(null)
   const layers = useRef(null)
   const pins = useRef(new Map())
+  const units = useRef(new Map())
+  const offset = useRef(clockOffset)
+  offset.current = clockOffset
   const pick = useRef(onPick)
   pick.current = onPick
   const framed = useRef(null)
@@ -68,15 +101,21 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
       local: new VectorCity({ attribution: LOCAL_ATTRIBUTION }),
       footprints: L.layerGroup().addTo(map),
       route: L.layerGroup().addTo(map),
+      routes: L.layerGroup().addTo(map),
       services: L.layerGroup().addTo(map),
-      unit: L.layerGroup().addTo(map),
+      units: L.layerGroup().addTo(map),
       pins: L.layerGroup().addTo(map),
     }
     mapRef.current = map
     const ro = new ResizeObserver(() => map.invalidateSize())
     ro.observe(elRef.current)
     setReady(true)
-    return () => { clearTimeout(timer); ro.disconnect(); map.remove(); mapRef.current = null; layers.current = null; pins.current = new Map() }
+    // units on their way move a little every quarter second
+    const tick = setInterval(() => { for (const u of units.current.values()) if (u.field?.phase === 'en_route') placeUnit(u, offset.current) }, 250)
+    return () => {
+      clearTimeout(timer); clearInterval(tick); ro.disconnect(); map.remove()
+      mapRef.current = null; layers.current = null; pins.current = new Map(); units.current = new Map()
+    }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------------------------------------------------------------- no internet: the city from the local file
@@ -108,6 +147,9 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
     if (!map || !g) return
     const byId = Object.fromEntries(events.map((e) => [e.id, e]))
     const focus = incident ? new Set(incident.event_ids) : null
+    // reports whose incident has a unit at the scene, working: "בביצוע" on the map
+    const handled = new Set((state.tasks || []).filter((t) => t.status === 'in_progress' && t.field?.phase === 'on_scene')
+      .flatMap((t) => (state.incidents.find((i) => i.event_ids.some((x) => t.event_ids.includes(x)))?.event_ids || t.event_ids)))
     const lead = incident ? byId[incident.lead_event_id] : null
 
     // ---- pins
@@ -133,6 +175,7 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
         root.classList.toggle('is-dim', (!!focus && !focus.has(e.id)) || CLOSED.has(e.status))
         root.classList.toggle('is-lead', !!lead && lead.id === e.id)
         root.classList.toggle('is-unverified', (e.confidence?.flags || []).length > 0)
+        root.classList.toggle('is-handled', handled.has(e.id))
         if (lead && lead.id === e.id) root.querySelector('.pin__tag').textContent = `${e.id} · ${Math.round(e.risk?.score ?? 0)}`
       }
       const z = (focus?.has(e.id) ? 4000 : 0) + LEVEL_RANK[lvl] * 1000 + Math.round(e.risk?.score || 0)
@@ -180,19 +223,44 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
       })
     }
 
-    // ---- the unit the decision sends, and its way to the incident
-    g.unit.clearLayers(); g.route.clearLayers()
-    const unit = unitId ? (state.resources || []).find((r) => r.id === unitId) : null
-    if (unit?.location) {
-      L.marker([unit.location.lat, unit.location.lng], {
-        interactive: false, keyboard: false, zIndexOffset: 9000,
-        icon: L.divIcon({ className: 'unit-anchor', iconSize: [0, 0], html: `<div class="unit"><span class="unit__box">${svgIcon(RESOURCE_ICON[unit.type] || 'dot', 16)}</span><span class="unit__name" dir="rtl">${esc(unit.name)}</span></div>` }),
-      }).addTo(g.unit)
-      if (lead?.location) {
-        const ll = [[unit.location.lat, unit.location.lng], [lead.location.lat, lead.location.lng]]
-        L.polyline(ll, { color: '#0d0e10', weight: 7, opacity: 0.6, interactive: false }).addTo(g.route)
-        L.polyline(ll, { color: '#f3f4f6', weight: 2.5, dashArray: '6 6', interactive: false, className: 'route' }).addTo(g.route)
+    // ---- every unit: at its base, on its way along the streets, at the scene
+    const seenUnits = new Set()
+    ;(state.resources || []).forEach((r) => {
+      const task = taskOfUnit(state, r.id)
+      const field = task?.field?.unit_id === r.id ? task.field : null
+      if (!r.location && !field?.to) return                  // nowhere to draw it (the spokesperson, a phone line)
+      seenUnits.add(r.id)
+      let u = units.current.get(r.id)
+      if (!u) {
+        const html = `<div class="unit"><span class="unit__box">${svgIcon(RESOURCE_ICON[r.type] || 'dot', 15)}</span>`
+          + `<span class="unit__tag" dir="rtl"><b>${esc(shortUnit(r.name))}</b><small></small></span></div>`
+        const m = L.marker([0, 0], { icon: L.divIcon({ className: 'unit-anchor', iconSize: [0, 0], html }), keyboard: false, zIndexOffset: 6000 })
+        m.bindTooltip('', { direction: 'top', offset: [0, -16], className: 'map-tip', opacity: 1 })
+        m.on('click', () => { const id = units.current.get(r.id)?.task?.event_ids?.[0]; if (id) pick.current?.(id) })
+        m.addTo(g.units)
+        const line = L.polyline([], { color: '#f3f4f6', weight: 2.5, dashArray: '6 7', opacity: 0.9, interactive: false, className: 'route' }).addTo(g.routes)
+        u = { m, line }
+        units.current.set(r.id, u)
       }
+      Object.assign(u, { r, task, field })
+      const phase = field?.phase || 'idle'
+      const root = u.m.getElement()?.firstChild
+      if (root) {
+        root.className = `unit unit--${phase}${unitId === r.id ? ' is-focus' : ''}${focus && task && task.event_ids.some((x) => focus.has(x)) ? ' is-mine' : ''}`
+      }
+      u.m.setZIndexOffset(phase === 'idle' ? 5000 : 7000)
+      u.line.setStyle({ opacity: phase === 'dispatched' ? 0.35 : 0.9 })
+      u.m.setTooltipContent(unitTip(r, task))
+      placeUnit(u, offset.current)
+    })
+    for (const [id, u] of units.current) if (!seenUnits.has(id)) { g.units.removeLayer(u.m); g.routes.removeLayer(u.line); units.current.delete(id) }
+
+    // ---- the unit the decision would send, if it is still at its base: a faint straight line to the incident
+    g.route.clearLayers()
+    const chosen = unitId ? (state.resources || []).find((r) => r.id === unitId) : null
+    if (chosen?.location && lead?.location && !taskOfUnit(state, chosen.id)) {
+      const ll = [[chosen.location.lat, chosen.location.lng], [lead.location.lat, lead.location.lng]]
+      L.polyline(ll, { color: '#f3f4f6', weight: 2, dashArray: '2 8', opacity: 0.55, interactive: false }).addTo(g.route)
     }
 
     // ---- the services this incident hits now, or is expected to hit

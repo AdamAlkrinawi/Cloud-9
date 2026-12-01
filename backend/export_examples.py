@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 os.environ["CLOUD9_AI"] = "off"     # the files must not depend on a model; --record-ai calls it directly
+os.environ["CLOUD9_RADIO_SIM"] = "off"   # no simulated radio: the messages below are sent by hand
 
 from fastapi.testclient import TestClient
 
@@ -67,6 +68,17 @@ def main() -> None:
         client.post("/events", json=event)
     write("state-quake.json", client.get("/state").json())
     write("briefing-quake-fallback.json", client.get("/briefing").json())
+
+    # units in the field: the rescue company is sent, says on the radio it is on its way, then that it arrived
+    client.post("/tasks", json={"suggestion_id": "rescue-collapse:INC-Q2", "resource_id": "res-rescue-hfc"})
+    client.post("/tasks", json={"suggestion_id": "mass-casualty:INC-Q9", "resource_id": "res-mda-2"})
+    radio = {"text": "פלוגת חילוץ — פיקוד העורף: קיבלנו. יוצאים אל שכונה ב׳, זמן הגעה משוער 5 דקות.", "source": "radio"}
+    write("field-report-request.json", radio)
+    write("field-report-response.json", client.post("/field-reports", json=radio).json())
+    client.post("/field-reports", json={"text": "צוות מד״א 2: הגענו לסורוקה, מתחילים לטפל.", "source": "radio"})
+    client.post("/field-reports", json={"text": "הגענו, יש פה הרבה עשן", "source": "radio"})   # which unit? not said
+    write("state-quake-field.json", client.get("/state").json())
+    write("arrival-request.json", {"confirmed": True})
     client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
 
 
