@@ -1,0 +1,205 @@
+import { useMemo, useState } from 'react'
+import { CATEGORY, RESOURCE_STATUS, SERVICE_STATUS, level, minutes, num, pct } from '../util'
+
+// Offline map: lat/lng from the state are projected onto an SVG canvas (no tile server needed).
+// "Graph" mode re-lays the same services by dependency depth.
+const W = 1000, H = 640
+const MAP = { x0: 70, x1: 930, y0: 130, y1: 600 }
+
+function projector(points) {
+  if (!points.length) return () => ({ x: W / 2, y: (MAP.y0 + MAP.y1) / 2 })
+  const lats = points.map((p) => p.lat), lngs = points.map((p) => p.lng)
+  let [la0, la1, ln0, ln1] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)]
+  const k = Math.cos(((la0 + la1) / 2) * Math.PI / 180)
+  let spanX = (ln1 - ln0) * k || 0.01, spanY = la1 - la0 || 0.01
+  const s = Math.min((MAP.x1 - MAP.x0) / spanX, (MAP.y1 - MAP.y0) / spanY) * 0.9
+  const cx = (ln0 + ln1) / 2, cy = (la0 + la1) / 2
+  return ({ lat, lng }) => ({ x: W / 2 - (lng - cx) * k * s * -1, y: (MAP.y0 + MAP.y1) / 2 - (lat - cy) * s })
+}
+
+function curve(a, b, bend = 0.14) {
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dx = b.x - a.x, dy = b.y - a.y
+  return `M${a.x},${a.y} Q${mx - dy * bend},${my + dx * bend} ${b.x},${b.y}`
+}
+
+function graphLayout(services) {
+  const by = Object.fromEntries(services.map((s) => [s.id, s]))
+  const depth = {}
+  const d = (id, seen = new Set()) => {
+    if (depth[id] != null) return depth[id]
+    if (seen.has(id)) return 0
+    seen.add(id)
+    const deps = (by[id]?.depends_on || []).filter((x) => by[x])
+    depth[id] = deps.length ? 1 + Math.max(...deps.map((x) => d(x, seen))) : 0
+    return depth[id]
+  }
+  services.forEach((s) => d(s.id))
+  const layers = {}
+  services.forEach((s) => (layers[depth[s.id]] ||= []).push(s.id))
+  const n = Object.keys(layers).length
+  const pos = {}
+  Object.entries(layers).forEach(([L, ids]) => ids.forEach((id, i) => {
+    pos[id] = { x: 880 - (Number(L) * 760) / Math.max(n - 1, 1), y: 110 + ((i + 0.5) * 480) / ids.length }
+  }))
+  return pos
+}
+
+export default function CityMap({ state, preview, mode, selectedIncident, onSelectEvent, compact }) {
+  const [hover, setHover] = useState(null)
+  const services = state.services || []
+  const events = state.events || []
+  const resources = state.resources || []
+
+  const project = useMemo(() => projector([
+    ...services.filter((s) => s.location).map((s) => s.location),
+    ...events.filter((e) => e.location).map((e) => e.location),
+    ...resources.filter((r) => r.location).map((r) => r.location),
+  ]), [state.scenario_id, services.length, events.length]) // eslint-disable-line
+
+  const gpos = useMemo(() => graphLayout(services), [state.scenario_id, services.length]) // eslint-disable-line
+  const floating = services.filter((s) => !s.location)
+  const svcPos = {}
+  services.forEach((s) => {
+    if (mode === 'graph') svcPos[s.id] = gpos[s.id]
+    else if (s.location) svcPos[s.id] = project(s.location)
+    else svcPos[s.id] = { x: 120 + floating.indexOf(s) * 200, y: 62 }
+  })
+
+  const protectedNow = new Set(services.filter((s) => s.protected).map((s) => s.id))
+  const saved = new Set(preview?.services_protected || [])
+  const fc = preview ? preview.forecast_after : state.forecast || []
+  const fcBy = Object.fromEntries(fc.map((f) => [f.service_id, f]))
+  const cascade = new Set()
+  fc.forEach((f) => { for (let i = 1; i < f.chain.length; i++) cascade.add(`${f.chain[i - 1]}>${f.chain[i]}`) })
+  const inc = state.incidents?.find((i) => i.id === selectedIncident)
+  const focusEvents = inc ? new Set(inc.event_ids) : null
+  const focusSvc = inc ? new Set(events.filter((e) => focusEvents.has(e.id)).flatMap((e) => e.affected_services || [])) : null
+  fc.forEach((f) => { if (focusEvents && f.event_ids.some((x) => focusEvents.has(x))) f.chain.forEach((s) => focusSvc.add(s)) })
+  const lastSeq = state.timeline?.length ? state.timeline[state.timeline.length - 1].seq : 0
+  const freshIds = new Set((state.timeline || []).filter((t) => t.type === 'event' && t.seq > lastSeq - 3).flatMap((t) => t.event_ids || []))
+
+  // area labels: centroid of everything in the same area
+  const areas = {}
+  ;[...services, ...events].forEach((x) => {
+    if (x.location?.area) (areas[x.location.area] ||= []).push(project(x.location))
+  })
+
+  const evPos = (e) => (e.location ? project(e.location) : null)
+
+  return (
+    <div className="map-wrap" onMouseLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#0f1724" strokeWidth="1" /></pattern>
+          <filter id="soft"><feGaussianBlur stdDeviation="2.2" /></filter>
+        </defs>
+        <rect width={W} height={H} fill="url(#grid)" />
+        {mode !== 'graph' && (
+          <g>
+            {Object.entries(areas).map(([name, pts]) => {
+              const x = pts.reduce((a, p) => a + p.x, 0) / pts.length, y = pts.reduce((a, p) => a + p.y, 0) / pts.length
+              return <g key={name}><circle cx={x} cy={y} r="120" fill="#0b1320" stroke="#172234" strokeDasharray="3 6" /><text x={x} y={y - 100} textAnchor="middle" fill="#3a4a62" fontSize="14" fontWeight="600">{name}</text></g>
+            })}
+            {floating.length > 0 && <g><rect x="30" y="26" width={floating.length * 200 + 20} height="74" rx="14" fill="#0a1220" stroke="#1d2a3c" strokeDasharray="4 4" /><text x={floating.length * 200 + 40} y="20" textAnchor="end" fill="#3a4a62" fontSize="12">ללא מיקום פיזי (ענן / מערכת)</text></g>}
+          </g>
+        )}
+        {mode === 'graph' && <text x={W / 2} y="40" textAnchor="middle" fill="#3a4a62" fontSize="13">גרף תלויות בין שירותים · השפעה זורמת מימין לשמאל</text>}
+
+        {/* dependency edges: depends_on -> service */}
+        {services.flatMap((s) => (s.depends_on || []).filter((d) => svcPos[d]).map((d) => {
+          const key = `${d}>${s.id}`, a = svcPos[d], b = svcPos[s.id]
+          const isCas = cascade.has(key)
+          const dim = focusSvc && !(focusSvc.has(d) && focusSvc.has(s.id))
+          return (
+            <g key={key} style={{ opacity: dim ? 0.15 : 1, transition: 'opacity .4s' }}>
+              {isCas && <path d={curve(a, b)} stroke="#ff3b5c" strokeWidth="6" fill="none" opacity=".25" filter="url(#soft)" />}
+              <path className={`edge ${isCas ? 'cascade' : ''}`} d={curve(a, b)} stroke={isCas ? '#ff3b5c' : '#38bdf8'} strokeWidth={isCas ? 2.4 : 1.3} fill="none" opacity={isCas ? 1 : 0.35} />
+            </g>
+          )
+        }))}
+
+        {/* incident links between events */}
+        {mode !== 'graph' && (state.incidents || []).flatMap((i) => (i.links || []).map((l) => {
+          const a = events.find((e) => e.id === l.a), b = events.find((e) => e.id === l.b)
+          const pa = a && evPos(a), pb = b && evPos(b)
+          if (!pa || !pb) return null
+          const dim = focusEvents && !focusEvents.has(i.event_ids[0])
+          return <line key={`${i.id}-${l.a}-${l.b}`} x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y} stroke="var(--violet)" strokeDasharray="3 5" strokeWidth="1.4" opacity={dim ? 0.15 : 0.7} />
+        }))}
+
+        {/* services */}
+        {services.map((s) => {
+          const p = svcPos[s.id]
+          if (!p) return null
+          const st = SERVICE_STATUS[s.status] || SERVICE_STATUS.ok
+          const hit = s.status === 'down' || s.status === 'degraded'
+          const f = fcBy[s.id]
+          const isSaved = saved.has(s.id) || protectedNow.has(s.id)
+          const dim = focusSvc && !focusSvc.has(s.id)
+          return (
+            <g key={s.id} className="node" style={{ transform: `translate(${p.x}px, ${p.y}px)`, opacity: dim ? 0.3 : 1 }}
+              onMouseEnter={(ev) => setHover({ kind: 'svc', s, f, x: ev.clientX, y: ev.clientY })} onMouseLeave={() => setHover(null)}
+              onClick={() => s.event_ids?.[0] && onSelectEvent(s.event_ids[0])}>
+              {hit && <><circle className="pulse" r="15" fill="none" stroke={st.color} strokeWidth="2" /><circle className="pulse2" r="15" fill="none" stroke={st.color} strokeWidth="1.5" /></>}
+              {isSaved && <circle r="22" fill="none" stroke="var(--ok)" strokeWidth="2.5"><animate attributeName="r" values="19;24;19" dur="1.6s" repeatCount="indefinite" /></circle>}
+              {f && !isSaved && <circle r="21" fill="none" stroke={f.already_likely || f.within_minutes <= 15 ? '#ff3b5c' : '#ff8a3d'} strokeWidth="2" strokeDasharray="4 4"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="6s" repeatCount="indefinite" /></circle>}
+              <rect x="-15" y="-15" width="30" height="30" rx="8" fill="#0b1220" stroke={st.color} strokeWidth="2.5" />
+              <text y="5" textAnchor="middle" fontSize="12" fill={st.color} fontWeight="700">{'★'.repeat(0)}{s.criticality}</text>
+              <text y="33" textAnchor="middle" fontSize="11" fill={hit ? '#e6edf5' : '#8a9ab0'} fontWeight={hit ? 600 : 400}>{s.name.length > 24 ? s.name.slice(0, 23) + '…' : s.name}</text>
+              {!compact && <text y="46" textAnchor="middle" fontSize="10" fill={st.color}>{st.he}{s.protected ? ' · מוגן' : ''}</text>}
+              {f && !isSaved && (
+                <g transform="translate(0,-32)"><rect x="-36" y="-11" width="72" height="19" rx="9.5" fill={f.already_likely || f.within_minutes <= 15 ? '#ff3b5c' : '#ff8a3d'} />
+                  <text y="3" textAnchor="middle" fontSize="11" fontWeight="700" fill="#140306">{f.already_likely ? 'כבר נפגע?' : `~${Math.round(f.within_minutes)}′ · ${pct(f.confidence)}`}</text></g>
+              )}
+              {isSaved && <g transform="translate(0,-32)"><rect x="-26" y="-11" width="52" height="19" rx="9.5" fill="var(--ok)" /><text y="3" textAnchor="middle" fontSize="11" fontWeight="700" fill="#03140c">{s.protected ? 'מוגן ✓' : 'נחסך ✓'}</text></g>}
+            </g>
+          )
+        })}
+
+        {/* events */}
+        {mode !== 'graph' && events.map((e) => {
+          const p = evPos(e)
+          if (!p) return null
+          const lv = level(e.risk?.score || 0)
+          const flagged = (e.confidence?.flags || []).length > 0
+          const dim = focusEvents && !focusEvents.has(e.id)
+          return (
+            <g key={e.id} style={{ cursor: 'pointer', opacity: dim ? 0.25 : 1 }} onClick={() => onSelectEvent(e.id)}
+              onMouseEnter={(ev) => setHover({ kind: 'ev', e, x: ev.clientX, y: ev.clientY })} onMouseLeave={() => setHover(null)}>
+              {freshIds.has(e.id) && <circle className="ripple" cx={p.x} cy={p.y} r="12" fill="none" stroke={lv.color} strokeWidth="2" />}
+              <circle cx={p.x} cy={p.y} r="11" fill={lv.color} opacity=".18" />
+              <circle cx={p.x} cy={p.y} r="7" fill={flagged ? '#0b1220' : lv.color} stroke={lv.color} strokeWidth="2" strokeDasharray={flagged ? '3 2' : undefined} />
+              <text x={p.x} y={p.y - 14} textAnchor="middle" fontSize="10.5" fill="#cbd5e1" fontWeight="600">{e.id} · {CATEGORY[e.category]?.icon}</text>
+            </g>
+          )
+        })}
+
+        {/* resources */}
+        {mode !== 'graph' && !compact && resources.filter((r) => r.location).map((r) => {
+          const p = project(r.location), st = RESOURCE_STATUS[r.status] || RESOURCE_STATUS.available
+          return (
+            <g key={r.id} onMouseEnter={(ev) => setHover({ kind: 'res', r, x: ev.clientX, y: ev.clientY })} onMouseLeave={() => setHover(null)}>
+              <rect x={p.x - 5} y={p.y - 5} width="10" height="10" transform={`rotate(45 ${p.x} ${p.y})`} fill={st.color} opacity=".85" />
+            </g>
+          )
+        })}
+      </svg>
+      {hover && (
+        <div className="tooltip" style={{ top: hover.y + 14, left: Math.max(hover.x - 270, 8) }}>
+          {hover.kind === 'svc' && <>
+            <b>{hover.s.name}</b>
+            <div className="dim">{SERVICE_STATUS[hover.s.status]?.he} · קריטיות {hover.s.criticality}/5 · {num(hover.s.population_served)} תושבים</div>
+            {hover.s.protected && <div style={{ color: 'var(--ok)' }}>מוגן אחרי פעולה שהושלמה</div>}
+            {hover.f && <div style={{ marginTop: 6 }}>{minutes(hover.f.within_minutes, hover.f.already_likely)} · ודאות {pct(hover.f.confidence)}</div>}
+          </>}
+          {hover.kind === 'ev' && <>
+            <b>{hover.e.id} · {hover.e.title}</b>
+            <div className="dim">ציון {Math.round(hover.e.risk?.score)} ({level(hover.e.risk?.score).he}) · {hover.e.location?.area || ''}</div>
+            <div style={{ marginTop: 6 }}>{hover.e.risk?.explanation}</div>
+          </>}
+          {hover.kind === 'res' && <><b>{hover.r.name}</b><div className="dim">{RESOURCE_STATUS[hover.r.status]?.he || hover.r.status}</div></>}
+        </div>
+      )}
+    </div>
+  )
+}
