@@ -178,12 +178,12 @@ class Api(unittest.TestCase):
         timeline = self.client.get("/timeline").json()
         self.assertEqual([t["seq"] for t in timeline], list(range(1, len(timeline) + 1)))
         self.assertEqual(sum(1 for t in timeline if t["type"] == "event"), 7)
-        kinds = [(t["type"], t["event_ids"][0]) for t in timeline[:4]]
-        # E1 arrives; E2 arrives and the hotline is forecast before anyone reports it
-        self.assertEqual(kinds[0], ("event", "E1"))
-        self.assertEqual(kinds[1], ("event", "E2"))
-        self.assertEqual(timeline[2]["type"], "forecast")
-        self.assertEqual(timeline[2]["service_id"], "svc-hotline")
+        self.assertEqual((timeline[0]["type"], timeline[0]["event_ids"]), ("event", ["E1"]))
+        self.assertEqual((timeline[1]["type"], timeline[1]["event_ids"]), ("event", ["E2"]))
+        # the hotline is forecast after the SOC report (E2) and before anyone reports it (E3)
+        seq = {(t["type"], t.get("service_id") or t["event_ids"][0]): t["seq"] for t in timeline}
+        self.assertLess(seq[("event", "E2")], seq[("forecast", "svc-hotline")])
+        self.assertLess(seq[("forecast", "svc-hotline")], seq[("event", "E3")])
         self.assertTrue(any(t["type"] == "incident" and t["event_ids"][0] == "E3" for t in timeline))
         self.assertTrue(all(t["time"] for t in timeline))
 

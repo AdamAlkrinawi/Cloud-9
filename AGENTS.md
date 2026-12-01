@@ -19,7 +19,7 @@ Read [docs/integration.md](docs/integration.md) before writing any code. It is t
 | Folder | Owner | Contains |
 |---|---|---|
 | `backend/` | backend | FastAPI app (`main.py`), in-memory state (`store.py`), task rules (`playbook.json`), fallback briefing (`briefing.py`), API tests |
-| `ml/` | ml | grouping, scoring, cascade forecast, what-if; standard library only |
+| `ml/` | ml | grouping (trained link model + rule fallback), scoring, cascade forecast, what-if, evaluation (`ml/eval/`), training (`ml/train.py`); runs on the standard library only |
 | `ai/` | ai | `briefing.py` (LLM briefing built from the state object) |
 | `frontend/` | frontend | React + Leaflet dashboard; reads `WS /live` |
 | `data/` | data | event schema, demo scenarios |
@@ -47,7 +47,7 @@ API docs with schemas: http://localhost:8000/docs
 - **frontend:** connect to `ws://localhost:8000/live`; every message is `{type: "state", reason, state}` with the full state. Render it. Send user actions with `POST /tasks`, `PATCH /tasks/{id}`, `POST /what-if`.
 - **ai:** implement `build_briefing(state)` in `ai/briefing.py`, returning the same fields as `docs/examples/briefing-fallback.json`. Take numbers and event ids from the state; do not compute or invent them.
 - **data:** send events to `POST /events` (one per call, following the schema), or add scenario files to `data/scenarios/` and start them with `POST /scenario/start?scenario_id=...`.
-- **backend / ml:** endpoints in `backend/main.py`, state in `backend/store.py`, task rules in `backend/playbook.json`, scoring numbers in `ml/config.py`.
+- **backend / ml:** endpoints in `backend/main.py`, state in `backend/store.py`, task rules in `backend/playbook.json`, scoring numbers in `ml/config.py`. The link between events is scored by a trained model, `ml/link_model.json`: do not edit it by hand, retrain with `python3 -m ml.train` (needs scikit-learn) and check with `python3 -m ml.eval`.
 
 ## Tests (run before every pull request)
 

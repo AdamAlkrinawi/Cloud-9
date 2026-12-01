@@ -1,0 +1,64 @@
+{
+  "model": "logistic regression",
+  "features": [
+    "near",
+    "same_area",
+    "far",
+    "no_location",
+    "service",
+    "text",
+    "text_citywide",
+    "text_same_area",
+    "text_far_local",
+    "same_category",
+    "recent",
+    "near_recent",
+    "service_recent",
+    "text_recent"
+  ],
+  "weights": {
+    "near": 5.9621,
+    "same_area": -0.2123,
+    "far": -2.8592,
+    "no_location": 0.8231,
+    "service": 7.4148,
+    "text": 2.8521,
+    "text_citywide": 7.3054,
+    "text_same_area": -0.4955,
+    "text_far_local": -2.2916,
+    "same_category": -0.3491,
+    "recent": 3.1837,
+    "near_recent": 6.5344,
+    "service_recent": 4.126,
+    "text_recent": 3.0374
+  },
+  "intercept": -8.2437,
+  "threshold": 0.75,
+  "meta": {
+    "trained_on": "simulated scenarios (ml/eval/generator.py), seeds 2000-2999",
+    "training_pairs": 27532,
+    "same_incident_pairs": 4333,
+    "trained": "2026-12-01",
+    "scikit_learn": "1.6.1",
+    "validation": {
+      "precision": 0.9919,
+      "recall": 0.9993,
+      "f1": 0.9955,
+      "exact_match": 0.9833
+    },
+    "test": {
+      "precision": 0.9884,
+      "recall": 1.0,
+      "f1": 0.9942,
+      "exact_match": 0.98
+    },
+    "test_rules_baseline": {
+      "precision": 0.9792,
+      "recall": 1.0,
+      "f1": 0.9895,
+      "exact_match": 0.9667
+    },
+    "test_pair_auc": 0.9998,
+    "scenario_1020_correct_under_jitter": 1.0
+  }
+}

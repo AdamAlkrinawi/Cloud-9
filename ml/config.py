@@ -27,18 +27,31 @@ DEFAULT_SEVERITY = 3
 
 # Population below this counts as 0 on the population component (log scale up to the city).
 POPULATION_FLOOR = 100
+# The population component is never lower than the life-safety component. Without this, a fire
+# with casualties in one building ranks below a city-wide service fault (measured: see ml/eval).
+LIFE_SAFETY_FLOORS_POPULATION = True
 
 # --- Grouping: when are two events part of the same incident ---------------------
-TIME_FULL_MIN = 10.0       # within this gap, time does not weaken the link
+# By default the link between two events is scored by the trained model in link_model.json
+# (see ml/train.py). The numbers below are the rule-based scorer, used when that file is
+# missing or USE_TRAINED_LINK_MODEL is False. They were chosen by ml/eval/calibrate.py.
+USE_TRAINED_LINK_MODEL = True
+TIME_FULL_MIN = 5.0        # within this gap, time does not weaken the link
 TIME_HALFLIFE_MIN = 20.0   # after it, the link halves every N minutes
 TIME_MAX_MIN = 120.0       # beyond this gap two events are never linked
-GEO_SIGMA_M = 400.0        # distance at which the location evidence falls to ~0.6
-W_GEO = 0.9                # how much each kind of evidence can contribute on its own
+GEO_SIGMA_M = 250.0        # distance at which the location evidence falls to ~0.6
+W_GEO = 0.7                # how much each kind of evidence can contribute on its own
 W_SERVICE = 0.9
-W_SEMANTIC = 0.6
-LINK_THRESHOLD = 0.5       # links at or above this put two events in one incident
-DUPLICATE_SEMANTIC = 0.9   # same text + same place/service + same category = duplicate
-DUPLICATE_GEO_M = 150.0
+W_SEMANTIC = 0.7
+# Similar text links far-apart events only in domains where one cause reaches the whole city.
+# A second fire across town is a different fire; a second telecom fault is probably the same one.
+NETWORK_DOMAINS = ("telecom", "cyber")
+LOCAL_REACH_M = 800.0      # for other domains, similar text counts within about this distance
+LINK_THRESHOLD = 0.6       # links at or above this put two events in one incident
+# Duplicate = the same occurrence reported again: same category, same spot, minutes apart.
+DUPLICATE_GEO_M = 100.0
+DUPLICATE_MAX_MIN = 5.0
+DUPLICATE_SEMANTIC = 0.9   # without coordinates: same service and near-identical text instead
 
 # --- Confidence ------------------------------------------------------------------
 VERIFIED_DISCOUNT = 0.3    # a verified report keeps 30% of its source's doubt

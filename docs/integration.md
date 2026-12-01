@@ -80,16 +80,16 @@ curl -X POST "http://localhost:8000/scenario/start?speed=20"
     "duplicate_of": [],
     "confidence": { "value": 0.98, "base": 0.97, "corroborated_by": ["E4"], "flags": [] },
     "risk": {
-      "score": 83.9,
-      "components": { "criticality": 100, "life_safety": 100, "population": 48.2, "trend": 63.2, "certainty": 98 },
-      "explanation": "ציון 84: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100. ..."
+      "score": 94.3,
+      "components": { "criticality": 100, "life_safety": 100, "population": 100, "trend": 63.2, "certainty": 98 },
+      "explanation": "ציון 94: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100. ..."
     }
   }],
   "incidents": [{
     "id": "INC-E4", "event_ids": ["E4", "E5", "E7"], "lead_event_id": "E5",
-    "label": "אירוע ביטחוני בכיכר המרכזית", "score": 83.9, "standalone": false,
+    "label": "אירוע ביטחוני בכיכר המרכזית", "score": 94.3, "standalone": false,
     "explanation": "אותו מקום (כ-73 מטר); תוכן דומה (crowd)",
-    "links": [{ "a": "E4", "b": "E5", "score": 0.93, "kind": "related", "reasons": [] }]
+    "links": [{ "a": "E4", "b": "E5", "score": 1.0, "kind": "related", "reasons": [] }]
   }],
   "services": [{
     "id": "svc-hotline", "name": "מוקד עירוני", "criticality": 5, "population_served": 210000,
@@ -124,7 +124,7 @@ curl -X POST "http://localhost:8000/scenario/start?speed=20"
   }],
   "resources": [{ "id": "res-generator-d", "type": "generator", "name": "גנרטור נייד", "status": "available" }],
   "timeline": [{
-    "seq": 3, "time": "2026-12-03T10:19:00+02:00", "type": "forecast",
+    "seq": 4, "time": "2026-12-03T10:19:00+02:00", "type": "forecast",
     "text": "תחזית: מוקד עירוני: כנראה כבר נפגע, בלי שהתקבל דיווח ...",
     "service_id": "svc-hotline", "event_ids": ["E2"]
   }],
@@ -142,7 +142,8 @@ curl -X POST "http://localhost:8000/scenario/start?speed=20"
 | שדה | ערכים |
 |---|---|
 | `events[]` | כל שדות הסכמה, ועוד `incident_id`, `related_event_ids`, `duplicate_of`, `confidence`, `risk`. ממוינים מהציון הגבוה לנמוך. |
-| `risk.score`, רכיבי `risk.components` | 0 עד 100 |
+| `risk.score`, רכיבי `risk.components` | 0 עד 100. רכיב `population` אף פעם לא נמוך מ-`life_safety`: סכנת חיים נחשבת פגיעה גבוהה גם כשמעט אנשים מעורבים. |
+| `incidents[].links[].score` | 0 עד 1: ההסתברות ששני האירועים שייכים לאותה תקרית, לפי המודל המאומן ב-`ml/` |
 | `confidence.value`, `degradation_*`, `expected_degradation` | 0 עד 1 |
 | `confidence.flags` | `unverified`, `needs_verification`, `suspected_disinformation` |
 | `services[].status` | `ok`, `at_risk` (לא דווח אבל צפוי להיפגע), `degraded`, `down` |
@@ -310,7 +311,7 @@ curl -X POST http://localhost:8000/events -H "Content-Type: application/json" -d
 
 - נתיבים חדשים נכנסים ל-`backend/main.py`; מצב חדש נכנס ל-`backend/store.py`.
 - חוקי המשימות המוצעות: `backend/playbook.json`. חוק נדלק לפי קטגוריית אירוע (`category`, `min_severity`) או לפי סטטוס של שירות (`service_id`, `status`).
-- משקלות הציון וספי הקורלציה: `ml/config.py`. פירוט: [`ml/README.md`](../ml/README.md).
+- משקלות הציון: `ml/config.py`. הקישור בין אירועים נקבע על ידי מודל מאומן (`ml/link_model.json`); מאמנים אותו מחדש עם `python3 -m ml.train` ולא עורכים את הקובץ ביד. פירוט ומדידות: [`ml/README.md`](../ml/README.md).
 - כל שינוי ששובר שדה קיים ב-`state` מחייב עדכון של המסמך הזה, הרצה של `backend.export_examples` והודעה לשאר הצוותים. שדה חדש אפשר להוסיף בלי לשאול.
 
 בדיקות, לפני כל PR:
@@ -323,5 +324,5 @@ python3 -m unittest discover -s ml/tests -t .
 ## מה עדיין לא הוחלט
 
 - **איזה מודל שפה.** D5 מציע API חיצוני; עלתה גם אפשרות של מודל מקומי. זה משפיע רק על `ai/briefing.py`.
-- **אישור התוכן עם מומחה התוכן.** משקלות הציון, מספרי הקשתות וחוקי ה-playbook הם הערכה וכוונו לתרחיש אחד.
+- **אישור התוכן עם מומחה התוכן.** משקלות הציון, מספרי הקשתות וחוקי ה-playbook הם הערכה. מודל הקישור אומן על תרחישים מדומים, כי אין דאטה אמיתי מתויג.
 - **האם ה-AI מציע משימות נוספות.** כרגע ההצעות באות רק מה-playbook. אם ה-AI יציע משימות משלו, צריך להחליט איך הן נכנסות ל-`suggested_tasks`.

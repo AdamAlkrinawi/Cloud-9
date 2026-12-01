@@ -101,10 +101,15 @@ def cascade_pressure(event_id: str, forecast: List[dict]) -> float:
 
 def risk(event: dict, services: Dict[str, dict], city_population: Optional[int],
          conf: dict, growth: float, cascade: float) -> dict:
+    danger = life_safety(event)
+    people = population(event, city_population)
+    if cfg.LIFE_SAFETY_FLOORS_POPULATION:
+        # a direct threat to life is high impact even when few people are in the building
+        people = max(people, danger)
     components = {
         "criticality": criticality(event, services),
-        "life_safety": life_safety(event),
-        "population": population(event, city_population),
+        "life_safety": danger,
+        "population": people,
         "trend": max(growth, cascade),
         "certainty": 100.0 * conf["value"],
     }

@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from . import config as cfg
-from .semantic import DomainLexicon, char_overlap
+from .semantic import DomainLexicon
 
 
 def parse_time(value) -> datetime:
@@ -60,6 +60,9 @@ class ServiceGraph:
         return self.services.get(service_id, {}).get("name", service_id)
 
 
+_LEXICON = DomainLexicon()      # domain tags decide "local or city-wide", whatever scores the text
+
+
 def _time_factor(minutes: float) -> float:
     if minutes > cfg.TIME_MAX_MIN:
         return 0.0
@@ -68,58 +71,92 @@ def _time_factor(minutes: float) -> float:
     return 0.5 ** ((minutes - cfg.TIME_FULL_MIN) / cfg.TIME_HALFLIFE_MIN)
 
 
-def pair_link(a: dict, b: dict, graph: ServiceGraph, semantic=None) -> dict:
-    """Link score between two events, with the evidence behind it."""
-    semantic = semantic or DomainLexicon()
+def pair_evidence(a: dict, b: dict, graph: ServiceGraph, semantic=None) -> dict:
+    """The raw facts about a pair of events. Both scorers (trained model and rules) read this."""
+    semantic = semantic or _LEXICON
     minutes = abs((parse_time(a["timestamp"]) - parse_time(b["timestamp"])).total_seconds()) / 60
-    time_factor = _time_factor(minutes)
-    reasons: List[dict] = []
+    metres = distance_m(a["location"], b["location"]) if a.get("location") and b.get("location") else None
 
-    geo, metres = 0.0, None
-    if a.get("location") and b.get("location"):
-        metres = distance_m(a["location"], b["location"])
-        geo = math.exp(-0.5 * (metres / cfg.GEO_SIGMA_M) ** 2)
-        if geo >= 0.3:
-            reasons.append({"type": "location", "strength": round(geo, 2),
-                            "text": "אותו מקום (כ-{:.0f} מטר)".format(metres)})
-
-    service, shared_service = 0.0, False
     best: Optional[Tuple[int, str, str]] = None
     for sa in a.get("affected_services", []):
         for sb in b.get("affected_services", []):
             hops = graph.hops(sa, sb)
             if hops is not None and (best is None or hops < best[0]):
                 best = (hops, sa, sb)
-    if best is not None:
-        hops, sa, sb = best
-        service = {0: 1.0, 1: 0.8, 2: 0.5}[hops]
-        shared_service = hops == 0
-        text = ("שירות משותף: {}".format(graph.name(sa)) if hops == 0
-                else "שירותים תלויים: {} ↔ {}".format(graph.name(sa), graph.name(sb)))
-        reasons.append({"type": "service", "strength": service, "text": text})
 
     text_a, text_b = event_text(a), event_text(b)
-    sem = float(semantic.similarity(text_a, text_b))
-    if sem >= 0.5:
-        shared = semantic.shared(text_a, text_b) if hasattr(semantic, "shared") else []
-        reasons.append({"type": "semantic", "strength": round(sem, 2),
-                        "text": "תוכן דומה" + (" ({})".format(", ".join(shared)) if shared else "")})
+    shared = _LEXICON.shared(text_a, text_b)
+    return {
+        "minutes": minutes,
+        "metres": metres,
+        "service": {0: 1.0, 1: 0.8, 2: 0.5}[best[0]] if best else 0.0,
+        "service_pair": best,
+        "semantic": float(semantic.similarity(text_a, text_b)),
+        "shared_domains": shared,
+        "networked": bool(set(shared) & set(cfg.NETWORK_DOMAINS)),
+        "same_category": a.get("category") == b.get("category"),
+    }
 
-    evidence = 1 - (1 - cfg.W_GEO * geo) * (1 - cfg.W_SERVICE * service) * (1 - cfg.W_SEMANTIC * sem)
-    score = time_factor * evidence
-    if reasons and time_factor > 0:
-        reasons.append({"type": "time", "strength": round(time_factor, 2),
+
+def rule_score(ev: dict) -> float:
+    """Hand-written scorer: any one kind of evidence can link a pair, time weakens it."""
+    geo = math.exp(-0.5 * (ev["metres"] / cfg.GEO_SIGMA_M) ** 2) if ev["metres"] is not None else 0.0
+    sem = ev["semantic"]
+    if ev["metres"] is not None and ev["service"] == 0 and not ev["networked"]:
+        # a local kind of incident: the same words far away describe something else
+        sem *= math.exp(-0.5 * (ev["metres"] / cfg.LOCAL_REACH_M) ** 2)
+    evidence = 1 - (1 - cfg.W_GEO * geo) * (1 - cfg.W_SERVICE * ev["service"]) * (1 - cfg.W_SEMANTIC * sem)
+    return _time_factor(ev["minutes"]) * evidence
+
+
+def pair_link(a: dict, b: dict, graph: ServiceGraph, semantic=None, model=None) -> dict:
+    """Link between two events: a score, whether they are linked, and the reasons.
+
+    `model` is a trained `LinkModel`; without it the hand-written rules score the pair.
+    """
+    ev = pair_evidence(a, b, graph, semantic)
+    minutes, metres = ev["minutes"], ev["metres"]
+    if minutes > cfg.TIME_MAX_MIN:
+        score, threshold = 0.0, 1.0
+    elif model is not None:
+        score, threshold = model.probability(ev), model.threshold
+    else:
+        score, threshold = rule_score(ev), cfg.LINK_THRESHOLD
+    linked = score >= threshold
+
+    reasons: List[dict] = []
+    geo = math.exp(-0.5 * (metres / cfg.GEO_SIGMA_M) ** 2) if metres is not None else 0.0
+    if geo >= 0.3:
+        reasons.append({"type": "location", "strength": round(geo, 2),
+                        "text": "אותו מקום (כ-{:.0f} מטר)".format(metres)})
+    if ev["service_pair"]:
+        hops, sa, sb = ev["service_pair"]
+        text = ("שירות משותף: {}".format(graph.name(sa)) if hops == 0
+                else "שירותים תלויים: {} ↔ {}".format(graph.name(sa), graph.name(sb)))
+        reasons.append({"type": "service", "strength": ev["service"], "text": text})
+    local_far = metres is not None and metres > cfg.LOCAL_REACH_M and not ev["networked"] and not ev["service"]
+    if ev["semantic"] >= 0.5 and not local_far:
+        shared = ev["shared_domains"]
+        reasons.append({"type": "semantic", "strength": round(ev["semantic"], 2),
+                        "text": "תוכן דומה" + (" ({})".format(", ".join(shared)) if shared else "")})
+    if reasons:
+        reasons.append({"type": "time", "strength": round(_time_factor(minutes), 2),
                         "text": "הפרש של {:.0f} דקות".format(minutes)})
 
-    same_spot = shared_service or (metres is not None and metres <= cfg.DUPLICATE_GEO_M)
-    duplicate = (a.get("category") == b.get("category") and same_spot
-                 and (sem >= cfg.DUPLICATE_SEMANTIC or char_overlap(text_a, text_b) >= 0.5))
+    # A duplicate is the same occurrence reported again: same kind, same spot, minutes apart.
+    # The wording does not have to match; two people describe one thing differently.
+    shared_service = bool(ev["service_pair"]) and ev["service_pair"][0] == 0
+    if metres is not None:
+        same_spot = metres <= cfg.DUPLICATE_GEO_M
+    else:
+        same_spot = shared_service and ev["semantic"] >= cfg.DUPLICATE_SEMANTIC
+    duplicate = ev["same_category"] and same_spot and minutes <= cfg.DUPLICATE_MAX_MIN
 
     return {
         "a": a["id"], "b": b["id"],
         "score": round(score, 3),
-        "linked": score >= cfg.LINK_THRESHOLD,
-        "kind": "duplicate" if (duplicate and score >= cfg.LINK_THRESHOLD) else "related",
+        "linked": linked,
+        "kind": "duplicate" if (duplicate and linked) else "related",
         # "same occurrence" evidence is what lets one source corroborate another
         "co_located": round(max(geo, 1.0 if shared_service else 0.0), 3),
         "reasons": reasons,
