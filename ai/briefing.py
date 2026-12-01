@@ -162,6 +162,7 @@ def facts(state: dict, skeleton: dict) -> dict:
             "flags": events[u["event_ids"][0]]["confidence"]["flags"],
             "suspected_deepfake": u["suspected_deepfake"]} for u in skeleton["unverified"]],
         "decision_options": [],
+        "resource_conflicts": resource_conflicts(state),
     }
     by_suggestion = {s["id"]: s for s in suggestions}
     for option in skeleton["decision_options"]:
@@ -242,7 +243,8 @@ drafts: use them only for what to check or consider, never as facts about the cu
 Return JSON with:
 - headline: 1-2 sentences. The picture right now: how many critical events and which (ids), how many
   services are expected to be hit within the hour, how many critical tasks have no handler yet, and the
-  most urgent decision waiting for the commander.
+  most urgent decision waiting for the commander. If FACTS.resource_conflicts is not empty, that
+  decision includes which site gets the only unit of that kind (name the sites by their report ids).
 - top_critical: exactly one sentence per item of FACTS.top_critical, same order. What happened, why it
   matters now (why_this_score, the incident and what it is linked to), and the next step if FACTS gives one
   (it waits for the commander's approval). Put the event id in parentheses, e.g. (E5).
