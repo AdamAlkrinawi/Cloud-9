@@ -13,4 +13,10 @@ HOST=127.0.0.1
 [ "$1" = "--lan" ] && HOST=0.0.0.0
 echo "API docs: http://localhost:8000/docs"
 echo "Load the demo scenario: curl -X POST \"http://localhost:8000/scenario/start?speed=20\""
+echo "Dashboard and 3D simulator: cd frontend && npm install && npm run dev  ->  http://localhost:5173"
+if curl -s -m 1 http://localhost:11434/api/tags >/dev/null 2>&1; then
+  echo "Local AI: Ollama is running (model: ${CLOUD9_LLM_MODEL:-gemma4:latest})"
+else
+  echo "Local AI: Ollama is not running, the briefing will be the fallback (install: ollama pull gemma4)"
+fi
 exec .venv/bin/uvicorn backend.main:app --reload --host "$HOST" --port 8000

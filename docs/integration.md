@@ -5,11 +5,14 @@
 ## התמונה הכללית
 
 ```
-data  ──POST /events──▶  backend (FastAPI, פורט 8000)  ──WS /live──▶  frontend
-                              │        ▲
-                              ▼        │ GET /state, POST /tasks, POST /what-if
-                             ml        │
-                    (קורלציה, ציון, תחזית)   ai: build_briefing(state) ──▶ GET /briefing
+data / סימולטור 3D / דפי מתקפה ──POST /events──▶  backend (FastAPI, פורט 8000)  ──WS /live──▶  frontend
+                                                     │        ▲
+                                                     ▼        │ GET /state, POST /tasks, POST /what-if
+                                                    ml        │ GET /briefing, GET /incidents/{id}/advice
+                                         (קורלציה, ציון, תחזית)
+                                                     │
+                       ai (ברקע, מודל שפה מקומי ב-Ollama): build_briefing(state), build_advice(state, id)
+                                    └── מאגר נהלים: ai/knowledge.py (SQLite, חיפוש טקסט מלא)
 ```
 
 - **יש שרת אחד בלבד:** `backend/`, FastAPI. אף תת-צוות לא מקים שרת משלו, וגם לא שרת mock.
@@ -46,6 +49,15 @@ curl -X POST "http://localhost:8000/scenario/start?speed=20"
 - שרת אחד לכל הצוות על אותה רשת: `./dev.sh --lan`, והשאר פונים ל-`http://<ה-IP של המחשב>:8000`.
 - נדרש Python 3.9 ומעלה.
 
+**ה-AI המקומי (אופציונלי, ההדגמה עובדת גם בלעדיו):** [Ollama](https://ollama.com) עם המודל `gemma4`
+(`ollama pull gemma4`, כ-10GB, פעם אחת). השרת מזהה אותו לבד ב-`http://localhost:11434`. בלי Ollama,
+`/briefing` מחזיר תדריך גיבוי ו-`/incidents/{id}/advice` מחזיר את צעדי הנהלים בלי ניסוח של מודל.
+משתני סביבה: `CLOUD9_LLM_MODEL` (ברירת מחדל `gemma4:latest`), `OLLAMA_HOST`, `CLOUD9_AI=off` (מכבה את המודל).
+
+**הממשק:** `cd frontend && npm install && npm run dev`, ואז http://localhost:5173 (לוח הבקרה) ו-
+http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). אחרי `npm run build` השרת מגיש את שניהם
+גם ב-http://localhost:8000. דפי מתקפות הסייבר: http://localhost:8000/simulations/
+
 ## דוגמאות אמיתיות: `docs/examples/`
 
 התשובות האמיתיות של השרת על תרחיש ההדגמה, כקובצי JSON. **אם צריך דאטה לפיתוח בלי שרת, משתמשים בקבצים האלה ולא ממציאים מבנה.**
@@ -55,12 +67,16 @@ curl -X POST "http://localhost:8000/scenario/start?speed=20"
 | `state.json` | `GET /state` אחרי שכל 7 האירועים נכנסו. זה גם מה שמגיע ב-`WS /live`. |
 | `state-after-task-done.json` | אותו מצב אחרי שמשימה אושרה, שויכה והושלמה |
 | `live-message.json` | הודעה אחת מ-`WS /live`, כולל המעטפת |
-| `briefing-fallback.json` | `GET /briefing` לפני שיש מודל שפה. זה הפורמט שה-AI צריך להחזיר. |
+| `briefing-fallback.json` | `GET /briefing` בלי מודל שפה (או בזמן שהמודל עוד כותב). אותו מבנה כמו תדריך ה-AI. |
+| `briefing-ai.json`, `advice-ai.json` | תשובות אמיתיות של המודל המקומי (`gemma4`) על אותו מצב: התדריך, וחלופות לתקרית הסייבר |
+| `advice-procedures.json` | `GET /incidents/{id}/advice` בלי מודל: הנהלים שנשלפו מהמאגר וצעדיהם |
+| `state-quake.json`, `briefing-quake-fallback.json` | רעידת האדמה בבאר שבע: 12 דיווחים, 8 תקריות |
 | `event-request.json`, `event-response.json` | `POST /events` |
 | `task-approve-request.json`, `task-response.json` | אישור משימה מוצעת ב-`POST /tasks` |
 | `what-if-request.json`, `what-if-response.json` | `POST /what-if` |
 
 מייצרים אותם מחדש אחרי כל שינוי בתשובות: `.venv/bin/python -m backend.export_examples`
+(התשובות של המודל: `--record-ai`, עם Ollama רץ).
 
 ## אובייקט המצב (`GET /state`, וגם בכל הודעה ב-`WS /live`)
 
@@ -70,7 +86,7 @@ curl -X POST "http://localhost:8000/scenario/start?speed=20"
 {
   "generated_at": "2026-12-03T10:23:00+02:00",
   "scenario_id": "scenario-1020",
-  "priority": ["E5", "E3", "E7", "E6", "E1", "E4", "E2"],
+  "priority": ["E5", "E2", "E3", "E7", "E6", "E1", "E4"],
   "events": [{
     "id": "E5", "timestamp": "...", "source": "police", "category": "security",
     "title": "...", "location": { "lat": 31.2455, "lng": 34.7955, "area": "מרכז" },
@@ -80,7 +96,7 @@ curl -X POST "http://localhost:8000/scenario/start?speed=20"
     "duplicate_of": [],
     "confidence": { "value": 0.98, "base": 0.97, "corroborated_by": ["E4"], "flags": [] },
     "risk": {
-      "score": 94.3,
+      "score": 94.3, "level": "critical",
       "components": { "criticality": 100, "life_safety": 100, "population": 100, "trend": 63.2, "certainty": 98 },
       "explanation": "ציון 94: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100. ..."
     }
@@ -130,10 +146,11 @@ curl -X POST "http://localhost:8000/scenario/start?speed=20"
   }],
   "summary": {
     "events": 7, "incidents": 3,
-    "unassigned_critical_tasks": 4,
+    "unassigned_critical_tasks": 5,
     "pending_suggestions": 7,
     "unverified_event_ids": ["E7"]
-  }
+  },
+  "assistant": { "enabled": true, "model": "gemma4:latest", "writing": "briefing", "last_seconds": 25.3 }
 }
 ```
 
@@ -142,10 +159,14 @@ curl -X POST "http://localhost:8000/scenario/start?speed=20"
 | שדה | ערכים |
 |---|---|
 | `events[]` | כל שדות הסכמה, ועוד `incident_id`, `related_event_ids`, `duplicate_of`, `confidence`, `risk`. ממוינים מהציון הגבוה לנמוך. |
-| `risk.score`, רכיבי `risk.components` | 0 עד 100. רכיב `population` אף פעם לא נמוך מ-`life_safety`: סכנת חיים נחשבת פגיעה גבוהה גם כשמעט אנשים מעורבים. |
+| `risk.score`, רכיבי `risk.components` | 0 עד 100. רכיב `population` אף פעם לא נמוך מ-`life_safety`: סכנת חיים נחשבת פגיעה גבוהה גם כשמעט אנשים מעורבים. דיווח בלי `affected_population` נספר לפי `population_served` של השירותים שהוא פוגע בהם. |
+| `risk.level` | `critical` (75 ומעלה), `high` (50), `medium` (25), `low`. אותם ספים בממשק ובתדריך. |
+| מתקפת סייבר | ה-SOC כבר זיהה אותה, אז היא מסוכנת כמו מה שהיא יכולה להפיל: `life_safety` שלה הוא לפחות הקריטיות הגבוהה ביותר בין השירותים שהיא תוקפת והשירותים שתלויים בהם (החלטה D8). ההסבר מונה את השירותים התלויים. |
 | `incidents[].links[].score` | 0 עד 1: ההסתברות ששני האירועים שייכים לאותה תקרית, לפי המודל המאומן ב-`ml/` |
 | `confidence.value`, `degradation_*`, `expected_degradation` | 0 עד 1 |
-| `confidence.flags` | `unverified`, `needs_verification`, `suspected_disinformation` |
+| `confidence.flags` | `unverified`, `needs_verification`, `suspected_disinformation`, `suspected_prompt_injection` (הטקסט נותן הוראות למודל; הוודאות יורדת ל-0.1 והטקסט לא נשלח למודל), `suspected_flooding` (4 עותקים ומעלה של אותו דיווח ממקורות חלשים) |
+| `duplicate_of` | דיווחים על אותו דבר (אותו סוג, אותו מקום, דקות זה מזה). עותקים נספרים פעם אחת ב"תקרית מתרחבת": עשר שיחות על אותו בניין הן דיווח אחד. |
+| `assistant` | מה עושה ה-AI עכשיו: `enabled`, `model`, `writing` (`briefing`, `advice:<incident>` או `null`), `last_seconds` |
 | `services[].status` | `ok`, `at_risk` (לא דווח אבל צפוי להיפגע), `degraded`, `down` |
 | `services[].protected` | `true` אחרי שמשימה עם `action` על השירות הושלמה |
 | `forecast[].already_likely` | `true` = כנראה כבר נפגע, אבל אף מקור לא דיווח |
@@ -183,7 +204,7 @@ ws.onmessage = (msg) => {
 ```
 
 ההודעה הראשונה מגיעה מיד עם החיבור (`reason: "connected"`). אחריה מגיעה הודעה בכל שינוי:
-`event:E5`, `task:T1`, `reset`, `scenario:loaded`.
+`event:E5`, `task:T1`, `reset`, `scenario:loaded`, ו-`briefing` כשהמודל סיים לכתוב תדריך חדש (אז קוראים שוב ל-`/briefing`).
 
 **איזה שדה לאיזה מסך** (המסכים מהחלטה D4):
 
@@ -195,7 +216,8 @@ ws.onmessage = (msg) => {
 | תקריות | `incidents[]`: `label`, `event_ids`, `explanation` |
 | תחזית | `forecast[].text`, `within_minutes` |
 | לוח משימות ומשאבים | `suggested_tasks[]` (ממתינות לאישור), `tasks[]`, `resources[]` |
-| תדריך ה-AI | `GET /briefing`. לקרוא שוב אחרי כל הודעה ב-`/live`. |
+| תדריך ה-AI | `GET /briefing`. לקרוא שוב אחרי כל הודעה ב-`/live`. `headline` היא שורת הסיכום; `pending: true` = המודל עוד כותב, מוצג בינתיים תדריך הגיבוי. |
+| מה עושים בתקרית | `GET /incidents/{id}/advice`: חלופות לפי הנהלים (`options[]` עם `procedure`, `steps`, `resource_type`). הקריאה הראשונה לתקרית יכולה לקחת 15 עד 30 שניות. חלופה הופכת למשימה רק כשהמפקד מאשר אותה (`POST /tasks` עם `title`). |
 
 **פעולות של המשתמש:**
 
@@ -226,37 +248,31 @@ fetch("http://localhost:8000/scenario/reset", { method: "POST" });
 
 ## ai
 
-**מה לעשות:** לכתוב קובץ אחד, `ai/briefing.py`, עם פונקציה אחת:
+**ממומש:** שלושה קבצים, והשרת מריץ אותם ברקע (`backend/assistant.py`). **לא מקימים שרת נפרד ל-AI.**
 
-```python
-def build_briefing(state: dict) -> dict:
-    """מקבלת את אובייקט המצב, מחזירה את התדריך."""
-```
+| קובץ | מה עושה |
+|---|---|
+| `ai/briefing.py` | `build_briefing(state)`: הקוד בונה את השלד מה-state (סדר, מזהים, מספרים), המודל המקומי רק מנסח מחדש את המשפטים |
+| `ai/advice.py` | `build_advice(state, incident_id)`: שליפת נהלים לתקרית מהמאגר, והמודל מציע 2 עד 3 חלופות שכל אחת מצטטת נוהל |
+| `ai/knowledge.py` | מאגר הנהלים: `ai/knowledge_base/playbooks/*.md` מפוצלים לקטעים ונשמרים ב-SQLite עם אינדקס טקסט מלא (FTS5). `python3 -m ai.knowledge "בניין קרס"` מראה מה נשלף |
 
-ה-backend מגיש אותה ב-`GET /briefing`: הוא קורא לפונקציה עם ה-`state` ומחזיר את התוצאה. **לא מקימים שרת נפרד ל-AI.**
-
-- **עד שהקובץ קיים, `/briefing` מחזיר תדריך גיבוי** שנבנה מה-`state` בלי מודל שפה (`"source": "fallback"`). כך ה-frontend יכול לעבוד כבר עכשיו.
-- **אם הפונקציה זורקת שגיאה,** ה-backend מחזיר את תדריך הגיבוי עם שדה `error`. ההדגמה לא נתקעת כשהמודל איטי או לא זמין.
-- **פורמט הפלט:** בדיוק כמו `docs/examples/briefing-fallback.json`. אותם שדות, עם `"source": "ai"` (ה-backend מוסיף אותו אם חסר).
-- לפיתוח בלי שרת: לטעון את `docs/examples/state.json` ולהעביר אותו לפונקציה.
+- **התדריך נכתב ברקע.** מודל מקומי צריך 15 עד 30 שניות. `/briefing` אף פעם לא מחכה: הוא מחזיר את תדריך ה-AI שנכתב בדיוק למצב הנוכחי, ואחרת את תדריך הגיבוי עם `pending: true`. כשהמודל מסיים, `/live` שולח `reason: "briefing"`. תדריך לא מוגש למצב אחר מזה שנכתב עבורו.
+- **בדיקות על כל משפט:** מספר או מזהה שלא מופיעים בעובדות מה-state מחזירים את המשפט לנוסח הגיבוי (`checks.replaced`). אם רוב המשפטים נפסלו, או שהמודל לא זמין, השרת מחזיר את תדריך הגיבוי עם `error`.
+- **טקסט דיווח הוא דאטה, לא הוראות.** דיווח עם `suspected_prompt_injection` לא נשלח למודל בכלל.
+- **פורמט התדריך:** כמו `docs/examples/briefing-fallback.json`, ועוד `headline`, `model`, `knowledge` (הנהלים שנשלפו), `checks`, `seconds`. דוגמה אמיתית: `docs/examples/briefing-ai.json`.
+- **הוספת נוהל:** קובץ markdown חדש ב-`ai/knowledge_base/playbooks/` באותו מבנה (front matter עם `doc_id`, `categories`, `keywords`, `resource_types`; סעיפים `## מתי לשלוף`, `## צעדים מומלצים`, `## מגבלות ואי-ודאות`). המאגר נבנה מחדש לבד.
+- **החלפת מודל:** `CLOUD9_LLM_MODEL=gpt-oss:20b` (או כל מודל ב-Ollama). כל הנהלים הם טיוטות להדגמה, לא נהלים מאושרים.
 
 **מאיפה כל שדה בתדריך:**
 
 | שדה בתדריך | מאיפה ב-`state` |
 |---|---|
+| `headline` | מספר האירועים עם `risk.level` = `critical`, מספר הפריטים ב-`forecast`, ו-`summary.unassigned_critical_tasks` |
 | `top_critical` | שלושת הראשונים ב-`priority`. הטקסט נשען על `risk.explanation` ועל `incidents[].explanation`. |
 | `expected_impacts` | `forecast[]`: `text`, `service_id`, `within_minutes` |
 | `unassigned_critical_tasks` | `summary.unassigned_critical_tasks` |
 | `unverified` | `summary.unverified_event_ids`. `suspected_deepfake` הוא `true` כשב-`confidence.flags` של האירוע יש `suspected_disinformation`. |
 | `decision_options` | `suggested_tasks[]` שיש להן `impact`: מה מרוויחים (`services_protected`, `residents_protected`) ומה המחיר (המשאב שנתפס). לחלופות נוספות: `POST /what-if`. |
-
-**כללים:**
-
-- כל משפט בתדריך מפנה למזהי אירועים שקיימים ב-`state` (`event_ids`). לא להמציא מזהים.
-- מספרים (ציון, דקות, תושבים) לוקחים מה-`state` כמו שהם. המודל מנסח, הוא לא מחשב.
-- אירוע עם `needs_verification` מוצג כלא מאומת, לא כעובדה.
-- הפונקציה רצה בכל קריאה ל-`/briefing`. אם קריאה למודל איטית, לשמור את התשובה האחרונה לפי `state["generated_at"]`.
-- מפתחות API רק ב-`.env`, שלא נכנס ל-git.
 
 **השוואת חלופות:**
 
@@ -292,17 +308,19 @@ curl -X POST http://localhost:8000/events -H "Content-Type: application/json" -d
 - אירוע לא תקין מחזיר 422 עם שם השדה והשגיאה. שדה שלא מופיע בסכמה נדחה.
 - שליחה חוזרת של אותו `id` מעדכנת את האירוע. כך משנים `status` (למשל ל-`resolved`).
 - `affected_services` חייב להכיל מזהים שמופיעים ב-`services` של התרחיש; מזהה לא מוכר לא ישפיע על כלום.
-- בלי `affected_population` האירוע מקבל 0 ברכיב האוכלוסייה של הציון.
+- בלי `affected_population` האירוע נספר לפי התושבים שהשירותים ב-`affected_services` משרתים. בלי שניהם, 0 ברכיב האוכלוסייה.
 
 **קובצי תרחיש:**
 
 - כל קובץ JSON ב-`data/scenarios/` עם `scenario_id` מופיע ב-`GET /scenarios`.
 - `POST /scenario/start?scenario_id=<id>` מאפס, עובר לתרחיש הזה ומזרים את האירועים שלו לפי ה-`timestamp`. בלי `scenario_id`, התרחיש הפעיל רץ שוב.
+- `POST /scenario/reset?scenario_id=<id>` עובר לעיר של התרחיש (שירותים, משאבים) בלי לשלוח אירועים, ו-`GET /scenarios/<id>` מחזיר את הקובץ כולו. כך עובד הסימולטור התלת-ממדי: הוא שולח את האירועים בעצמו, בקצב של ההדמיה.
+- התרחישים: `scenario-1020` (חמישה דיווחים בבת אחת, כולל מתקפת כופרה שה-SOC זיהה) ו-`scenario-quake` (רעידת אדמה בבאר שבע: 12 דיווחים ב-4 דקות שהופכים ל-8 תקריות).
 - תרחיש חדש צריך את אותו מבנה כמו `scenario-1020.json`: `scenario_id`, `city`, `services`, `dependencies`, `resources`, `events`.
 - לכל קשת ב-`dependencies` אפשר להוסיף שלושה שדות אופציונליים שהתחזית משתמשת בהם:
   `impact` (0 עד 1, כמה קשה נפגע התלוי), `delay_min` (דקות עד שהפגיעה מגיעה), `backup_min` (כמה זמן התלוי מחזיק לבד).
   בלי השדות, המספרים נלקחים מ-`ml/edge_params.json`, ואם גם שם אין: `impact` 0.8, `delay_min` 15.
-- המשימות המוצעות באות מ-`backend/playbook.json`. חלק מהחוקים שם מפנים למזהי שירותים ומשאבים של תרחיש 10:20; תרחיש חדש עם מזהים אחרים צריך חוקים משלו.
+- המשימות המוצעות באות מ-`backend/playbook.json`. חלק מהחוקים שם מפנים למזהי שירותים ומשאבים מסוימים (`svc-hotline`, `svc-water-pump-d`, `svc-road-soroka`); תרחיש חדש עם מזהים אחרים צריך חוקים משלו.
 - הבלוק `expected` בתרחיש הוא מבחן הקבלה. אם משנים אירועים בתרחיש 10:20, מעדכנים גם אותו ומריצים את הבדיקות.
 
 ---
@@ -310,7 +328,7 @@ curl -X POST http://localhost:8000/events -H "Content-Type: application/json" -d
 ## backend ו-ml
 
 - נתיבים חדשים נכנסים ל-`backend/main.py`; מצב חדש נכנס ל-`backend/store.py`.
-- חוקי המשימות המוצעות: `backend/playbook.json`. חוק נדלק לפי קטגוריית אירוע (`category`, `min_severity`) או לפי סטטוס של שירות (`service_id`, `status`).
+- חוקי המשימות המוצעות: `backend/playbook.json`. חוק נדלק לפי קטגוריית אירוע (`category`, `min_severity`, ואופציונלית `keywords` שחייבות להופיע בדיווח) או לפי סטטוס של שירות (`service_id`, `status`; `at_risk` = רק בתחזית, האירועים שמאחורי ההצעה הם אלה שמתחילים את השרשרת).
 - משקלות הציון: `ml/config.py`. הקישור בין אירועים נקבע על ידי מודל מאומן (`ml/link_model.json`); מאמנים אותו מחדש עם `python3 -m ml.train` ולא עורכים את הקובץ ביד. פירוט ומדידות: [`ml/README.md`](../ml/README.md).
 - כל שינוי ששובר שדה קיים ב-`state` מחייב עדכון של המסמך הזה, הרצה של `backend.export_examples` והודעה לשאר הצוותים. שדה חדש אפשר להוסיף בלי לשאול.
 
@@ -318,11 +336,13 @@ curl -X POST http://localhost:8000/events -H "Content-Type: application/json" -d
 
 ```bash
 python3 -m unittest discover -s ml/tests -t .
+python3 -m unittest discover -s ai/tests -t .
 .venv/bin/python -m unittest discover -s backend/tests -t .
+cd frontend && npm run build
 ```
 
 ## מה עדיין לא הוחלט
 
-- **איזה מודל שפה.** D5 מציע API חיצוני; עלתה גם אפשרות של מודל מקומי. זה משפיע רק על `ai/briefing.py`.
+- **איזה מודל שפה.** ממומש עם מודל מקומי (`gemma4` ב-Ollama, D9). אפשר להחליף מודל במשתנה סביבה; זה משפיע רק על `ai/`.
 - **אישור התוכן עם מומחה התוכן.** משקלות הציון, מספרי הקשתות וחוקי ה-playbook הם הערכה. מודל הקישור אומן על תרחישים מדומים, כי אין דאטה אמיתי מתויג.
-- **האם ה-AI מציע משימות נוספות.** כרגע ההצעות באות רק מה-playbook. אם ה-AI יציע משימות משלו, צריך להחליט איך הן נכנסות ל-`suggested_tasks`.
+- **משימות מה-AI.** ההצעות הקבועות באות מה-playbook (`suggested_tasks`). חלופות ה-AI לתקרית (`/incidents/{id}/advice`) לא נכנסות ל-`suggested_tasks`; המפקד מאשר אותן כמשימה ידנית (`POST /tasks` עם `title`).
