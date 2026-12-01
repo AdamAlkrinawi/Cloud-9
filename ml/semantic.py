@@ -19,7 +19,10 @@ _NIQQUD = re.compile(r"[֑-ׇ]")
 # Stems are matched as substrings after normalisation (final letters folded,
 # punctuation turned into spaces). A stem written with spaces around it must match a whole word.
 DOMAINS: Dict[str, tuple] = {
-    "telecom": ("תקשורת", " רשת ", " ברשת ", " הרשת ", "טלפונ", "מוקד", "סלולר", "אינטרנט", "קווי"),
+    # Not "רשת" or "מוקד" on their own: "רשת החיישנים", "מתקשרת למוקד 106" (a resident reporting
+    # something else) and "מוקד הרעידה" (an epicentre) are not telecom faults.
+    "telecom": ("תקשורת", "טלפונ", "סלולר", "אינטרנט", "קווי", "מתנתק", "לא מקבל שיחות", "אין מענה",
+                "רכיבי רשת", "תקלת רשת", "רשת הסלולר", "רשת סלולר"),
     "cyber": ("סייבר", "כופר", "הצפנ", "נוזק", "פריצ", " soc ", "malware", "ransomware", "דלף"),
     "power": ("חשמל", " מתח ", "תחנת משנה", "תחנת המשנה", "גנרטור"),
     "water": (" מימ ", " המימ ", " במימ ", "משאב", " לחצ ", "ביוב", "ברזימ"),

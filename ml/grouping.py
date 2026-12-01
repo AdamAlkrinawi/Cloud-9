@@ -59,6 +59,21 @@ class ServiceGraph:
     def name(self, service_id: str) -> str:
         return self.services.get(service_id, {}).get("name", service_id)
 
+    def downstream(self, service_ids: Iterable[str]) -> List[str]:
+        """Every service that depends on these, directly or through others (nearest first)."""
+        start = list(service_ids)
+        seen, order, frontier = set(start), [], start
+        while frontier:
+            nxt = []
+            for service_id in frontier:
+                for edge in self.dependents.get(service_id, []):
+                    if edge["to"] not in seen:
+                        seen.add(edge["to"])
+                        order.append(edge["to"])
+                        nxt.append(edge["to"])
+            frontier = nxt
+        return order
+
 
 _LEXICON = DomainLexicon()      # domain tags decide "local or city-wide", whatever scores the text
 

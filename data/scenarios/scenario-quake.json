@@ -1,0 +1,532 @@
+{
+  "scenario_id": "scenario-quake",
+  "title": "11:40 — רעידת אדמה בבאר שבע: 12 דיווחים ב-4 דקות",
+  "description": "תרחיש סימולציה. רעידת אדמה בעוצמה 5.9 ליד באר שבע, ותוך פחות מ-4 דקות מגיעים 12 דיווחים ממוקד 106, משטרה, כבאות, מד״א, חברת החשמל, מפעילי הסלולר, חיישנים ורשתות חברתיות. המיקומים מקורבים לשכונות אמיתיות בעיר; הבניינים, האנשים והמספרים בדויים. הסימולטור התלת-ממדי (frontend/simulator.html) שולח את אותם דיווחים בזמן אמת.",
+  "city": {
+    "name": "באר שבע",
+    "center": {
+      "lat": 31.2518,
+      "lng": 34.7913
+    },
+    "population": 215000
+  },
+  "services": [
+    {
+      "id": "svc-hotline",
+      "name": "מוקד 106 עירוני",
+      "criticality": 5,
+      "population_served": 215000,
+      "location": {
+        "lat": 31.251,
+        "lng": 34.788,
+        "area": "מרכז"
+      }
+    },
+    {
+      "id": "svc-cellular",
+      "name": "רשת סלולרית — באר שבע",
+      "criticality": 4,
+      "population_served": 215000
+    },
+    {
+      "id": "svc-public-alerts",
+      "name": "מערכת הודעות לתושבים",
+      "criticality": 4,
+      "population_served": 215000
+    },
+    {
+      "id": "svc-soroka",
+      "name": "המרכז הרפואי סורוקה",
+      "criticality": 5,
+      "population_served": 215000,
+      "location": {
+        "lat": 31.2585,
+        "lng": 34.8002,
+        "area": "סורוקה"
+      }
+    },
+    {
+      "id": "svc-road-soroka",
+      "name": "ציר הגישה לסורוקה (שד׳ רגר)",
+      "criticality": 4,
+      "population_served": 100000,
+      "location": {
+        "lat": 31.2525,
+        "lng": 34.7985,
+        "area": "מרכז"
+      }
+    },
+    {
+      "id": "svc-power-sub-d",
+      "name": "תחנת משנה חשמל — שכונה ד׳",
+      "criticality": 5,
+      "population_served": 30000,
+      "location": {
+        "lat": 31.262,
+        "lng": 34.812,
+        "area": "שכונה ד׳"
+      }
+    },
+    {
+      "id": "svc-water-pump-d",
+      "name": "תחנת שאיבה — שכונה ד׳",
+      "criticality": 5,
+      "population_served": 30000,
+      "location": {
+        "lat": 31.263,
+        "lng": 34.815,
+        "area": "שכונה ד׳"
+      }
+    },
+    {
+      "id": "svc-water-supply-d",
+      "name": "אספקת מים — שכונה ד׳",
+      "criticality": 5,
+      "population_served": 30000,
+      "location": {
+        "lat": 31.265,
+        "lng": 34.818,
+        "area": "שכונה ד׳"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "from": "svc-cellular",
+      "to": "svc-hotline",
+      "impact": 0.6,
+      "delay_min": 5,
+      "note": "רוב הפניות ל-106 מגיעות מהסלולרי; עומס ברשת מפיל שיחות למוקד"
+    },
+    {
+      "from": "svc-hotline",
+      "to": "svc-public-alerts",
+      "note": "המוקד מפעיל הודעות לתושבים"
+    },
+    {
+      "from": "svc-power-sub-d",
+      "to": "svc-water-pump-d",
+      "note": "תחנת השאיבה תלויה בחשמל מתחנת המשנה"
+    },
+    {
+      "from": "svc-water-pump-d",
+      "to": "svc-water-supply-d",
+      "note": "לחץ המים בשכונה תלוי בתחנת השאיבה"
+    },
+    {
+      "from": "svc-road-soroka",
+      "to": "svc-soroka",
+      "impact": 0.5,
+      "delay_min": 10,
+      "note": "אמבולנסים מגיעים לסורוקה דרך שד׳ רגר"
+    }
+  ],
+  "resources": [
+    {
+      "id": "res-rescue-hfc",
+      "type": "search_rescue",
+      "name": "פלוגת חילוץ — פיקוד העורף",
+      "status": "available",
+      "location": {
+        "lat": 31.238,
+        "lng": 34.776
+      }
+    },
+    {
+      "id": "res-fire-1",
+      "type": "fire_team",
+      "name": "צוות כבאות — תחנה מרכזית",
+      "status": "available",
+      "location": {
+        "lat": 31.247,
+        "lng": 34.796
+      }
+    },
+    {
+      "id": "res-fire-2",
+      "type": "fire_team",
+      "name": "צוות כבאות — תחנת צפון",
+      "status": "available",
+      "location": {
+        "lat": 31.264,
+        "lng": 34.792
+      }
+    },
+    {
+      "id": "res-mda-1",
+      "type": "ambulance",
+      "name": "צוות מד״א — ניידת טיפול נמרץ",
+      "status": "available",
+      "location": {
+        "lat": 31.254,
+        "lng": 34.795
+      }
+    },
+    {
+      "id": "res-mda-2",
+      "type": "ambulance",
+      "name": "צוות מד״א 2",
+      "status": "available",
+      "location": {
+        "lat": 31.242,
+        "lng": 34.799
+      }
+    },
+    {
+      "id": "res-police-1",
+      "type": "security_patrol",
+      "name": "ניידת משטרה — מרחב נגב",
+      "status": "available",
+      "location": {
+        "lat": 31.246,
+        "lng": 34.79
+      }
+    },
+    {
+      "id": "res-field-1",
+      "type": "field_team",
+      "name": "צוות תשתיות עירוני עם כלי הנדסי",
+      "status": "available",
+      "location": {
+        "lat": 31.25,
+        "lng": 34.785
+      }
+    },
+    {
+      "id": "res-engineer",
+      "type": "engineer",
+      "name": "מהנדס קונסטרוקציה עירוני",
+      "status": "available"
+    },
+    {
+      "id": "res-generator-d",
+      "type": "generator",
+      "name": "גנרטור נייד",
+      "status": "available",
+      "location": {
+        "lat": 31.255,
+        "lng": 34.8
+      }
+    },
+    {
+      "id": "res-backup-hotline",
+      "type": "backup_facility",
+      "name": "מוקד חלופי (קווים נייחים)",
+      "status": "standby"
+    },
+    {
+      "id": "res-spokesperson",
+      "type": "communications",
+      "name": "דוברות העירייה",
+      "status": "available"
+    }
+  ],
+  "events": [
+    {
+      "id": "Q1",
+      "timestamp": "2026-12-03T11:40:20+02:00",
+      "source": "iot",
+      "source_reliability": 0.95,
+      "category": "emergency",
+      "title": "רעידת אדמה בעוצמה 5.9 — מוקד כ-15 ק״מ מזרחית לבאר שבע",
+      "description": "רשת החיישנים הסייסמיים: טלטול חזק במשך כ-20 שניות בכל העיר. צפויים רעשי משנה.",
+      "affected_population": 215000,
+      "severity_reported": 5,
+      "verified": true,
+      "status": "verified",
+      "raw": {
+        "magnitude": 5.9,
+        "depth_km": 12
+      }
+    },
+    {
+      "id": "Q2",
+      "timestamp": "2026-12-03T11:41:00+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "בניין מגורים קרס בשכונה ג׳ — יש אנשים מתחת להריסות",
+      "description": "תושבת מתקשרת למוקד 106: שמעה בום, חצי מהבניין ברחוב קרס. שומעים צעקות.",
+      "location": {
+        "lat": 31.2556,
+        "lng": 34.7862,
+        "area": "שכונה ג׳"
+      },
+      "affected_population": 40,
+      "severity_reported": 5,
+      "verified": false,
+      "status": "new"
+    },
+    {
+      "id": "Q5",
+      "timestamp": "2026-12-03T11:41:10+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "ריח חזק של גז ברחוב בעיר העתיקה",
+      "description": "תושב מדווח על ריח גז ליד בניין ישן אחרי הרעידה.",
+      "location": {
+        "lat": 31.2405,
+        "lng": 34.7885,
+        "area": "העיר העתיקה"
+      },
+      "affected_population": 300,
+      "severity_reported": 4,
+      "verified": false,
+      "status": "new"
+    },
+    {
+      "id": "Q3",
+      "timestamp": "2026-12-03T11:41:25+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "שומעים קריאות לעזרה מתוך ההריסות בשכונה ג׳",
+      "description": "שכן מדווח: בניין של 4 קומות קרס, לפחות משפחה אחת בפנים.",
+      "location": {
+        "lat": 31.2558,
+        "lng": 34.786,
+        "area": "שכונה ג׳"
+      },
+      "affected_population": 40,
+      "severity_reported": 5,
+      "verified": false,
+      "status": "new"
+    },
+    {
+      "id": "Q7",
+      "timestamp": "2026-12-03T11:41:30+02:00",
+      "source": "infrastructure",
+      "source_reliability": 0.9,
+      "category": "infrastructure",
+      "title": "תחנת המשנה בשכונה ד׳ נפלה — הפסקת חשמל",
+      "description": "חברת החשמל: נזק לשנאי בתחנה בגלל הרעידה. לפחות שעתיים עד תיקון.",
+      "location": {
+        "lat": 31.262,
+        "lng": 34.812,
+        "area": "שכונה ד׳"
+      },
+      "affected_services": [
+        "svc-power-sub-d"
+      ],
+      "affected_population": 30000,
+      "severity_reported": 5,
+      "verified": true,
+      "status": "verified"
+    },
+    {
+      "id": "Q4",
+      "timestamp": "2026-12-03T11:41:50+02:00",
+      "source": "police",
+      "source_reliability": 0.9,
+      "category": "emergency",
+      "title": "ניידת במקום: קריסה חלקית של בניין מגורים, לפחות 6 לכודים",
+      "description": "השוטרים מרחיקים סקרנים מההריסות ומבקשים צוות חילוץ ומד״א.",
+      "location": {
+        "lat": 31.2557,
+        "lng": 34.7863,
+        "area": "שכונה ג׳"
+      },
+      "affected_population": 40,
+      "severity_reported": 5,
+      "verified": true,
+      "status": "verified"
+    },
+    {
+      "id": "Q8",
+      "timestamp": "2026-12-03T11:42:00+02:00",
+      "source": "communications",
+      "source_reliability": 0.85,
+      "category": "communications",
+      "title": "עומס חריג ברשת הסלולרית — כ-40% מהשיחות נכשלות",
+      "description": "המפעילים מדווחים על עומס שיחות אחרי הרעידה. שיחות ל-106 ול-101 מתקבלות רק בחלקן.",
+      "affected_services": [
+        "svc-cellular"
+      ],
+      "affected_population": 215000,
+      "severity_reported": 4,
+      "verified": true,
+      "status": "verified"
+    },
+    {
+      "id": "Q6",
+      "timestamp": "2026-12-03T11:42:30+02:00",
+      "source": "field_team",
+      "source_reliability": 0.9,
+      "category": "emergency",
+      "title": "שריפה בבניין בעיר העתיקה, חשד לדליפת גז",
+      "description": "צוות כבאות בדרך. שני בניינים צמודים ומסעדה בקומת הקרקע.",
+      "location": {
+        "lat": 31.2408,
+        "lng": 34.7881,
+        "area": "העיר העתיקה"
+      },
+      "affected_population": 300,
+      "severity_reported": 5,
+      "verified": true,
+      "status": "verified"
+    },
+    {
+      "id": "Q9",
+      "timestamp": "2026-12-03T11:42:50+02:00",
+      "source": "field_team",
+      "source_reliability": 0.9,
+      "category": "emergency",
+      "title": "סורוקה: כבר 35 פצועים בחדר המיון, צפי לעוד",
+      "description": "מד״א מדווח על הפעלת נוהל אר״ן (אירוע רב נפגעים). חדר המיון בעומס.",
+      "location": {
+        "lat": 31.2585,
+        "lng": 34.8002,
+        "area": "סורוקה"
+      },
+      "affected_services": [
+        "svc-soroka"
+      ],
+      "affected_population": 35,
+      "severity_reported": 4,
+      "verified": true,
+      "status": "verified"
+    },
+    {
+      "id": "Q10",
+      "timestamp": "2026-12-03T11:43:10+02:00",
+      "source": "police",
+      "source_reliability": 0.9,
+      "category": "infrastructure",
+      "title": "שדרות רגר חסומה בהריסות — אמבולנסים לא עוברים לסורוקה",
+      "description": "קיר של מבנה ישן קרס לכביש. נדרש כלי הנדסי לפינוי.",
+      "location": {
+        "lat": 31.2525,
+        "lng": 34.7985,
+        "area": "מרכז"
+      },
+      "affected_services": [
+        "svc-road-soroka"
+      ],
+      "affected_population": 100000,
+      "severity_reported": 4,
+      "verified": true,
+      "status": "verified"
+    },
+    {
+      "id": "Q11",
+      "timestamp": "2026-12-03T11:43:30+02:00",
+      "source": "social_media",
+      "source_reliability": 0.2,
+      "category": "disinformation",
+      "title": "פוסט ויראלי: מאגר המים העירוני נסדק, הצפה בדרך — לברוח מיד לגבעות",
+      "description": "הודעה מועברת בקבוצות וואטסאפ של תושבים. אין מקור רשמי.",
+      "affected_population": 215000,
+      "severity_reported": 4,
+      "verified": false,
+      "status": "new"
+    },
+    {
+      "id": "Q12",
+      "timestamp": "2026-12-03T11:43:50+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "סדקים גדולים בקירות בית ספר בשכונה ג׳ — 400 תלמידים בחצר",
+      "description": "המנהלת מדווחת שכל התלמידים פונו לחצר ומבקשת בדיקת מהנדס לפני חזרה לכיתות.",
+      "location": {
+        "lat": 31.2615,
+        "lng": 34.788,
+        "area": "שכונה ג׳"
+      },
+      "affected_population": 400,
+      "severity_reported": 3,
+      "verified": false,
+      "status": "new"
+    }
+  ],
+  "expected": {
+    "note": "מה המערכת אמורה להבין מהבלגן: 12 דיווחים הם 8 תקריות. משמש לבדיקה של הקיבוץ והתחזית (ml/tests).",
+    "clusters": [
+      {
+        "name": "קריסת בניין מגורים בשכונה ג׳",
+        "event_ids": [
+          "Q2",
+          "Q3",
+          "Q4"
+        ],
+        "reason": "אותו בניין, שלוש שיחות בתוך פחות מדקה: דיווח אחד ולא שלושה אירועים"
+      },
+      {
+        "name": "דליפת גז ושריפה בעיר העתיקה",
+        "event_ids": [
+          "Q5",
+          "Q6"
+        ],
+        "reason": "אותו מקום, הגז הפך לשריפה"
+      },
+      {
+        "name": "סורוקה: עומס פצועים וציר גישה חסום",
+        "event_ids": [
+          "Q9",
+          "Q10"
+        ],
+        "reason": "האמבולנסים מגיעים לסורוקה דרך שד׳ רגר"
+      }
+    ],
+    "standalone": [
+      "Q1",
+      "Q7",
+      "Q8",
+      "Q11",
+      "Q12"
+    ],
+    "duplicates": [
+      [
+        "Q2",
+        "Q3"
+      ],
+      [
+        "Q2",
+        "Q4"
+      ],
+      [
+        "Q3",
+        "Q4"
+      ],
+      [
+        "Q5",
+        "Q6"
+      ]
+    ],
+    "forecast_30_min": [
+      "תחנת השאיבה בשכונה ד׳ כנראה כבר בלי חשמל, ואספקת המים ל-30,000 תושבים תיפגע בתוך כחצי שעה",
+      "העומס ברשת הסלולרית יפיל את מוקד 106 בתוך דקות"
+    ],
+    "critical_tasks": [
+      {
+        "task": "חילוץ לכודים מהבניין שקרס",
+        "suggested_resource": "res-rescue-hfc"
+      },
+      {
+        "task": "כיבוי, ניתוק הגז ופינוי",
+        "suggested_resource": "res-fire-1"
+      },
+      {
+        "task": "פיזור הפצועים בין בתי החולים",
+        "suggested_resource": "res-mda-1"
+      },
+      {
+        "task": "העברת מוקד 106 לקווים חלופיים",
+        "suggested_resource": "res-backup-hotline"
+      },
+      {
+        "task": "הכחשת השמועה על המאגר",
+        "suggested_resource": "res-spokesperson"
+      },
+      {
+        "task": "גנרטור לתחנת השאיבה",
+        "suggested_resource": "res-generator-d"
+      },
+      {
+        "task": "פינוי ההריסות מהציר לסורוקה",
+        "suggested_resource": "res-field-1"
+      }
+    ]
+  }
+}
