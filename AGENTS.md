@@ -19,7 +19,7 @@ Read [docs/integration.md](docs/integration.md) before writing any code. It is t
 | Folder | Owner | Contains |
 |---|---|---|
 | `backend/` | backend | FastAPI app (`main.py`), in-memory state (`store.py`), task rules (`playbook.json`), fallback briefing (`briefing.py`), API tests |
-| `ml/` | ml | grouping (trained link model + rule fallback), scoring, cascade forecast, what-if, evaluation (`ml/eval/`), training (`ml/train.py`); runs on the standard library only |
+| `ml/` | ml | grouping (trained link model + rule fallback), scoring, danger learned from real 911 calls (`ml/triage/`), cascade forecast, what-if, evaluation (`ml/eval/`), training (`ml/train.py`, `ml/triage/train.py`); runs on the standard library only. How it works and what is learned from what: `ml/HOW_IT_WORKS.md` |
 | `ai/` | ai | `briefing.py` (briefing by the local model), `advice.py` (options per incident), `knowledge.py` + `knowledge_base/` (procedures database, SQLite full-text) |
 | `frontend/` | frontend | React dashboard (`index.html`, reads `WS /live`) and the 3D earthquake simulator (`simulator.html`, three.js, sends `POST /events`) |
 | `data/` | data | event schema, demo scenarios (`scenario-1020`, `scenario-quake`), cyber-attack pages (`simulations/`), the real Beer Sheva map builder (`maps/fetch_beersheva.py`, OpenStreetMap, ODbL: always show "© OpenStreetMap contributors") |
