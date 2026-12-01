@@ -34,6 +34,7 @@ python3 -m venv .venv
 | PATCH | `/tasks/{id}` | שיוך משאב או שינוי סטטוס (`open` / `assigned` / `in_progress` / `done` / `cancelled`) |
 | POST | `/what-if` | השוואת השעה הקרובה עם ובלי פעולה: `{"actions": [{"type": "backup", "service_id": "..."}]}` |
 | GET | `/state` | הכול באובייקט אחד. **מזה ה-AI בונה את התדריך ומזה ה-frontend מצייר את המסך.** |
+| GET | `/briefing` | תדריך ה-AI: קורא ל-`build_briefing(state)` מ-`ai/briefing.py`. מחזיר 503 עד שהקובץ קיים. |
 | WS | `/live` | בכל שינוי נשלח `{"type": "state", "reason": "...", "state": {...}}` עם אותו אובייקט של `/state` |
 | POST | `/scenario/start?speed=20` | איפוס והזרמת תרחיש ההדגמה לפי הזמנים שלו. `speed=0` טוען הכול בבת אחת. |
 | POST | `/scenario/reset` | מחיקת כל האירועים והמשימות |
@@ -44,7 +45,9 @@ python3 -m venv .venv
 ## מה כל תת-צוות צריך מכאן
 
 - **frontend:** להתחבר ל-`WS /live` ולצייר את ה-`state` שמגיע. אין צורך ב-polling. לפעולות: `POST /tasks`, `PATCH /tasks/{id}`, `POST /what-if`.
-- **ai:** לקרוא `GET /state` ולבנות ממנו את התדריך. `priority` ו-`incidents` נותנים את האירועים הקריטיים, `forecast` את `expected_impacts`, `summary.unassigned_critical_tasks` ו-`summary.unverified_event_ids` את השאר. את החלופות אפשר לבסס על `POST /what-if`.
+הפירוט המלא, עם דוגמאות קוד לכל תת-צוות: [`docs/integration.md`](../docs/integration.md).
+
+- **ai:** לכתוב `build_briefing(state)` ב-`ai/briefing.py`; ה-backend מגיש אותה ב-`GET /briefing`. הפונקציה מקבלת את האובייקט של `GET /state` ובונה ממנו את התדריך. `priority` ו-`incidents` נותנים את האירועים הקריטיים, `forecast` את `expected_impacts`, `summary.unassigned_critical_tasks` ו-`summary.unverified_event_ids` את השאר. את החלופות אפשר לבסס על `POST /what-if`.
 - **data:** לשלוח אירועים ל-`POST /events`. `/scenario/start` כבר מזרים את קובץ התרחיש, אז מחולל נפרד נדרש רק לתרחישים שלא יושבים בקובץ.
 
 ## מבנה
