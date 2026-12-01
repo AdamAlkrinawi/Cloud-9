@@ -162,6 +162,7 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
 | `events[]` | כל שדות הסכמה, ועוד `incident_id`, `related_event_ids`, `duplicate_of`, `confidence`, `risk`. ממוינים מהציון הגבוה לנמוך. |
 | `risk.score`, רכיבי `risk.components` | 0 עד 100. רכיב `population` אף פעם לא נמוך מ-`life_safety`: סכנת חיים נחשבת פגיעה גבוהה גם כשמעט אנשים מעורבים. דיווח בלי `affected_population` נספר לפי `population_served` של השירותים שהוא פוגע בהם. |
 | `risk.level` | `critical` (75 ומעלה), `high` (50), `medium` (25), `low`. אותם ספים בממשק ובתדריך. |
+| `risk.real_data` | לדיווחי שריפה, קריסה, גז, פיצוץ, חומ״ס, חילוץ ותאונה: מה קריאות 911 אמיתיות מאותו סוג היו צריכות (`call_type`, `call_type_he`, `p_emergency`, `p_large` = הסיכוי ל-5+ יחידות, `units_per_call`, `similar_calls`, `danger`). `null` לשאר. מאיפה ואיך נלמד: `ml/HOW_IT_WORKS.md` |
 | מתקפת סייבר | ה-SOC כבר זיהה אותה, אז היא מסוכנת כמו מה שהיא יכולה להפיל: `life_safety` שלה הוא לפחות הקריטיות הגבוהה ביותר בין השירותים שהיא תוקפת והשירותים שתלויים בהם (החלטה D8). ההסבר מונה את השירותים התלויים. |
 | `incidents[].links[].score` | 0 עד 1: ההסתברות ששני האירועים שייכים לאותה תקרית, לפי המודל המאומן ב-`ml/` |
 | `confidence.value`, `degradation_*`, `expected_degradation` | 0 עד 1 |

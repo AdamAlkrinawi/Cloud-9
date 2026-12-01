@@ -19,6 +19,7 @@ from . import cascade, config as cfg, scoring
 from .grouping import ServiceGraph, build_incidents, pair_link, parse_time
 from .link_model import LinkModel
 from .semantic import DomainLexicon
+from .triage.model import TriageModel
 
 EDGE_PARAMS_FILE = Path(__file__).with_name("edge_params.json")
 
@@ -38,6 +39,8 @@ class Engine:
         if link_model == "auto":
             link_model = LinkModel.load() if cfg.USE_TRAINED_LINK_MODEL else None
         self.link_model = link_model
+        # danger learned from real 911 calls for fire / collapse / gas / rescue / traffic reports
+        self.triage = TriageModel.load() if cfg.USE_TRIAGE_MODEL else None
         self.events: Dict[str, dict] = {}       # insertion order = arrival order
         self._links: Dict[tuple, dict] = {}
         self.actions: List[dict] = []           # commander actions that are already in effect
@@ -186,7 +189,8 @@ class Engine:
                 "confidence": conf[eid],
                 "risk": scoring.risk(event, self.graph.services, self.city_population, conf[eid],
                                      growth[eid], scoring.cascade_pressure(eid, forecast),
-                                     self._exposure(event)),
+                                     self._exposure(event),
+                                     self.triage.assess(event) if self.triage else None),
             })
         by_id = {e["id"]: e for e in out_events}
         priority = sorted(by_id, key=lambda i: -by_id[i]["risk"]["score"])

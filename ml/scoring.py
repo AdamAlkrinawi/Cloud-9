@@ -90,11 +90,17 @@ def criticality(event: dict, services: Dict[str, dict]) -> float:
     return 100.0 * (max(levels) if levels else severity(event)) / 5
 
 
-def life_safety(event: dict, exposure: Optional[dict] = None) -> float:
-    """Danger to life. For a cyber attack: the danger of losing what it attacks (see config)."""
-    hazard = cfg.HAZARD.get(event.get("category"), 0.3)
-    if event.get("category") in cfg.HAZARD_FROM_TARGET and exposure and exposure.get("criticality"):
-        hazard = max(hazard, exposure["criticality"] / 5)
+def life_safety(event: dict, exposure: Optional[dict] = None, triage: Optional[dict] = None) -> float:
+    """Danger to life.
+    - fire / collapse / gas / rescue / traffic reports: learned from real 911 calls (triage["danger"])
+    - a cyber attack: the danger of losing what it attacks (see config)
+    - otherwise: the team's value for the category (config.HAZARD)"""
+    if triage is not None:
+        hazard = triage["danger"]
+    else:
+        hazard = cfg.HAZARD.get(event.get("category"), 0.3)
+        if event.get("category") in cfg.HAZARD_FROM_TARGET and exposure and exposure.get("criticality"):
+            hazard = max(hazard, exposure["criticality"] / 5)
     return 100.0 * hazard * severity(event) / 5
 
 
@@ -132,10 +138,12 @@ def cascade_pressure(event_id: str, forecast: List[dict]) -> float:
 
 
 def risk(event: dict, services: Dict[str, dict], city_population: Optional[int],
-         conf: dict, growth: float, cascade: float, exposure: Optional[dict] = None) -> dict:
+         conf: dict, growth: float, cascade: float, exposure: Optional[dict] = None,
+         triage: Optional[dict] = None) -> dict:
     """exposure: {"criticality", "service_ids", "dependent_names"} - what the event can take
-    down (the services it hits and everything downstream). Used for cyber attacks."""
-    danger = life_safety(event, exposure)
+    down (the services it hits and everything downstream). Used for cyber attacks.
+    triage: what real 911 calls of the same kind needed (ml/triage), or None."""
+    danger = life_safety(event, exposure, triage)
     residents = population(event, city_population, services)
     if cfg.LIFE_SAFETY_FLOORS_POPULATION:
         # a direct threat to life is high impact even when few people are in the building
@@ -154,6 +162,11 @@ def risk(event: dict, services: Dict[str, dict], city_population: Optional[int],
     top = sorted(contributions, key=contributions.get, reverse=True)[:2]
     parts = ["{} {:.0f}".format(COMPONENT_NAMES[k], components[k]) for k in top]
     explanation = "ציון {:.0f}: בעיקר {}.".format(score, " ו".join(parts))
+    if triage is not None:
+        explanation += (" לפי {:,} קריאות 911 אמיתיות{}: {} טופלה כחירום ב-{:.0%} מהמקרים"
+                        " והצריכה 5 יחידות ומעלה ב-{:.0%} (בממוצע {:.1f} יחידות).").format(
+            triage["similar_calls"] or 0, " (מדגם קטן)" if (triage["similar_calls"] or 0) < 200 else "",
+            triage["call_type_he"], triage["p_emergency"], triage["p_large"], triage["units_per_call"] or 0)
     if event.get("category") in cfg.HAZARD_FROM_TARGET and exposure and exposure.get("dependent_names"):
         explanation += " מתקפה על שירות שתלויים בו: {}.".format(", ".join(exposure["dependent_names"]))
     if cascade >= growth and cascade > 0:
@@ -172,4 +185,5 @@ def risk(event: dict, services: Dict[str, dict], city_population: Optional[int],
         "level": level(score),
         "components": {k: round(v, 1) for k, v in components.items()},
         "explanation": explanation,
+        "real_data": triage,           # what real 911 calls of this kind needed, or null
     }

@@ -30,6 +30,11 @@ DEFAULT_SEVERITY = 3
 # criticality / 5 among those services. Ransomware on the telephony that feeds the city hotline
 # is a threat to residents who cannot call for help, not an IT ticket.
 HAZARD_FROM_TARGET = ("cyber",)
+# For reports that are a fire / collapse / gas / explosion / hazmat / rescue / traffic call, the
+# danger is learned from real 911 calls instead (ml/triage: logistic regression on 778,154 San
+# Francisco calls, tested on 2024): the chance that such a call needs 5+ units, relative to a
+# building fire at top priority. Reports the 911 data cannot speak for keep HAZARD above.
+USE_TRIAGE_MODEL = True
 
 # Population below this counts as 0 on the population component (log scale up to the city).
 # A report without affected_population counts the residents served by the services it hits.

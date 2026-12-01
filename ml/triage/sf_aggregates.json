@@ -1,0 +1,5469 @@
+{
+ "source": "data.sf.gov nuek-vuh3 (SF Fire/EMS dispatched calls), fetched 2026-12-01",
+ "periods": {
+  "train": "call_date >= '2019-01-01T00:00:00' AND call_date < '2023-01-01T00:00:00'",
+  "val": "call_date >= '2023-01-01T00:00:00' AND call_date < '2024-01-01T00:00:00'",
+  "test": "call_date >= '2024-01-01T00:00:00' AND call_date < '2025-01-01T00:00:00'"
+ },
+ "train": {
+  "calls": [
+   {
+    "call_type": "Administrative",
+    "original_priority": "2",
+    "n": "16"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "3",
+    "n": "9"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "I",
+    "n": "27"
+   },
+   {
+    "call_type": "Aircraft Emergency",
+    "original_priority": "3",
+    "n": "1"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "2",
+    "n": "16"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "3",
+    "n": "49801"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "A",
+    "n": "82"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "B",
+    "n": "206"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "C",
+    "n": "35"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "E",
+    "n": "2"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "I",
+    "n": "6"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "2",
+    "n": "3"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "3",
+    "n": "20"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "A",
+    "n": "22"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "B",
+    "n": "32"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "C",
+    "n": "12"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "1",
+    "n": "2"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "2",
+    "n": "4940"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "3",
+    "n": "8773"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "A",
+    "n": "365"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "B",
+    "n": "209"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "C",
+    "n": "57"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "E",
+    "n": "1"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "I",
+    "n": "17"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "3",
+    "n": "37"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "2",
+    "n": "6"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "3",
+    "n": "5538"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "A",
+    "n": "60"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "B",
+    "n": "42"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "C",
+    "n": "24"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "I",
+    "n": "5"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "2",
+    "n": "3"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "3",
+    "n": "3503"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "A",
+    "n": "15"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "B",
+    "n": "17"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "C",
+    "n": "7"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "3",
+    "n": "51"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "A",
+    "n": "46"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "C",
+    "n": "2"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "3",
+    "n": "30"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "A",
+    "n": "6"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "3",
+    "n": "579"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "A",
+    "n": "21"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "B",
+    "n": "60"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "C",
+    "n": "14"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "I",
+    "n": "2"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "3",
+    "n": "3761"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "A",
+    "n": "27"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "B",
+    "n": "15"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "C",
+    "n": "10"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "I",
+    "n": "4"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "3",
+    "n": "107"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "A",
+    "n": "19"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "B",
+    "n": "7"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "3",
+    "n": "27"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "2",
+    "n": "16"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "3",
+    "n": "57"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "E",
+    "n": "2"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Marine Fire",
+    "original_priority": "3",
+    "n": "10"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "1",
+    "n": "12766"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "2",
+    "n": "161727"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "3",
+    "n": "180655"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "A",
+    "n": "50718"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "B",
+    "n": "24999"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "C",
+    "n": "17062"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "E",
+    "n": "13623"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "I",
+    "n": "1731"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "T",
+    "n": "27"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "3",
+    "n": "27"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "I",
+    "n": "14"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "3",
+    "n": "575"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "A",
+    "n": "5"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "B",
+    "n": "4"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "C",
+    "n": "4"
+   },
+   {
+    "call_type": "Oil Spill",
+    "original_priority": "3",
+    "n": "1"
+   },
+   {
+    "call_type": "Oil Spill",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "1",
+    "n": "380"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "2",
+    "n": "464"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "3",
+    "n": "4511"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "A",
+    "n": "2953"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "B",
+    "n": "2490"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "C",
+    "n": "1262"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "E",
+    "n": "17"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "I",
+    "n": "211"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "1",
+    "n": "3"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "2",
+    "n": "20"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "3",
+    "n": "14261"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "A",
+    "n": "1455"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "B",
+    "n": "552"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "C",
+    "n": "191"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "I",
+    "n": "27"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "2",
+    "n": "4"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "3",
+    "n": "2143"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "A",
+    "n": "28"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "B",
+    "n": "16"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "C",
+    "n": "6"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "I",
+    "n": "3"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "3",
+    "n": "12463"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "A",
+    "n": "78"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "B",
+    "n": "62"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "C",
+    "n": "19"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "I",
+    "n": "5"
+   },
+   {
+    "call_type": "Suspicious Package",
+    "original_priority": "3",
+    "n": "4"
+   },
+   {
+    "call_type": "Suspicious Package",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "Suspicious Package",
+    "original_priority": "B",
+    "n": "2"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "2",
+    "n": "1305"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "3",
+    "n": "6495"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "A",
+    "n": "6274"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "B",
+    "n": "2515"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "C",
+    "n": "50"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "E",
+    "n": "4"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "I",
+    "n": "42"
+   },
+   {
+    "call_type": "Train / Rail Fire",
+    "original_priority": "3",
+    "n": "5"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "3",
+    "n": "26"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "3",
+    "n": "1543"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "A",
+    "n": "61"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "B",
+    "n": "46"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "C",
+    "n": "23"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "I",
+    "n": "4"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "3",
+    "n": "31"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "1",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "2",
+    "n": "3"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "3",
+    "n": "673"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "A",
+    "n": "41"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "B",
+    "n": "2"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "C",
+    "n": "14"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "E",
+    "n": "5"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "I",
+    "n": "2"
+   }
+  ],
+  "emergency": [
+   {
+    "call_type": "Administrative",
+    "original_priority": "2",
+    "n": "14"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "3",
+    "n": "9"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "I",
+    "n": "27"
+   },
+   {
+    "call_type": "Aircraft Emergency",
+    "original_priority": "3",
+    "n": "1"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "2",
+    "n": "14"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "3",
+    "n": "49800"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "A",
+    "n": "82"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "B",
+    "n": "205"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "C",
+    "n": "35"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "E",
+    "n": "2"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "I",
+    "n": "6"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "3",
+    "n": "19"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "A",
+    "n": "22"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "B",
+    "n": "31"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "C",
+    "n": "12"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "1",
+    "n": "1"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "2",
+    "n": "105"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "3",
+    "n": "8636"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "A",
+    "n": "349"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "B",
+    "n": "183"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "C",
+    "n": "53"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "E",
+    "n": "1"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "I",
+    "n": "16"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "3",
+    "n": "37"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "2",
+    "n": "6"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "3",
+    "n": "5536"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "A",
+    "n": "60"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "B",
+    "n": "42"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "C",
+    "n": "24"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "I",
+    "n": "5"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "2",
+    "n": "3"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "3",
+    "n": "3503"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "A",
+    "n": "14"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "B",
+    "n": "17"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "C",
+    "n": "7"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "3",
+    "n": "51"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "A",
+    "n": "46"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "C",
+    "n": "2"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "3",
+    "n": "30"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "A",
+    "n": "6"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "3",
+    "n": "578"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "A",
+    "n": "21"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "B",
+    "n": "60"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "C",
+    "n": "14"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "I",
+    "n": "2"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "3",
+    "n": "3761"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "A",
+    "n": "27"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "B",
+    "n": "15"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "C",
+    "n": "10"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "I",
+    "n": "4"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "3",
+    "n": "107"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "A",
+    "n": "19"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "B",
+    "n": "7"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "3",
+    "n": "27"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "2",
+    "n": "16"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "3",
+    "n": "57"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "E",
+    "n": "2"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Marine Fire",
+    "original_priority": "3",
+    "n": "10"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "1",
+    "n": "117"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "2",
+    "n": "13044"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "3",
+    "n": "165889"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "A",
+    "n": "13781"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "B",
+    "n": "6669"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "C",
+    "n": "6164"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "E",
+    "n": "12619"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "I",
+    "n": "611"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "T",
+    "n": "6"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "3",
+    "n": "27"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "I",
+    "n": "14"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "3",
+    "n": "575"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "A",
+    "n": "5"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "B",
+    "n": "4"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "C",
+    "n": "4"
+   },
+   {
+    "call_type": "Oil Spill",
+    "original_priority": "3",
+    "n": "1"
+   },
+   {
+    "call_type": "Oil Spill",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "1",
+    "n": "9"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "2",
+    "n": "144"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "3",
+    "n": "4406"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "A",
+    "n": "2275"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "B",
+    "n": "1741"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "C",
+    "n": "569"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "E",
+    "n": "17"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "I",
+    "n": "166"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "1",
+    "n": "3"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "2",
+    "n": "18"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "3",
+    "n": "14260"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "A",
+    "n": "1455"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "B",
+    "n": "552"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "C",
+    "n": "191"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "I",
+    "n": "27"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "2",
+    "n": "4"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "3",
+    "n": "2143"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "A",
+    "n": "28"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "B",
+    "n": "16"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "C",
+    "n": "6"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "I",
+    "n": "3"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "3",
+    "n": "12462"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "A",
+    "n": "78"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "B",
+    "n": "62"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "C",
+    "n": "19"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "I",
+    "n": "5"
+   },
+   {
+    "call_type": "Suspicious Package",
+    "original_priority": "3",
+    "n": "4"
+   },
+   {
+    "call_type": "Suspicious Package",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "Suspicious Package",
+    "original_priority": "B",
+    "n": "2"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "2",
+    "n": "227"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "3",
+    "n": "6405"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "A",
+    "n": "5732"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "B",
+    "n": "1820"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "C",
+    "n": "44"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "E",
+    "n": "4"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "I",
+    "n": "36"
+   },
+   {
+    "call_type": "Train / Rail Fire",
+    "original_priority": "3",
+    "n": "5"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "3",
+    "n": "26"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "3",
+    "n": "1540"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "A",
+    "n": "61"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "B",
+    "n": "46"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "C",
+    "n": "23"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "I",
+    "n": "4"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "3",
+    "n": "31"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "1",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "2",
+    "n": "3"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "3",
+    "n": "673"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "A",
+    "n": "41"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "B",
+    "n": "2"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "C",
+    "n": "14"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "E",
+    "n": "5"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "I",
+    "n": "2"
+   }
+  ],
+  "large": [
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "B",
+    "n": "2"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "C",
+    "n": "2"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "B",
+    "n": "58"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "2",
+    "n": "6"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "3",
+    "n": "24"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "3",
+    "n": "65"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "3",
+    "n": "14"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "B",
+    "n": "2"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "C",
+    "n": "109"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "C",
+    "n": "10"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "3",
+    "n": "750"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "2",
+    "n": "4"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "A",
+    "n": "10"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "3",
+    "n": "295"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "1",
+    "n": "5"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "3",
+    "n": "5"
+   },
+   {
+    "call_type": "Suspicious Package",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "3",
+    "n": "646"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "1",
+    "n": "1"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "A",
+    "n": "70"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "E",
+    "n": "4"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "3",
+    "n": "21"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "A",
+    "n": "37"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "E",
+    "n": "1293"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "3",
+    "n": "12"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "3",
+    "n": "204"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "3",
+    "n": "9"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "B",
+    "n": "36"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "C",
+    "n": "9"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "E",
+    "n": "1"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "3",
+    "n": "38"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "E",
+    "n": "1"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "3",
+    "n": "22"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "C",
+    "n": "13"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "B",
+    "n": "3"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "B",
+    "n": "2"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "3",
+    "n": "1005"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "3",
+    "n": "3272"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "B",
+    "n": "151"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "B",
+    "n": "2"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "2",
+    "n": "68"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "3",
+    "n": "6"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "1",
+    "n": "1"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "3",
+    "n": "24"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "C",
+    "n": "18"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "A",
+    "n": "967"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "3",
+    "n": "1"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "A",
+    "n": "2"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "I",
+    "n": "3"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "3",
+    "n": "6373"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "I",
+    "n": "5"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "3",
+    "n": "17"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "A",
+    "n": "2"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "I",
+    "n": "2"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "3",
+    "n": "9"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "I",
+    "n": "6"
+   },
+   {
+    "call_type": "Suspicious Package",
+    "original_priority": "3",
+    "n": "1"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "3",
+    "n": "13"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "2",
+    "n": "359"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "E",
+    "n": "2"
+   },
+   {
+    "call_type": "Train / Rail Fire",
+    "original_priority": "3",
+    "n": "5"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "B",
+    "n": "199"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "A",
+    "n": "5"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "3",
+    "n": "22"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "A",
+    "n": "77"
+   },
+   {
+    "call_type": "Marine Fire",
+    "original_priority": "3",
+    "n": "8"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "I",
+    "n": "7"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "A",
+    "n": "1505"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "I",
+    "n": "14"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "3",
+    "n": "73"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "3",
+    "n": "21"
+   }
+  ],
+  "units": [
+   {
+    "call_type": "Administrative",
+    "n": "72"
+   },
+   {
+    "call_type": "Aircraft Emergency",
+    "n": "1"
+   },
+   {
+    "call_type": "Alarms",
+    "n": "154076"
+   },
+   {
+    "call_type": "Assist Police",
+    "n": "150"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "n": "17816"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "n": "195"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "n": "6135"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "n": "3994"
+   },
+   {
+    "call_type": "Explosion",
+    "n": "387"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "n": "171"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "n": "1166"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "n": "8843"
+   },
+   {
+    "call_type": "HazMat",
+    "n": "356"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "n": "247"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "n": "401"
+   },
+   {
+    "call_type": "Marine Fire",
+    "n": "109"
+   },
+   {
+    "call_type": "Medical Incident",
+    "n": "851673"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "n": "141"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "n": "917"
+   },
+   {
+    "call_type": "Oil Spill",
+    "n": "2"
+   },
+   {
+    "call_type": "Other",
+    "n": "18534"
+   },
+   {
+    "call_type": "Outside Fire",
+    "n": "21304"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "n": "3024"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "n": "86313"
+   },
+   {
+    "call_type": "Suspicious Package",
+    "n": "32"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "n": "48412"
+   },
+   {
+    "call_type": "Train / Rail Fire",
+    "n": "61"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "n": "322"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "n": "4083"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "n": "247"
+   },
+   {
+    "call_type": "Water Rescue",
+    "n": "9066"
+   }
+  ]
+ },
+ "val": {
+  "calls": [
+   {
+    "call_type": "Administrative",
+    "original_priority": "1",
+    "n": "1"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "2",
+    "n": "3"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "3",
+    "n": "4"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "I",
+    "n": "11"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "1",
+    "n": "1"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "2",
+    "n": "7"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "3",
+    "n": "15159"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "A",
+    "n": "15"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "B",
+    "n": "44"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "C",
+    "n": "16"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "3",
+    "n": "4"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "B",
+    "n": "2"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "C",
+    "n": "2"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "1",
+    "n": "1"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "2",
+    "n": "2878"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "3",
+    "n": "1664"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "A",
+    "n": "98"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "B",
+    "n": "54"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "C",
+    "n": "10"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "I",
+    "n": "7"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "3",
+    "n": "16"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "B",
+    "n": "2"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "2",
+    "n": "3"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "3",
+    "n": "1926"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "A",
+    "n": "12"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "B",
+    "n": "11"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "C",
+    "n": "5"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "3",
+    "n": "1045"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "C",
+    "n": "4"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "3",
+    "n": "18"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "A",
+    "n": "5"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "3",
+    "n": "10"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "E",
+    "n": "1"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "3",
+    "n": "152"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "A",
+    "n": "4"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "B",
+    "n": "12"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "C",
+    "n": "3"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "I",
+    "n": "4"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "2",
+    "n": "4"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "3",
+    "n": "1329"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "A",
+    "n": "5"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "B",
+    "n": "5"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "C",
+    "n": "6"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "3",
+    "n": "32"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "A",
+    "n": "4"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "3",
+    "n": "3"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "2",
+    "n": "5"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "3",
+    "n": "14"
+   },
+   {
+    "call_type": "Lightning Strike (Investigation)",
+    "original_priority": "3",
+    "n": "2"
+   },
+   {
+    "call_type": "Marine Fire",
+    "original_priority": "3",
+    "n": "1"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "1",
+    "n": "5275"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "2",
+    "n": "45825"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "3",
+    "n": "49919"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "A",
+    "n": "12640"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "B",
+    "n": "4543"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "C",
+    "n": "3832"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "E",
+    "n": "6217"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "I",
+    "n": "381"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "3",
+    "n": "14"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "I",
+    "n": "4"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "3",
+    "n": "168"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "A",
+    "n": "2"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "1",
+    "n": "502"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "2",
+    "n": "112"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "3",
+    "n": "1386"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "A",
+    "n": "1125"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "B",
+    "n": "990"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "C",
+    "n": "836"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "E",
+    "n": "7"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "I",
+    "n": "430"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "2",
+    "n": "8"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "3",
+    "n": "5601"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "A",
+    "n": "459"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "B",
+    "n": "204"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "C",
+    "n": "57"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "2",
+    "n": "3"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "3",
+    "n": "569"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "A",
+    "n": "4"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "B",
+    "n": "4"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "C",
+    "n": "2"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "3",
+    "n": "1868"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "A",
+    "n": "28"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "B",
+    "n": "12"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "C",
+    "n": "8"
+   },
+   {
+    "call_type": "Suspicious Package",
+    "original_priority": "3",
+    "n": "2"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "2",
+    "n": "32"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "3",
+    "n": "1909"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "A",
+    "n": "1877"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "B",
+    "n": "487"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "C",
+    "n": "14"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "I",
+    "n": "10"
+   },
+   {
+    "call_type": "Train / Rail Fire",
+    "original_priority": "3",
+    "n": "2"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "3",
+    "n": "8"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "A",
+    "n": "2"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "3",
+    "n": "388"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "A",
+    "n": "18"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "B",
+    "n": "4"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "C",
+    "n": "6"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "3",
+    "n": "8"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "2",
+    "n": "3"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "3",
+    "n": "141"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "A",
+    "n": "10"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "I",
+    "n": "1"
+   }
+  ],
+  "emergency": [
+   {
+    "call_type": "Administrative",
+    "original_priority": "1",
+    "n": "1"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "3",
+    "n": "4"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "I",
+    "n": "11"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "1",
+    "n": "1"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "2",
+    "n": "6"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "3",
+    "n": "15159"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "A",
+    "n": "15"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "B",
+    "n": "44"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "C",
+    "n": "16"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "3",
+    "n": "4"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "A",
+    "n": "2"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "B",
+    "n": "2"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "C",
+    "n": "2"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "2",
+    "n": "27"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "3",
+    "n": "1574"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "A",
+    "n": "84"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "B",
+    "n": "45"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "C",
+    "n": "10"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "I",
+    "n": "7"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "3",
+    "n": "16"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "B",
+    "n": "2"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "2",
+    "n": "3"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "3",
+    "n": "1925"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "A",
+    "n": "12"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "B",
+    "n": "11"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "C",
+    "n": "5"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "3",
+    "n": "1045"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "C",
+    "n": "4"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "3",
+    "n": "18"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "A",
+    "n": "5"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "3",
+    "n": "10"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "E",
+    "n": "1"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "3",
+    "n": "152"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "A",
+    "n": "4"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "B",
+    "n": "12"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "C",
+    "n": "3"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "I",
+    "n": "4"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "2",
+    "n": "4"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "3",
+    "n": "1329"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "A",
+    "n": "5"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "B",
+    "n": "5"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "C",
+    "n": "6"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "3",
+    "n": "32"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "A",
+    "n": "4"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "3",
+    "n": "3"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "2",
+    "n": "5"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "3",
+    "n": "14"
+   },
+   {
+    "call_type": "Lightning Strike (Investigation)",
+    "original_priority": "3",
+    "n": "2"
+   },
+   {
+    "call_type": "Marine Fire",
+    "original_priority": "3",
+    "n": "1"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "1",
+    "n": "55"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "2",
+    "n": "5070"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "3",
+    "n": "46098"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "A",
+    "n": "3662"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "B",
+    "n": "1400"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "C",
+    "n": "1567"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "E",
+    "n": "5909"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "I",
+    "n": "87"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "3",
+    "n": "14"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "I",
+    "n": "4"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "3",
+    "n": "168"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "A",
+    "n": "2"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "1",
+    "n": "7"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "2",
+    "n": "52"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "3",
+    "n": "1363"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "A",
+    "n": "490"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "B",
+    "n": "412"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "C",
+    "n": "144"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "E",
+    "n": "6"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "I",
+    "n": "402"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "2",
+    "n": "8"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "3",
+    "n": "5601"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "A",
+    "n": "459"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "B",
+    "n": "204"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "C",
+    "n": "57"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "2",
+    "n": "3"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "3",
+    "n": "569"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "A",
+    "n": "4"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "B",
+    "n": "4"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "C",
+    "n": "2"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "3",
+    "n": "1868"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "A",
+    "n": "28"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "B",
+    "n": "12"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "C",
+    "n": "8"
+   },
+   {
+    "call_type": "Suspicious Package",
+    "original_priority": "3",
+    "n": "2"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "2",
+    "n": "20"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "3",
+    "n": "1899"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "A",
+    "n": "1874"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "B",
+    "n": "479"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "C",
+    "n": "13"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "I",
+    "n": "10"
+   },
+   {
+    "call_type": "Train / Rail Fire",
+    "original_priority": "3",
+    "n": "2"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "3",
+    "n": "8"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "A",
+    "n": "2"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "3",
+    "n": "388"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "A",
+    "n": "18"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "B",
+    "n": "4"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "C",
+    "n": "6"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "3",
+    "n": "8"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "2",
+    "n": "3"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "3",
+    "n": "141"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "A",
+    "n": "10"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "I",
+    "n": "1"
+   }
+  ],
+  "large": [
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "B",
+    "n": "11"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "3",
+    "n": "6"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "3",
+    "n": "21"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "3",
+    "n": "4"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "C",
+    "n": "60"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "1",
+    "n": "1"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "3",
+    "n": "307"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "A",
+    "n": "2"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "2",
+    "n": "3"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "3",
+    "n": "23"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "3",
+    "n": "5"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "1",
+    "n": "10"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "E",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "3",
+    "n": "135"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "A",
+    "n": "24"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "A",
+    "n": "10"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "3",
+    "n": "6"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "E",
+    "n": "1202"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "3",
+    "n": "3"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "3",
+    "n": "79"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "B",
+    "n": "10"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "C",
+    "n": "2"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "3",
+    "n": "4"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "3",
+    "n": "5"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Lightning Strike (Investigation)",
+    "original_priority": "3",
+    "n": "2"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "A",
+    "n": "2"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "3",
+    "n": "233"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "3",
+    "n": "1356"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "B",
+    "n": "64"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "3",
+    "n": "3"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "1",
+    "n": "1"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "3",
+    "n": "3"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "C",
+    "n": "6"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "A",
+    "n": "224"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "I",
+    "n": "2"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "3",
+    "n": "1500"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "3",
+    "n": "7"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "3",
+    "n": "6"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Suspicious Package",
+    "original_priority": "3",
+    "n": "1"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "3",
+    "n": "4"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "2",
+    "n": "162"
+   },
+   {
+    "call_type": "Train / Rail Fire",
+    "original_priority": "3",
+    "n": "2"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "B",
+    "n": "39"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "3",
+    "n": "3"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "A",
+    "n": "16"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "I",
+    "n": "2"
+   },
+   {
+    "call_type": "Marine Fire",
+    "original_priority": "3",
+    "n": "1"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "A",
+    "n": "429"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "I",
+    "n": "8"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "3",
+    "n": "17"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "3",
+    "n": "5"
+   }
+  ],
+  "units": [
+   {
+    "call_type": "Administrative",
+    "n": "34"
+   },
+   {
+    "call_type": "Alarms",
+    "n": "47052"
+   },
+   {
+    "call_type": "Assist Police",
+    "n": "21"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "n": "5666"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "n": "87"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "n": "2144"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "n": "1172"
+   },
+   {
+    "call_type": "Explosion",
+    "n": "97"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "n": "52"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "n": "269"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "n": "3169"
+   },
+   {
+    "call_type": "HazMat",
+    "n": "94"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "n": "45"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "n": "75"
+   },
+   {
+    "call_type": "Lightning Strike (Investigation)",
+    "n": "12"
+   },
+   {
+    "call_type": "Marine Fire",
+    "n": "15"
+   },
+   {
+    "call_type": "Medical Incident",
+    "n": "252327"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "n": "59"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "n": "274"
+   },
+   {
+    "call_type": "Other",
+    "n": "8007"
+   },
+   {
+    "call_type": "Outside Fire",
+    "n": "7231"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "n": "801"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "n": "17531"
+   },
+   {
+    "call_type": "Suspicious Package",
+    "n": "8"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "n": "12288"
+   },
+   {
+    "call_type": "Train / Rail Fire",
+    "n": "36"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "n": "115"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "n": "1033"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "n": "90"
+   },
+   {
+    "call_type": "Water Rescue",
+    "n": "1881"
+   }
+  ]
+ },
+ "test": {
+  "calls": [
+   {
+    "call_type": "Administrative",
+    "original_priority": "2",
+    "n": "4"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "3",
+    "n": "8"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "E",
+    "n": "1"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "I",
+    "n": "4"
+   },
+   {
+    "call_type": "Aircraft Emergency",
+    "original_priority": "3",
+    "n": "1"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "2",
+    "n": "5"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "3",
+    "n": "16496"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "A",
+    "n": "17"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "B",
+    "n": "36"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "C",
+    "n": "5"
+   },
+   {
+    "call_type": "Alarms",
+    "n": "72"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "3",
+    "n": "1"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "A",
+    "n": "5"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "B",
+    "n": "4"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "C",
+    "n": "3"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "2",
+    "n": "4525"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "3",
+    "n": "1749"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "A",
+    "n": "89"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "B",
+    "n": "85"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "C",
+    "n": "10"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "I",
+    "n": "5"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "n": "35"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "3",
+    "n": "8"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "3",
+    "n": "1708"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "A",
+    "n": "11"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "B",
+    "n": "6"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "C",
+    "n": "3"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "n": "8"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "3",
+    "n": "1118"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "A",
+    "n": "4"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "C",
+    "n": "2"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "3",
+    "n": "16"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "A",
+    "n": "9"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "3",
+    "n": "22"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "3",
+    "n": "134"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "A",
+    "n": "5"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "B",
+    "n": "9"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "C",
+    "n": "3"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "n": "1"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "3",
+    "n": "1205"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "B",
+    "n": "4"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "I",
+    "n": "2"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "n": "5"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "3",
+    "n": "23"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "C",
+    "n": "2"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "3",
+    "n": "5"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "3",
+    "n": "12"
+   },
+   {
+    "call_type": "Marine Fire",
+    "original_priority": "3",
+    "n": "4"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "1",
+    "n": "5450"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "2",
+    "n": "46054"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "3",
+    "n": "51523"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "A",
+    "n": "12183"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "B",
+    "n": "3912"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "C",
+    "n": "3559"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "E",
+    "n": "6248"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "I",
+    "n": "254"
+   },
+   {
+    "call_type": "Medical Incident",
+    "n": "544"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "3",
+    "n": "18"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "I",
+    "n": "6"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "n": "2"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "3",
+    "n": "175"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "1",
+    "n": "2974"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "2",
+    "n": "130"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "3",
+    "n": "1239"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "A",
+    "n": "1392"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "B",
+    "n": "1078"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "C",
+    "n": "985"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "E",
+    "n": "8"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "I",
+    "n": "58"
+   },
+   {
+    "call_type": "Other",
+    "n": "41"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "2",
+    "n": "6"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "3",
+    "n": "5642"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "A",
+    "n": "243"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "B",
+    "n": "108"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "C",
+    "n": "55"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "I",
+    "n": "3"
+   },
+   {
+    "call_type": "Outside Fire",
+    "n": "38"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "3",
+    "n": "526"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "A",
+    "n": "5"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "n": "1"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "3",
+    "n": "1770"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "A",
+    "n": "25"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "B",
+    "n": "6"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "C",
+    "n": "3"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "n": "6"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "2",
+    "n": "19"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "3",
+    "n": "1799"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "A",
+    "n": "1899"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "B",
+    "n": "551"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "C",
+    "n": "10"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "E",
+    "n": "1"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "I",
+    "n": "16"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "n": "15"
+   },
+   {
+    "call_type": "Train / Rail Fire",
+    "original_priority": "3",
+    "n": "4"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "3",
+    "n": "9"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "3",
+    "n": "390"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "A",
+    "n": "8"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "B",
+    "n": "9"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "C",
+    "n": "6"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "I",
+    "n": "2"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "3",
+    "n": "8"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "1",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "3",
+    "n": "135"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "A",
+    "n": "10"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "C",
+    "n": "4"
+   }
+  ],
+  "emergency": [
+   {
+    "call_type": "Administrative",
+    "original_priority": "2",
+    "n": "4"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "3",
+    "n": "8"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "E",
+    "n": "1"
+   },
+   {
+    "call_type": "Administrative",
+    "original_priority": "I",
+    "n": "4"
+   },
+   {
+    "call_type": "Aircraft Emergency",
+    "original_priority": "3",
+    "n": "1"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "2",
+    "n": "5"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "3",
+    "n": "16495"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "A",
+    "n": "17"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "B",
+    "n": "36"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "C",
+    "n": "5"
+   },
+   {
+    "call_type": "Alarms",
+    "n": "72"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "3",
+    "n": "1"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "A",
+    "n": "5"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "B",
+    "n": "4"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "C",
+    "n": "3"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "2",
+    "n": "36"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "3",
+    "n": "1684"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "A",
+    "n": "69"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "B",
+    "n": "43"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "C",
+    "n": "5"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "I",
+    "n": "4"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "n": "9"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "3",
+    "n": "8"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "3",
+    "n": "1708"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "A",
+    "n": "11"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "B",
+    "n": "6"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "C",
+    "n": "3"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "n": "8"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "3",
+    "n": "1117"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "A",
+    "n": "4"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "C",
+    "n": "2"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "3",
+    "n": "16"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "A",
+    "n": "9"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "3",
+    "n": "22"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "3",
+    "n": "134"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "A",
+    "n": "5"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "B",
+    "n": "9"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "C",
+    "n": "3"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "n": "1"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "3",
+    "n": "1205"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "A",
+    "n": "3"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "B",
+    "n": "4"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "I",
+    "n": "2"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "n": "5"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "3",
+    "n": "23"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "C",
+    "n": "2"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "3",
+    "n": "5"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "3",
+    "n": "12"
+   },
+   {
+    "call_type": "Marine Fire",
+    "original_priority": "3",
+    "n": "4"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "1",
+    "n": "64"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "2",
+    "n": "4630"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "3",
+    "n": "47680"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "A",
+    "n": "3645"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "B",
+    "n": "1215"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "C",
+    "n": "1441"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "E",
+    "n": "5945"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "I",
+    "n": "85"
+   },
+   {
+    "call_type": "Medical Incident",
+    "n": "250"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "3",
+    "n": "18"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "I",
+    "n": "6"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "n": "2"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "3",
+    "n": "175"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "1",
+    "n": "1"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "2",
+    "n": "43"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "3",
+    "n": "1197"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "A",
+    "n": "503"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "B",
+    "n": "316"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "C",
+    "n": "128"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "E",
+    "n": "8"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "I",
+    "n": "22"
+   },
+   {
+    "call_type": "Other",
+    "n": "15"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "2",
+    "n": "6"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "3",
+    "n": "5642"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "A",
+    "n": "242"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "B",
+    "n": "108"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "C",
+    "n": "55"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "I",
+    "n": "3"
+   },
+   {
+    "call_type": "Outside Fire",
+    "n": "38"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "3",
+    "n": "526"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "A",
+    "n": "5"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "n": "1"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "3",
+    "n": "1770"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "A",
+    "n": "25"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "B",
+    "n": "6"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "C",
+    "n": "3"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "n": "6"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "2",
+    "n": "15"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "3",
+    "n": "1795"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "A",
+    "n": "1893"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "B",
+    "n": "545"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "C",
+    "n": "10"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "E",
+    "n": "1"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "I",
+    "n": "16"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "n": "15"
+   },
+   {
+    "call_type": "Train / Rail Fire",
+    "original_priority": "3",
+    "n": "4"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "3",
+    "n": "9"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "3",
+    "n": "390"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "A",
+    "n": "8"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "B",
+    "n": "9"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "C",
+    "n": "5"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "I",
+    "n": "2"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "3",
+    "n": "8"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "1",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "3",
+    "n": "135"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "A",
+    "n": "10"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "C",
+    "n": "4"
+   }
+  ],
+  "large": [
+   {
+    "call_type": "Aircraft Emergency",
+    "original_priority": "3",
+    "n": "1"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "B",
+    "n": "5"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "original_priority": "3",
+    "n": "8"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "3",
+    "n": "23"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "3",
+    "n": "10"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "C",
+    "n": "53"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "C",
+    "n": "3"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "3",
+    "n": "346"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Outside Fire",
+    "original_priority": "3",
+    "n": "33"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "3",
+    "n": "4"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "1",
+    "n": "10"
+   },
+   {
+    "call_type": "Alarms",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "3",
+    "n": "129"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "1",
+    "n": "1"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "A",
+    "n": "25"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "3",
+    "n": "3"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "A",
+    "n": "8"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "E",
+    "n": "771"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "3",
+    "n": "3"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "3",
+    "n": "54"
+   },
+   {
+    "call_type": "Outside Fire",
+    "n": "1"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "3",
+    "n": "3"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "B",
+    "n": "5"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "n": "5"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "original_priority": "3",
+    "n": "8"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "original_priority": "A",
+    "n": "2"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "original_priority": "3",
+    "n": "1"
+   },
+   {
+    "call_type": "Water Rescue",
+    "original_priority": "C",
+    "n": "4"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "2",
+    "n": "2"
+   },
+   {
+    "call_type": "Alarms",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "3",
+    "n": "208"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "3",
+    "n": "1029"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "B",
+    "n": "44"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "C",
+    "n": "1"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "2",
+    "n": "1"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "original_priority": "3",
+    "n": "2"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "original_priority": "3",
+    "n": "5"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "C",
+    "n": "3"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "A",
+    "n": "228"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "original_priority": "A",
+    "n": "2"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "n": "2"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "original_priority": "3",
+    "n": "1504"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "original_priority": "3",
+    "n": "6"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "original_priority": "I",
+    "n": "1"
+   },
+   {
+    "call_type": "HazMat",
+    "original_priority": "3",
+    "n": "1"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "original_priority": "I",
+    "n": "2"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "original_priority": "B",
+    "n": "1"
+   },
+   {
+    "call_type": "Explosion",
+    "original_priority": "3",
+    "n": "4"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "2",
+    "n": "127"
+   },
+   {
+    "call_type": "Assist Police",
+    "original_priority": "A",
+    "n": "1"
+   },
+   {
+    "call_type": "Train / Rail Fire",
+    "original_priority": "3",
+    "n": "3"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "original_priority": "2",
+    "n": "7"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "original_priority": "B",
+    "n": "54"
+   },
+   {
+    "call_type": "Medical Incident",
+    "n": "4"
+   },
+   {
+    "call_type": "Other",
+    "original_priority": "A",
+    "n": "17"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "original_priority": "3",
+    "n": "4"
+   },
+   {
+    "call_type": "Marine Fire",
+    "original_priority": "3",
+    "n": "3"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "A",
+    "n": "406"
+   },
+   {
+    "call_type": "Medical Incident",
+    "original_priority": "I",
+    "n": "6"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "original_priority": "3",
+    "n": "17"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "original_priority": "3",
+    "n": "3"
+   }
+  ],
+  "units": [
+   {
+    "call_type": "Administrative",
+    "n": "25"
+   },
+   {
+    "call_type": "Aircraft Emergency",
+    "n": "11"
+   },
+   {
+    "call_type": "Alarms",
+    "n": "51560"
+   },
+   {
+    "call_type": "Assist Police",
+    "n": "24"
+   },
+   {
+    "call_type": "Citizen Assist / Service Call",
+    "n": "7705"
+   },
+   {
+    "call_type": "Confined Space / Structure Collapse",
+    "n": "63"
+   },
+   {
+    "call_type": "Electrical Hazard",
+    "n": "1902"
+   },
+   {
+    "call_type": "Elevator / Escalator Rescue",
+    "n": "1218"
+   },
+   {
+    "call_type": "Explosion",
+    "n": "107"
+   },
+   {
+    "call_type": "Extrication / Entrapped (Machinery, Vehicle)",
+    "n": "122"
+   },
+   {
+    "call_type": "Fuel Spill",
+    "n": "258"
+   },
+   {
+    "call_type": "Gas Leak (Natural and LP Gases)",
+    "n": "2765"
+   },
+   {
+    "call_type": "HazMat",
+    "n": "79"
+   },
+   {
+    "call_type": "High Angle Rescue",
+    "n": "50"
+   },
+   {
+    "call_type": "Industrial Accidents",
+    "n": "75"
+   },
+   {
+    "call_type": "Marine Fire",
+    "n": "38"
+   },
+   {
+    "call_type": "Medical Incident",
+    "n": "246816"
+   },
+   {
+    "call_type": "Mutual Aid / Assist Outside Agency",
+    "n": "78"
+   },
+   {
+    "call_type": "Odor (Strange / Unknown)",
+    "n": "272"
+   },
+   {
+    "call_type": "Other",
+    "n": "10576"
+   },
+   {
+    "call_type": "Outside Fire",
+    "n": "6977"
+   },
+   {
+    "call_type": "Smoke Investigation (Outside)",
+    "n": "756"
+   },
+   {
+    "call_type": "Structure Fire / Smoke in Building",
+    "n": "17925"
+   },
+   {
+    "call_type": "Traffic Collision",
+    "n": "12171"
+   },
+   {
+    "call_type": "Train / Rail Fire",
+    "n": "37"
+   },
+   {
+    "call_type": "Train / Rail Incident",
+    "n": "91"
+   },
+   {
+    "call_type": "Vehicle Fire",
+    "n": "1026"
+   },
+   {
+    "call_type": "Watercraft in Distress",
+    "n": "88"
+   },
+   {
+    "call_type": "Water Rescue",
+    "n": "1840"
+   }
+  ]
+ }
+}

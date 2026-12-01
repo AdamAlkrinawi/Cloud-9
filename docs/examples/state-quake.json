@@ -11,72 +11,21 @@
     "map": "maps/beersheva.json"
   },
   "priority": [
-    "Q4",
     "Q1",
     "Q6",
+    "Q4",
     "Q2",
     "Q3",
     "Q9",
     "Q13",
     "Q7",
-    "Q5",
     "Q8",
     "Q10",
     "Q11",
-    "Q12"
+    "Q12",
+    "Q5"
   ],
   "events": [
-    {
-      "id": "Q4",
-      "timestamp": "2026-12-03T11:41:50+02:00",
-      "source": "police",
-      "source_reliability": 0.9,
-      "category": "emergency",
-      "title": "ניידת במקום: קריסה חלקית של בניין מגורים, לפחות 6 לכודים",
-      "description": "השוטרים מרחיקים סקרנים מההריסות ומבקשים צוות חילוץ ומד״א.",
-      "location": {
-        "lat": 31.25748,
-        "lng": 34.78668,
-        "area": "שכונה ב׳"
-      },
-      "affected_population": 40,
-      "severity_reported": 5,
-      "verified": true,
-      "status": "verified",
-      "raw": {
-        "osm_building": 370381370
-      },
-      "related_event_ids": [
-        "Q2",
-        "Q3"
-      ],
-      "incident_id": "INC-Q2",
-      "duplicate_of": [
-        "Q2",
-        "Q3"
-      ],
-      "confidence": {
-        "value": 0.99,
-        "base": 0.97,
-        "corroborated_by": [
-          "Q2",
-          "Q3"
-        ],
-        "flags": []
-      },
-      "risk": {
-        "score": 84.9,
-        "level": "critical",
-        "components": {
-          "criticality": 100.0,
-          "life_safety": 100.0,
-          "population": 100.0,
-          "trend": 0.0,
-          "certainty": 99.0
-        },
-        "explanation": "ציון 85: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100. מאושש על ידי Q2, Q3."
-      }
-    },
     {
       "id": "Q1",
       "timestamp": "2026-12-03T11:40:20+02:00",
@@ -112,7 +61,8 @@
           "trend": 0.0,
           "certainty": 98.0
         },
-        "explanation": "ציון 85: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100."
+        "explanation": "ציון 85: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100.",
+        "real_data": null
       }
     },
     {
@@ -160,7 +110,80 @@
           "trend": 0.0,
           "certainty": 98.0
         },
-        "explanation": "ציון 85: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100. מאושש על ידי Q5."
+        "explanation": "ציון 85: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100. לפי 14,545 קריאות 911 אמיתיות: שריפה במבנה טופלה כחירום ב-100% מהמקרים והצריכה 5 יחידות ומעלה ב-55% (בממוצע 7.1 יחידות). מאושש על ידי Q5.",
+        "real_data": {
+          "call_type": "Structure Fire / Smoke in Building",
+          "call_type_he": "שריפה במבנה",
+          "initial_priority": "3",
+          "p_emergency": 1.0,
+          "p_large": 0.549,
+          "danger": 1.0,
+          "units_per_call": 7.14,
+          "similar_calls": 14545,
+          "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
+        }
+      }
+    },
+    {
+      "id": "Q4",
+      "timestamp": "2026-12-03T11:41:50+02:00",
+      "source": "police",
+      "source_reliability": 0.9,
+      "category": "emergency",
+      "title": "ניידת במקום: קריסה חלקית של בניין מגורים, לפחות 6 לכודים",
+      "description": "השוטרים מרחיקים סקרנים מההריסות ומבקשים צוות חילוץ ומד״א.",
+      "location": {
+        "lat": 31.25748,
+        "lng": 34.78668,
+        "area": "שכונה ב׳"
+      },
+      "affected_population": 40,
+      "severity_reported": 5,
+      "verified": true,
+      "status": "verified",
+      "raw": {
+        "osm_building": 370381370
+      },
+      "related_event_ids": [
+        "Q2",
+        "Q3"
+      ],
+      "incident_id": "INC-Q2",
+      "duplicate_of": [
+        "Q2",
+        "Q3"
+      ],
+      "confidence": {
+        "value": 0.99,
+        "base": 0.97,
+        "corroborated_by": [
+          "Q2",
+          "Q3"
+        ],
+        "flags": []
+      },
+      "risk": {
+        "score": 83.3,
+        "level": "critical",
+        "components": {
+          "criticality": 100.0,
+          "life_safety": 96.4,
+          "population": 96.4,
+          "trend": 0.0,
+          "certainty": 99.0
+        },
+        "explanation": "ציון 83: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 96. לפי 60 קריאות 911 אמיתיות (מדגם קטן): קריסת מבנה טופלה כחירום ב-100% מהמקרים והצריכה 5 יחידות ומעלה ב-51% (בממוצע 4.7 יחידות). מאושש על ידי Q2, Q3.",
+        "real_data": {
+          "call_type": "Confined Space / Structure Collapse",
+          "call_type_he": "קריסת מבנה",
+          "initial_priority": "3",
+          "p_emergency": 1.0,
+          "p_large": 0.51,
+          "danger": 0.964,
+          "units_per_call": 4.7,
+          "similar_calls": 60,
+          "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
+        }
       }
     },
     {
@@ -203,16 +226,27 @@
         ]
       },
       "risk": {
-        "score": 83.3,
+        "score": 81.7,
         "level": "critical",
         "components": {
           "criticality": 100.0,
-          "life_safety": 100.0,
-          "population": 100.0,
+          "life_safety": 96.4,
+          "population": 96.4,
           "trend": 0.0,
           "certainty": 83.0
         },
-        "explanation": "ציון 83: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100. מאושש על ידי Q4."
+        "explanation": "ציון 82: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 96. לפי 60 קריאות 911 אמיתיות (מדגם קטן): קריסת מבנה טופלה כחירום ב-100% מהמקרים והצריכה 5 יחידות ומעלה ב-51% (בממוצע 4.7 יחידות). מאושש על ידי Q4.",
+        "real_data": {
+          "call_type": "Confined Space / Structure Collapse",
+          "call_type_he": "קריסת מבנה",
+          "initial_priority": "3",
+          "p_emergency": 1.0,
+          "p_large": 0.51,
+          "danger": 0.964,
+          "units_per_call": 4.7,
+          "similar_calls": 60,
+          "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
+        }
       }
     },
     {
@@ -255,16 +289,27 @@
         ]
       },
       "risk": {
-        "score": 83.3,
+        "score": 81.7,
         "level": "critical",
         "components": {
           "criticality": 100.0,
-          "life_safety": 100.0,
-          "population": 100.0,
+          "life_safety": 96.4,
+          "population": 96.4,
           "trend": 0.0,
           "certainty": 83.0
         },
-        "explanation": "ציון 83: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100. מאושש על ידי Q4."
+        "explanation": "ציון 82: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 96. לפי 60 קריאות 911 אמיתיות (מדגם קטן): קריסת מבנה טופלה כחירום ב-100% מהמקרים והצריכה 5 יחידות ומעלה ב-51% (בממוצע 4.7 יחידות). מאושש על ידי Q4.",
+        "real_data": {
+          "call_type": "Confined Space / Structure Collapse",
+          "call_type_he": "קריסת מבנה",
+          "initial_priority": "3",
+          "p_emergency": 1.0,
+          "p_large": 0.51,
+          "danger": 0.964,
+          "units_per_call": 4.7,
+          "similar_calls": 60,
+          "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
+        }
       }
     },
     {
@@ -308,7 +353,8 @@
           "trend": 39.3,
           "certainty": 97.0
         },
-        "explanation": "ציון 82: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 80. האירוע חלק מתקרית שמתרחבת."
+        "explanation": "ציון 82: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 80. האירוע חלק מתקרית שמתרחבת.",
+        "real_data": null
       }
     },
     {
@@ -344,16 +390,27 @@
         ]
       },
       "risk": {
-        "score": 81.0,
+        "score": 79.4,
         "level": "critical",
         "components": {
           "criticality": 100.0,
-          "life_safety": 100.0,
-          "population": 100.0,
+          "life_safety": 96.4,
+          "population": 96.4,
           "trend": 0.0,
           "certainty": 60.0
         },
-        "explanation": "ציון 81: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100."
+        "explanation": "ציון 79: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 96. לפי 60 קריאות 911 אמיתיות (מדגם קטן): קריסת מבנה טופלה כחירום ב-100% מהמקרים והצריכה 5 יחידות ומעלה ב-51% (בממוצע 4.7 יחידות).",
+        "real_data": {
+          "call_type": "Confined Space / Structure Collapse",
+          "call_type_he": "קריסת מבנה",
+          "initial_priority": "3",
+          "p_emergency": 1.0,
+          "p_large": 0.51,
+          "danger": 0.964,
+          "units_per_call": 4.7,
+          "similar_calls": 60,
+          "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
+        }
       }
     },
     {
@@ -395,57 +452,8 @@
           "trend": 90.0,
           "certainty": 97.0
         },
-        "explanation": "ציון 78: בעיקר קריטיות השירות 100 ואוכלוסייה מושפעת 74. צפויה פגיעה בשירות נוסף."
-      }
-    },
-    {
-      "id": "Q5",
-      "timestamp": "2026-12-03T11:41:10+02:00",
-      "source": "municipal_hotline",
-      "source_reliability": 0.6,
-      "category": "emergency",
-      "title": "ריח חזק של גז ברחוב בעיר העתיקה",
-      "description": "תושב מדווח על ריח גז ליד בניין ישן אחרי הרעידה.",
-      "location": {
-        "lat": 31.24062,
-        "lng": 34.78785,
-        "area": "העיר העתיקה"
-      },
-      "affected_population": 300,
-      "severity_reported": 4,
-      "verified": false,
-      "status": "new",
-      "raw": {
-        "osm_building": 369921886
-      },
-      "related_event_ids": [
-        "Q6"
-      ],
-      "incident_id": "INC-Q5",
-      "duplicate_of": [
-        "Q6"
-      ],
-      "confidence": {
-        "value": 0.83,
-        "base": 0.6,
-        "corroborated_by": [
-          "Q6"
-        ],
-        "flags": [
-          "unverified"
-        ]
-      },
-      "risk": {
-        "score": 68.3,
-        "level": "high",
-        "components": {
-          "criticality": 80.0,
-          "life_safety": 80.0,
-          "population": 80.0,
-          "trend": 0.0,
-          "certainty": 83.0
-        },
-        "explanation": "ציון 68: בעיקר קריטיות השירות 80 וסכנת חיים וביטחון 80. מאושש על ידי Q6."
+        "explanation": "ציון 78: בעיקר קריטיות השירות 100 ואוכלוסייה מושפעת 74. צפויה פגיעה בשירות נוסף.",
+        "real_data": null
       }
     },
     {
@@ -482,7 +490,8 @@
           "trend": 48.0,
           "certainty": 95.0
         },
-        "explanation": "ציון 67: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 100. צפויה פגיעה בשירות נוסף."
+        "explanation": "ציון 67: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 100. צפויה פגיעה בשירות נוסף.",
+        "real_data": null
       }
     },
     {
@@ -526,7 +535,8 @@
           "trend": 39.3,
           "certainty": 97.0
         },
-        "explanation": "ציון 66: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 90. האירוע חלק מתקרית שמתרחבת."
+        "explanation": "ציון 66: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 90. האירוע חלק מתקרית שמתרחבת.",
+        "real_data": null
       }
     },
     {
@@ -564,7 +574,8 @@
           "trend": 0.0,
           "certainty": 20.0
         },
-        "explanation": "ציון 62: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 100. המידע לא מאומת."
+        "explanation": "ציון 62: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 100. המידע לא מאומת.",
+        "real_data": null
       }
     },
     {
@@ -605,11 +616,117 @@
           "trend": 0.0,
           "certainty": 60.0
         },
-        "explanation": "ציון 51: בעיקר קריטיות השירות 60 וסכנת חיים וביטחון 60."
+        "explanation": "ציון 51: בעיקר קריטיות השירות 60 וסכנת חיים וביטחון 60.",
+        "real_data": null
+      }
+    },
+    {
+      "id": "Q5",
+      "timestamp": "2026-12-03T11:41:10+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "ריח חזק של גז ברחוב בעיר העתיקה",
+      "description": "תושב מדווח על ריח גז ליד בניין ישן אחרי הרעידה.",
+      "location": {
+        "lat": 31.24062,
+        "lng": 34.78785,
+        "area": "העיר העתיקה"
+      },
+      "affected_population": 300,
+      "severity_reported": 4,
+      "verified": false,
+      "status": "new",
+      "raw": {
+        "osm_building": 369921886
+      },
+      "related_event_ids": [
+        "Q6"
+      ],
+      "incident_id": "INC-Q5",
+      "duplicate_of": [
+        "Q6"
+      ],
+      "confidence": {
+        "value": 0.83,
+        "base": 0.6,
+        "corroborated_by": [
+          "Q6"
+        ],
+        "flags": [
+          "unverified"
+        ]
+      },
+      "risk": {
+        "score": 50.8,
+        "level": "high",
+        "components": {
+          "criticality": 80.0,
+          "life_safety": 41.2,
+          "population": 41.2,
+          "trend": 0.0,
+          "certainty": 83.0
+        },
+        "explanation": "ציון 51: בעיקר קריטיות השירות 80 וסכנת חיים וביטחון 41. לפי 5,168 קריאות 911 אמיתיות: דליפת גז טופלה כחירום ב-100% מהמקרים והצריכה 5 יחידות ומעלה ב-2% (בממוצע 2.3 יחידות). מאושש על ידי Q6.",
+        "real_data": {
+          "call_type": "Gas Leak (Natural and LP Gases)",
+          "call_type_he": "דליפת גז",
+          "initial_priority": "3",
+          "p_emergency": 1.0,
+          "p_large": 0.017,
+          "danger": 0.515,
+          "units_per_call": 2.32,
+          "similar_calls": 5168,
+          "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
+        }
       }
     }
   ],
   "incidents": [
+    {
+      "id": "INC-Q1",
+      "event_ids": [
+        "Q1"
+      ],
+      "lead_event_id": "Q1",
+      "label": "רעידת אדמה בעוצמה 5.9 — מוקד כ-15 ק״מ מזרחית לבאר שבע",
+      "score": 84.8,
+      "standalone": true,
+      "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
+      "links": []
+    },
+    {
+      "id": "INC-Q5",
+      "event_ids": [
+        "Q5",
+        "Q6"
+      ],
+      "lead_event_id": "Q6",
+      "label": "שריפה בבניין בעיר העתיקה, חשד לדליפת גז",
+      "score": 84.8,
+      "standalone": false,
+      "explanation": "אותו מקום (כ-11 מטר)",
+      "links": [
+        {
+          "a": "Q5",
+          "b": "Q6",
+          "score": 0.996,
+          "kind": "duplicate",
+          "reasons": [
+            {
+              "type": "location",
+              "strength": 1.0,
+              "text": "אותו מקום (כ-11 מטר)"
+            },
+            {
+              "type": "time",
+              "strength": 1.0,
+              "text": "הפרש של 1 דקות"
+            }
+          ]
+        }
+      ]
+    },
     {
       "id": "INC-Q2",
       "event_ids": [
@@ -619,7 +736,7 @@
       ],
       "lead_event_id": "Q4",
       "label": "ניידת במקום: קריסה חלקית של בניין מגורים, לפחות 6 לכודים",
-      "score": 84.9,
+      "score": 83.3,
       "standalone": false,
       "explanation": "אותו מקום (כ-15 מטר); אותו מקום (כ-7 מטר)",
       "links": [
@@ -680,50 +797,6 @@
       ]
     },
     {
-      "id": "INC-Q1",
-      "event_ids": [
-        "Q1"
-      ],
-      "lead_event_id": "Q1",
-      "label": "רעידת אדמה בעוצמה 5.9 — מוקד כ-15 ק״מ מזרחית לבאר שבע",
-      "score": 84.8,
-      "standalone": true,
-      "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
-      "links": []
-    },
-    {
-      "id": "INC-Q5",
-      "event_ids": [
-        "Q5",
-        "Q6"
-      ],
-      "lead_event_id": "Q6",
-      "label": "שריפה בבניין בעיר העתיקה, חשד לדליפת גז",
-      "score": 84.8,
-      "standalone": false,
-      "explanation": "אותו מקום (כ-11 מטר)",
-      "links": [
-        {
-          "a": "Q5",
-          "b": "Q6",
-          "score": 0.996,
-          "kind": "duplicate",
-          "reasons": [
-            {
-              "type": "location",
-              "strength": 1.0,
-              "text": "אותו מקום (כ-11 מטר)"
-            },
-            {
-              "type": "time",
-              "strength": 1.0,
-              "text": "הפרש של 1 דקות"
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "INC-Q9",
       "event_ids": [
         "Q9",
@@ -767,7 +840,7 @@
       ],
       "lead_event_id": "Q13",
       "label": "קריסה בבניין הראשי של מכללת סמי שמעון — סטודנטים לכודים",
-      "score": 81.0,
+      "score": 79.4,
       "standalone": true,
       "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
       "links": []
@@ -1045,22 +1118,6 @@
   ],
   "suggested_tasks": [
     {
-      "id": "rescue-collapse:INC-Q2",
-      "title": "חילוץ לכודים מהבניין שקרס (שכונה ב׳)",
-      "priority": "critical",
-      "event_ids": [
-        "Q4",
-        "Q2",
-        "Q3"
-      ],
-      "reason": "ניידת במקום: קריסה חלקית של בניין מגורים, לפחות 6 לכודים (ציון 85)",
-      "suggested_resource_id": "res-rescue-hfc",
-      "suggested_resource_name": "פלוגת חילוץ — פיקוד העורף",
-      "resource_type": "search_rescue",
-      "action": null,
-      "impact": null
-    },
-    {
       "id": "fire-gas:INC-Q5",
       "title": "כיבוי, ניתוק הגז ופינוי הבניינים הצמודים (העיר העתיקה)",
       "priority": "critical",
@@ -1072,6 +1129,22 @@
       "suggested_resource_id": "res-fire-1",
       "suggested_resource_name": "צוות כבאות — תחנה מרכזית",
       "resource_type": "fire_team",
+      "action": null,
+      "impact": null
+    },
+    {
+      "id": "rescue-collapse:INC-Q2",
+      "title": "חילוץ לכודים מהבניין שקרס (שכונה ב׳)",
+      "priority": "critical",
+      "event_ids": [
+        "Q4",
+        "Q2",
+        "Q3"
+      ],
+      "reason": "ניידת במקום: קריסה חלקית של בניין מגורים, לפחות 6 לכודים (ציון 83)",
+      "suggested_resource_id": "res-rescue-hfc",
+      "suggested_resource_name": "פלוגת חילוץ — פיקוד העורף",
+      "resource_type": "search_rescue",
       "action": null,
       "impact": null
     },
@@ -1096,7 +1169,7 @@
       "event_ids": [
         "Q13"
       ],
-      "reason": "קריסה בבניין הראשי של מכללת סמי שמעון — סטודנטים לכודים (ציון 81)",
+      "reason": "קריסה בבניין הראשי של מכללת סמי שמעון — סטודנטים לכודים (ציון 79)",
       "suggested_resource_id": null,
       "suggested_resource_name": null,
       "resource_type": "search_rescue",
