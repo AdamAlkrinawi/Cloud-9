@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CATEGORY, RESOURCE_STATUS, SERVICE_STATUS, level, minutes, num, pct } from '../util'
 
 // Real map under the picture, when the scenario names one (state.city.map, e.g. the earthquake in
@@ -97,20 +97,64 @@ function graphLayout(services) {
   return pos
 }
 
+// Zoom and pan like a map: the city layer is scaled, markers keep their size and only move apart.
+// Wheel = zoom at the cursor, drag = move, double-click or the button = the whole city.
+function useZoom(svgRef, key, enabled) {
+  const [z, setZ] = useState({ s: 1, tx: 0, ty: 0 })
+  const drag = useRef(null)
+  useEffect(() => setZ({ s: 1, tx: 0, ty: 0 }), [key])
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg || !enabled) return undefined
+    const wheel = (e) => {
+      e.preventDefault()
+      const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY
+      const c = p.matrixTransform(svg.getScreenCTM().inverse())
+      setZ((cur) => {
+        const s = Math.min(10, Math.max(1, cur.s * (e.deltaY > 0 ? 1 / 1.2 : 1.2)))
+        if (s === 1) return { s: 1, tx: 0, ty: 0 }
+        const k = s / cur.s
+        return { s, tx: c.x - (c.x - cur.tx) * k, ty: c.y - (c.y - cur.ty) * k }
+      })
+    }
+    svg.addEventListener('wheel', wheel, { passive: false })
+    return () => svg.removeEventListener('wheel', wheel)
+  }, [svgRef, enabled])
+  const handlers = enabled ? {
+    onPointerDown: (e) => { if (z.s > 1) drag.current = { x: e.clientX, y: e.clientY, z } },
+    onPointerMove: (e) => {
+      const d = drag.current
+      if (!d) return
+      const rect = svgRef.current.getBoundingClientRect()
+      const k = Math.max(W / rect.width, H / rect.height)
+      setZ({ ...d.z, tx: d.z.tx + (e.clientX - d.x) * k, ty: d.z.ty + (e.clientY - d.y) * k })
+    },
+    onPointerUp: () => { drag.current = null },
+    onPointerLeave: () => { drag.current = null },
+    onDoubleClick: () => setZ({ s: 1, tx: 0, ty: 0 }),
+  } : {}
+  return { ...z, zoomed: z.s > 1, handlers, reset: () => setZ({ s: 1, tx: 0, ty: 0 }),
+           apply: (pt) => ({ x: pt.x * z.s + z.tx, y: pt.y * z.s + z.ty }) }
+}
+
 export default function CityMap({ state, preview, mode, selectedIncident, onSelectEvent, compact }) {
   const [hover, setHover] = useState(null)
+  const svgRef = useRef(null)
+  const zoom = useZoom(svgRef, `${state.scenario_id}|${mode}`, !compact && mode !== 'graph')
   const services = state.services || []
   const events = state.events || []
   const resources = state.resources || []
 
-  const project = useMemo(() => projector([
+  const baseProject = useMemo(() => projector([
     ...services.filter((s) => s.location).map((s) => s.location),
     ...events.filter((e) => e.location).map((e) => e.location),
     ...resources.filter((r) => r.location).map((r) => r.location),
   ]), [state.scenario_id, services.length, events.length]) // eslint-disable-line
 
   const realMap = useRealMap(state.city?.map)
-  const real = useMemo(() => (realMap && mode !== 'graph' ? realMapPaths(realMap, project) : null), [realMap, project, mode])
+  // the real map is projected once and zoomed as a whole (an SVG transform); markers use `project`
+  const real = useMemo(() => (realMap && mode !== 'graph' ? realMapPaths(realMap, baseProject) : null), [realMap, baseProject, mode])
+  const project = (loc) => zoom.apply(baseProject(loc))
   // buildings that reports name (raw.osm_building): the collapsed block, the burning building, Sami Shamoon
   const hitBuildings = real ? events.filter((e) => e.raw?.osm_building && !['resolved', 'false_alarm'].includes(e.status))
     .map((e) => ({ id: e.raw.osm_building, d: real.building(e.raw.osm_building), color: level(e.risk?.score || 0).color }))
@@ -148,27 +192,29 @@ export default function CityMap({ state, preview, mode, selectedIncident, onSele
 
   return (
     <div className="map-wrap" onMouseLeave={() => setHover(null)}>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
+      {zoom.zoomed && <button className="btn sm map-reset" onClick={zoom.reset} title="כל העיר (או לחיצה כפולה על המפה)">⤢ כל העיר</button>}
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" {...zoom.handlers}
+        style={{ cursor: zoom.zoomed ? 'grab' : mode === 'graph' || compact ? 'default' : 'zoom-in', touchAction: 'none' }}>
         <defs>
           <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#0f1724" strokeWidth="1" /></pattern>
           <filter id="soft"><feGaussianBlur stdDeviation="2.2" /></filter>
         </defs>
         <rect width={W} height={H} fill="url(#grid)" />
         {real && (
-          <g className="realmap" pointerEvents="none">
+          <g className="realmap" pointerEvents="none" transform={`translate(${zoom.tx} ${zoom.ty}) scale(${zoom.s})`}>
             <path d={real.green} fill="#0d1d17" />
-            <path d={real.buildings} fill="#132033" stroke="#1b2b42" strokeWidth=".3" />
-            <path d={real.roads[0]} stroke="#152236" strokeWidth=".5" fill="none" />
-            <path d={real.roads[1]} stroke="#1c2c43" strokeWidth=".9" fill="none" />
-            <path d={real.roads[2]} stroke="#2a3d58" strokeWidth="1.6" fill="none" />
-            <path d={real.roads[3]} stroke="#35506f" strokeWidth="2.4" fill="none" />
-            {real.sites.map((s) => <path key={s.id} d={s.d} fill="none" stroke={/שמעון/.test(s.name) ? '#7dd3fc' : '#2f4a6e'} strokeWidth={/שמעון/.test(s.name) ? 1.4 : .9} strokeDasharray="4 3" />)}
-            {hitBuildings.map((b) => <path key={b.id} d={b.d} fill={b.color} fillOpacity=".55" stroke={b.color} strokeWidth="1.6" />)}
-            {real.places.map((p) => <text key={p.name} x={p.x} y={p.y} textAnchor="middle" fill="#3e5574" fontSize="12" fontWeight="600">{p.name}</text>)}
-            {real.sites.map((s) => <text key={'t' + s.id} x={s.x} y={s.y} textAnchor="middle" fill={/שמעון/.test(s.name) ? '#7dd3fc' : '#4a6488'} fontSize={/שמעון/.test(s.name) ? 12 : 10.5} fontWeight={/שמעון/.test(s.name) ? 700 : 400}>{s.label}</text>)}
-            <text x={W - 10} y={H - 8} textAnchor="end" fill="#4a5f7c" fontSize="10">מפה: © OpenStreetMap contributors (ODbL)</text>
+            <path d={real.buildings} fill="#132033" stroke="#1b2b42" strokeWidth=".3" vectorEffect="non-scaling-stroke" />
+            <path d={real.roads[0]} stroke="#152236" strokeWidth={0.5 * Math.sqrt(zoom.s)} fill="none" vectorEffect="non-scaling-stroke" />
+            <path d={real.roads[1]} stroke="#1c2c43" strokeWidth={0.9 * Math.sqrt(zoom.s)} fill="none" vectorEffect="non-scaling-stroke" />
+            <path d={real.roads[2]} stroke="#2a3d58" strokeWidth={1.6 * Math.sqrt(zoom.s)} fill="none" vectorEffect="non-scaling-stroke" />
+            <path d={real.roads[3]} stroke="#35506f" strokeWidth={2.4 * Math.sqrt(zoom.s)} fill="none" vectorEffect="non-scaling-stroke" />
+            {real.sites.map((s) => <path key={s.id} d={s.d} fill="none" stroke={/שמעון/.test(s.name) ? '#7dd3fc' : '#2f4a6e'} strokeWidth={/שמעון/.test(s.name) ? 1.4 : .9} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />)}
+            {hitBuildings.map((b) => <path key={b.id} d={b.d} fill={b.color} fillOpacity=".55" stroke={b.color} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />)}
+            {real.places.map((p) => <text key={p.name} x={p.x} y={p.y} textAnchor="middle" fill="#3e5574" fontSize={12 / zoom.s} fontWeight="600">{p.name}</text>)}
+            {real.sites.map((s) => <text key={'t' + s.id} x={s.x} y={s.y} textAnchor="middle" fill={/שמעון/.test(s.name) ? '#7dd3fc' : '#4a6488'} fontSize={(/שמעון/.test(s.name) ? 12 : 10.5) / zoom.s} fontWeight={/שמעון/.test(s.name) ? 700 : 400}>{s.label}</text>)}
           </g>
         )}
+        {real && <text x={W - 10} y={H - 8} textAnchor="end" fill="#4a5f7c" fontSize="10" pointerEvents="none">מפה: © OpenStreetMap contributors (ODbL)</text>}
         {mode !== 'graph' && (
           <g>
             {/* scenario areas as circles only when there is no real map (the real one has its own names) */}
