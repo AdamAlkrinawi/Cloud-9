@@ -1,0 +1,169 @@
+{
+  "scenario_id": "scenario-1020",
+  "title": "10:20 — חמישה דיווחים בבת אחת",
+  "description": "תרחיש הדגמה בעיר בדויה. הקואורדינטות הן להצגה על מפה בלבד. חמשת הדיווחים הראשונים (E1–E5) מבוססים על התרחיש בהגדרת האתגר; E6–E7 הם הרחבות שלנו.",
+  "city": { "name": "עיר הדגמה", "center": { "lat": 31.252, "lng": 34.791 }, "population": 210000 },
+
+  "services": [
+    { "id": "svc-hotline", "name": "מוקד עירוני", "criticality": 5, "population_served": 210000, "location": { "lat": 31.251, "lng": 34.788, "area": "מרכז" } },
+    { "id": "svc-telephony", "name": "שירות טלפוניה בענן (ספק צד ג׳)", "criticality": 4, "population_served": 210000 },
+    { "id": "svc-comms-north", "name": "רשת תקשורת עירונית — צפון", "criticality": 4, "population_served": 60000, "location": { "lat": 31.271, "lng": 34.792, "area": "צפון" } },
+    { "id": "svc-cameras-north", "name": "מצלמות ביטחון — צפון", "criticality": 3, "population_served": 60000, "location": { "lat": 31.273, "lng": 34.795, "area": "צפון" } },
+    { "id": "svc-power-sub-d", "name": "תחנת משנה חשמל — שכונה ד׳", "criticality": 5, "population_served": 18000, "location": { "lat": 31.262, "lng": 34.812, "area": "שכונה ד׳" } },
+    { "id": "svc-water-pump-d", "name": "משאבת מים — שכונה ד׳", "criticality": 5, "population_served": 18000, "location": { "lat": 31.263, "lng": 34.815, "area": "שכונה ד׳" } },
+    { "id": "svc-water-supply-d", "name": "אספקת מים — שכונה ד׳", "criticality": 5, "population_served": 18000, "location": { "lat": 31.265, "lng": 34.818, "area": "שכונה ד׳" } },
+    { "id": "svc-traffic-center", "name": "רמזורים — מרכז העיר", "criticality": 3, "population_served": 40000, "location": { "lat": 31.244, "lng": 34.796, "area": "מרכז" } },
+    { "id": "svc-public-alerts", "name": "מערכת הודעות לתושבים", "criticality": 4, "population_served": 210000 }
+  ],
+
+  "dependencies": [
+    { "from": "svc-telephony", "to": "svc-hotline", "note": "המוקד מקבל שיחות דרך הטלפוניה בענן" },
+    { "from": "svc-comms-north", "to": "svc-cameras-north", "note": "המצלמות משדרות דרך רשת הצפון" },
+    { "from": "svc-power-sub-d", "to": "svc-water-pump-d", "note": "המשאבה תלויה בחשמל מתחנת המשנה" },
+    { "from": "svc-water-pump-d", "to": "svc-water-supply-d", "note": "לחץ המים בשכונה תלוי במשאבה" },
+    { "from": "svc-hotline", "to": "svc-public-alerts", "note": "המוקד מפעיל הודעות לתושבים" }
+  ],
+
+  "resources": [
+    { "id": "res-field-1", "type": "field_team", "name": "צוות שטח 1", "status": "available", "location": { "lat": 31.249, "lng": 34.790 } },
+    { "id": "res-field-2", "type": "field_team", "name": "צוות שטח 2", "status": "available", "location": { "lat": 31.258, "lng": 34.805 } },
+    { "id": "res-security-1", "type": "security_patrol", "name": "סיירת ביטחון עירונית", "status": "available", "location": { "lat": 31.246, "lng": 34.793 } },
+    { "id": "res-it", "type": "it_team", "name": "צוות מערכות מידע", "status": "available" },
+    { "id": "res-backup-hotline", "type": "backup_facility", "name": "מוקד חלופי (קווי טלפון רגילים)", "status": "standby" },
+    { "id": "res-generator-d", "type": "generator", "name": "גנרטור נייד", "status": "available", "location": { "lat": 31.255, "lng": 34.800 } },
+    { "id": "res-spokesperson", "type": "communications", "name": "דוברות העירייה", "status": "available" }
+  ],
+
+  "events": [
+    {
+      "id": "E1",
+      "timestamp": "2026-12-03T10:18:00+02:00",
+      "source": "communications",
+      "source_reliability": 0.8,
+      "category": "communications",
+      "title": "תקלה ברשת התקשורת העירונית בצפון",
+      "description": "ניתוק חלקי של רכיבי רשת באזור צפון. חלק מהמצלמות והמשרדים לא מגיבים.",
+      "location": { "lat": 31.271, "lng": 34.792, "area": "צפון" },
+      "affected_services": ["svc-comms-north", "svc-cameras-north"],
+      "affected_population": 60000,
+      "severity_reported": 3,
+      "verified": true,
+      "status": "new"
+    },
+    {
+      "id": "E2",
+      "timestamp": "2026-12-03T10:19:00+02:00",
+      "source": "soc",
+      "source_reliability": 0.9,
+      "category": "cyber",
+      "title": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן",
+      "description": "ה-SOC מדווח על פעילות הצפנה חשודה אצל ספק הטלפוניה. נתיב הכניסה בבדיקה.",
+      "affected_services": ["svc-telephony"],
+      "severity_reported": 4,
+      "verified": true,
+      "status": "new"
+    },
+    {
+      "id": "E3",
+      "timestamp": "2026-12-03T10:20:00+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.85,
+      "category": "infrastructure",
+      "title": "המוקד העירוני לא מקבל שיחות",
+      "description": "שיחות נכנסות מתנתקות. תושבים לא מצליחים לדווח.",
+      "location": { "lat": 31.251, "lng": 34.788, "area": "מרכז" },
+      "affected_services": ["svc-hotline"],
+      "affected_population": 210000,
+      "severity_reported": 4,
+      "verified": true,
+      "status": "new"
+    },
+    {
+      "id": "E4",
+      "timestamp": "2026-12-03T10:20:00+02:00",
+      "source": "iot",
+      "source_reliability": 0.7,
+      "category": "load",
+      "title": "עומס קהל חריג במרכז העיר",
+      "description": "חיישני ספירת אנשים מראים ריכוז של פי 3 מהשגרה סביב הכיכר המרכזית.",
+      "location": { "lat": 31.245, "lng": 34.795, "area": "מרכז" },
+      "affected_services": ["svc-traffic-center"],
+      "affected_population": 4000,
+      "severity_reported": 3,
+      "verified": false,
+      "status": "new"
+    },
+    {
+      "id": "E5",
+      "timestamp": "2026-12-03T10:21:00+02:00",
+      "source": "police",
+      "source_reliability": 0.9,
+      "category": "security",
+      "title": "אירוע ביטחוני בכיכר המרכזית",
+      "description": "דיווח על חפץ חשוד באזור עומס הקהל. נדרשת הפעלת צוותי שטח ופינוי.",
+      "location": { "lat": 31.2455, "lng": 34.7955, "area": "מרכז" },
+      "affected_population": 4000,
+      "severity_reported": 5,
+      "verified": true,
+      "status": "new"
+    },
+    {
+      "id": "E6",
+      "timestamp": "2026-12-03T10:22:00+02:00",
+      "source": "infrastructure",
+      "source_reliability": 0.85,
+      "category": "infrastructure",
+      "title": "ירידת לחץ במשאבת המים בשכונה ד׳",
+      "description": "תנודות מתח מתחנת המשנה. המשאבה עובדת בתפוקה חלקית.",
+      "location": { "lat": 31.263, "lng": 34.815, "area": "שכונה ד׳" },
+      "affected_services": ["svc-power-sub-d", "svc-water-pump-d"],
+      "affected_population": 18000,
+      "severity_reported": 3,
+      "verified": true,
+      "status": "new"
+    },
+    {
+      "id": "E7",
+      "timestamp": "2026-12-03T10:23:00+02:00",
+      "source": "social_media",
+      "source_reliability": 0.3,
+      "category": "disinformation",
+      "title": "הודעה קולית בשם ראש העיר קוראת לפנות את מרכז העיר",
+      "description": "הקלטה מופצת בקבוצות תושבים. לא יצאה מהדוברות. חשד ל-Deepfake.",
+      "location": { "lat": 31.245, "lng": 34.795, "area": "מרכז" },
+      "affected_population": 210000,
+      "severity_reported": 4,
+      "verified": false,
+      "status": "new"
+    }
+  ],
+
+  "expected": {
+    "note": "התשובות שהמערכת אמורה להגיע אליהן. משמש לבדיקה של מנוע הקורלציה והתעדוף.",
+    "clusters": [
+      { "name": "פגיעה בתשתית התקשורת העירונית", "event_ids": ["E1", "E2", "E3"], "reason": "חלון זמן של 2 דקות, תלות טלפוניה ← מוקד, מקור סייבר אחד אפשרי" },
+      { "name": "אירוע ביטחוני בעומס קהל", "event_ids": ["E4", "E5", "E7"], "reason": "אותו מקום; E7 עלול להחמיר את הפינוי ומחייב תגובת דוברות" }
+    ],
+    "standalone": ["E6"],
+    "top_priority_order": ["E5", "E3", "E7", "E6", "E1"],
+    "forecast_30_min": [
+      "אם המשאבה בשכונה ד׳ לא תקבל חשמל יציב: פגיעה באספקת המים ל-18,000 תושבים",
+      "כל עוד המוקד מושבת, דיווחי תושבים על האירוע הביטחוני לא מגיעים"
+    ],
+    "critical_tasks": [
+      { "task": "הפעלת צוותי שטח ופינוי הכיכר", "suggested_resource": "res-security-1" },
+      { "task": "העברת המוקד לקווים חלופיים", "suggested_resource": "res-backup-hotline" },
+      { "task": "הכחשה רשמית של ההודעה המזויפת", "suggested_resource": "res-spokesperson" },
+      { "task": "הצבת גנרטור ליד המשאבה בשכונה ד׳", "suggested_resource": "res-generator-d" }
+    ],
+    "decision_options": [
+      {
+        "decision": "ניתוק שירות הטלפוניה בענן",
+        "options": [
+          { "option": "לנתק ולעבור למוקד חלופי", "upside": "בולם התפשטות אפשרית של הכופרה", "cost": "כ-15 דקות של קיבולת מוקד מופחתת" },
+          { "option": "להשאיר מחובר עד שה-SOC יאשר", "upside": "שומר על קיבולת המוקד", "cost": "סיכון שהכופרה תתפשט למערכות נוספות" }
+        ]
+      }
+    ]
+  }
+}

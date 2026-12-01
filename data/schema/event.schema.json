@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cloud-9/event.schema.json",
+  "title": "Event",
+  "description": "A single report from any source, normalized. The contract between all sub-teams.",
+  "type": "object",
+  "required": ["id", "timestamp", "source", "source_reliability", "category", "title", "verified", "status"],
+  "properties": {
+    "id": { "type": "string" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "source": {
+      "type": "string",
+      "enum": ["soc", "gsoc", "municipal_hotline", "iot", "infrastructure", "field_team", "communications", "police", "social_media"]
+    },
+    "source_reliability": { "type": "number", "minimum": 0, "maximum": 1 },
+    "category": {
+      "type": "string",
+      "enum": ["cyber", "infrastructure", "communications", "security", "load", "emergency", "disinformation"]
+    },
+    "title": { "type": "string" },
+    "description": { "type": "string" },
+    "location": {
+      "type": "object",
+      "properties": {
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "area": { "type": "string" }
+      },
+      "required": ["lat", "lng"]
+    },
+    "affected_services": { "type": "array", "items": { "type": "string" } },
+    "affected_population": { "type": "integer", "minimum": 0 },
+    "severity_reported": { "type": "integer", "minimum": 1, "maximum": 5 },
+    "verified": { "type": "boolean" },
+    "status": {
+      "type": "string",
+      "enum": ["new", "verified", "in_progress", "resolved", "false_alarm"]
+    },
+    "related_event_ids": { "type": "array", "items": { "type": "string" } },
+    "raw": { "type": "object" }
+  },
+  "additionalProperties": false
+}
