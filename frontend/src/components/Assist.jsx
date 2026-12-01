@@ -50,8 +50,11 @@ export function Advice({ inc, state, toast, historic }) {
   useEffect(() => {
     let alive = true
     setAdvice(null); setErr(null); setOpen(null)
-    get(`/incidents/${encodeURIComponent(inc.id)}/advice`).then((r) => alive && setAdvice(r)).catch((e) => alive && setErr(e.message))
-    return () => { alive = false }
+    // reports may still be joining this incident: ask once it has been quiet for a moment,
+    // so the model is not kept busy writing advice for versions nobody will see
+    const t = setTimeout(() => get(`/incidents/${encodeURIComponent(inc.id)}/advice`)
+      .then((r) => alive && setAdvice(r)).catch((e) => alive && setErr(e.message)), 1200)
+    return () => { alive = false; clearTimeout(t) }
   }, [key]) // eslint-disable-line
 
   const approve = async (o) => {
