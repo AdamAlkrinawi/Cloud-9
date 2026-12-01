@@ -1,38 +1,59 @@
 # backend — API, קורלציה ותעדוף
 
-**אחריות:** קליטת אירועים, מנוע קורלציה, גרף תלויות, Risk/Impact Score, משימות ומשאבים, ועדכונים חיים ל-frontend.
+**אחריות:** קליטת אירועים, משימות ומשאבים, ועדכונים חיים ל-frontend.
+הקורלציה, ציון ה-Risk/Impact והתחזית נמצאים ב-[`ml/`](../ml/README.md); ה-backend קורא להם ומגיש את התוצאה.
 
-## ממשקים (טיוטה, לנעול עד M1)
+**זה ה-backend של הפרויקט. אל תקימו שרת נוסף:** ה-frontend וה-AI קוראים מה-API הזה, ו-data שולח אליו אירועים.
+
+## הרצה
+
+מריצים מתיקיית השורש של הריפו:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r backend/requirements.txt
+.venv/bin/uvicorn backend.main:app --reload --port 8000
+```
+
+- תיעוד אינטראקטיבי של כל הנתיבים: http://localhost:8000/docs
+- טעינת תרחיש ההדגמה: `curl -X POST "http://localhost:8000/scenario/start?speed=20"`
+- בדיקות: `.venv/bin/python -m unittest discover -s backend/tests -t .`
+
+## ממשקים
 
 | | נתיב | מה |
 |---|---|---|
-| POST | `/events` | קליטת אירוע לפי `data/schema/event.schema.json` |
-| GET | `/events` | כל האירועים, עם `related_event_ids` ו-`risk` |
-| GET | `/clusters` | אשכולות אירועים קשורים, עם הסבר |
-| GET | `/services` | שירותים, סטטוס ותלויות |
-| GET/POST | `/tasks` | משימות: אחראי, סטטוס, דדליין |
+| POST | `/events` | קליטת אירוע לפי `data/schema/event.schema.json`. אותו `id` שוב = עדכון האירוע (למשל שינוי `status`). מחזיר את האירוע עם התוספות של ה-ML. |
+| GET | `/events` | כל האירועים, מהציון הגבוה לנמוך, עם `related_event_ids`, `incident_id`, `confidence`, `risk` |
+| GET | `/clusters` | תקריות: קבוצות אירועים קשורים, עם ההסבר למה הם קשורים |
+| GET | `/forecast` | שירותים שצפויים להיפגע בשעה הקרובה |
+| GET | `/services` | שירותים, סטטוס חי (`ok` / `at_risk` / `degraded` / `down`) ותלויות |
 | GET | `/resources` | משאבים וזמינות |
-| WS | `/live` | דחיפת עדכונים למסך |
+| GET | `/tasks` | כל המשימות |
+| POST | `/tasks` | יצירת משימה: `title`, `priority` (`critical` / `high` / `normal`), `event_ids`, `resource_id`, `deadline` |
+| PATCH | `/tasks/{id}` | שיוך משאב או שינוי סטטוס (`open` / `assigned` / `in_progress` / `done` / `cancelled`) |
+| POST | `/what-if` | השוואת השעה הקרובה עם ובלי פעולה: `{"actions": [{"type": "backup", "service_id": "..."}]}` |
+| GET | `/state` | הכול באובייקט אחד. **מזה ה-AI בונה את התדריך ומזה ה-frontend מצייר את המסך.** |
+| WS | `/live` | בכל שינוי נשלח `{"type": "state", "reason": "...", "state": {...}}` עם אותו אובייקט של `/state` |
+| POST | `/scenario/start?speed=20` | איפוס והזרמת תרחיש ההדגמה לפי הזמנים שלו. `speed=0` טוען הכול בבת אחת. |
+| POST | `/scenario/reset` | מחיקת כל האירועים והמשימות |
+| GET | `/scenario/status` | כמה אירועים כבר הוזרמו |
 
-## קורלציה: חוקים להתחלה
+אירוע לא תקין מחזיר 422 עם שם השדה והשגיאה. הסכמה היא מקור האמת היחיד: ה-backend מאמת מול קובץ הסכמה עצמו.
 
-שני אירועים קשורים אם מתקיימים לפחות שניים מאלה:
-- הפרש זמן של עד 5 דקות
-- אותו אזור, או מרחק של עד 500 מטר
-- שירות משותף, או שירותים שמחוברים בגרף התלויות
-- אותו ספק או נכס
+## מה כל תת-צוות צריך מכאן
 
-## Risk/Impact Score (0–100)
+- **frontend:** להתחבר ל-`WS /live` ולצייר את ה-`state` שמגיע. אין צורך ב-polling. לפעולות: `POST /tasks`, `PATCH /tasks/{id}`, `POST /what-if`.
+- **ai:** לקרוא `GET /state` ולבנות ממנו את התדריך. `priority` ו-`incidents` נותנים את האירועים הקריטיים, `forecast` את `expected_impacts`, `summary.unassigned_critical_tasks` ו-`summary.unverified_event_ids` את השאר. את החלופות אפשר לבסס על `POST /what-if`.
+- **data:** לשלוח אירועים ל-`POST /events`. `/scenario/start` כבר מזרים את קובץ התרחיש, אז מחולל נפרד נדרש רק לתרחישים שלא יושבים בקובץ.
 
-```
-score = 0.30 * קריטיות_השירות
-      + 0.25 * סכנת_חיים_וביטחון
-      + 0.20 * אוכלוסייה_מושפעת
-      + 0.15 * מגמת_הידרדרות
-      + 0.10 * ודאות
-```
-כל רכיב מנורמל ל-0–100. כל ציון חוזר עם משפט הסבר. המשקלות פתוחים לשינוי (החלטה D6).
+## מבנה
 
-## בדיקה
+- `main.py`: הנתיבים, אימות האירוע, WebSocket, הזרמת התרחיש.
+- `store.py`: המצב בזיכרון: אירועים, משימות, משאבים, ומופע של `ml.Engine`.
 
-הקורלציה והתעדוף צריכים להגיע לתשובות שבשדה `expected` ב-`data/scenarios/scenario-1020.json`.
+## מה עדיין אין
+
+- **אין יצירה אוטומטית של משימות.** משימה נוצרת רק ב-`POST /tasks`. מי מציע את המשימות (ה-AI, או טבלת חוקים) עדיין לא הוחלט.
+- **אין שמירה לדיסק ואין הרשאות.** הפעלה מחדש של השרת מוחקת הכול.
+- **תהליך אחד בלבד.** המצב בזיכרון, אז אין להריץ עם כמה workers.
