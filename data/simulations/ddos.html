@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DDoS Simulation</title>
+<style>
+  :root{--bg:#0b1220;--panel:rgba(13,20,35,.92);--line:#24314a;--txt:#d6e2f5;--mut:#7f8da8;--blue:#4aa3ff;--green:#3ddc84;--red:#ff3b4f;--amber:#ffb020}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;overflow:hidden;cursor:none}
+  #stage{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#16233b 0%,#0b1220 70%)}
+  #grid{position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:40px 40px}
+  svg#scene{position:absolute;inset:0;width:100%;height:100%}
+  .panel{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;box-shadow:0 8px 30px #0008}
+  .panel h3{margin:0 0 10px;font-size:13px;letter-spacing:.08em;color:var(--blue)}
+  .row{display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;border-bottom:1px solid #ffffff0d}
+  .row b{font-weight:700}
+  .ok{color:var(--green)} .bad{color:var(--red)} .warn{color:var(--amber)}
+  #monitor{left:20px;top:20px;width:330px}
+  #sensor{left:20px;top:262px;width:330px}
+  #attack{right:20px;top:20px;width:350px}
+  #chartP{left:800px;top:452px;width:420px;padding:10px 12px}
+  #chartP h3{margin-bottom:4px}
+  .shield{border:1px solid #3a6b4b;background:#0f2a1d;color:#cfe;padding:8px 10px;border-radius:5px;font-size:12.5px;margin-bottom:12px}
+  .sub{font-size:10.5px;color:var(--mut);margin:6px 0 8px;letter-spacing:.05em}
+  .btn{display:block;width:100%;text-align:left;background:#1a2438;border:1px solid #33425f;color:var(--txt);border-radius:5px;padding:9px 11px;margin-bottom:8px;font:inherit;font-size:12.5px;cursor:none;position:relative}
+  .btn small{display:block;color:var(--mut);font-size:10.5px;margin-top:3px}
+  .btn.active{background:#5a0f19;border-color:var(--red)}
+  .btn.active::after{content:"[ACTIVE]";position:absolute;right:10px;top:10px;font-size:11px;color:#fff;font-weight:700}
+  .btn.done{background:#2a1a10;border-color:#a35b1b}
+  .btn.done::after{content:"[DONE]";position:absolute;right:10px;top:10px;font-size:11px;color:var(--amber);font-weight:700}
+  .btn.g{background:#10301f;border-color:#2f7a4c}
+  #console{position:absolute;left:20px;right:20px;bottom:16px;height:168px;background:#05080fe8;border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-size:12px;overflow:hidden;display:flex;flex-direction:column-reverse}
+  #console div{padding:1px 0;border-left:3px solid #3a74c4;padding-left:8px;margin:1px 0;white-space:nowrap}
+  #console .c{border-color:var(--red);color:#ff8b96}
+  #console .w{border-color:var(--amber);color:#ffd27a}
+  #console .s{border-color:var(--green);color:#9cf0bf}
+  .lbl{position:absolute;font-size:11px;color:var(--mut);letter-spacing:.06em}
+  #banner{position:absolute;left:0;right:0;top:330px;display:none;text-align:center;z-index:20;pointer-events:none}
+  #banner .in{display:inline-block;background:#c8102e;color:#fff;border:3px solid #fff;padding:22px 46px;border-radius:10px;box-shadow:0 0 80px #ff1f3dcc;font-size:40px;font-weight:800;letter-spacing:.03em;animation:pulse 1s infinite}
+  #banner .in small{display:block;font-size:15px;font-weight:500;margin-top:10px;letter-spacing:.02em;opacity:.95}
+  @keyframes pulse{50%{box-shadow:0 0 20px #ff1f3d88;filter:brightness(1.15)}}
+  #flash{position:absolute;inset:0;background:#ff0022;opacity:0;pointer-events:none;z-index:15;transition:opacity .4s}
+  #err{position:absolute;left:390px;top:540px;width:300px;background:#120306;border:2px solid var(--red);border-radius:6px;padding:14px;display:none;z-index:12;font-size:12px;color:#ffb3bb;box-shadow:0 0 40px #ff1f3d66}
+  #err h4{margin:0 0 8px;color:#ff5466;font-size:22px}
+  #sent{position:absolute;left:20px;top:436px;width:330px;display:none}
+  #sent pre{margin:0;font-size:10.5px;color:#cfe3ff;white-space:pre-wrap;line-height:1.35}
+  #cursor{position:absolute;width:22px;height:22px;z-index:99;pointer-events:none;left:-50px;top:-50px}
+  #title{position:absolute;left:50%;transform:translateX(-50%);top:14px;font-size:13px;color:var(--mut);letter-spacing:.14em;text-align:center}
+  #title b{display:block;color:var(--txt);font-size:17px;letter-spacing:.06em;margin-top:2px}
+</style>
+</head>
+<body>
+<div id="stage"><div id="grid"></div>
+<svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="none">
+  <defs><linearGradient id="rack" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2b3c5c"/><stop offset="1" stop-color="#18243a"/></linearGradient></defs>
+  <g id="wires"></g><g id="nodes"></g><g id="packets"></g>
+</svg>
+</div>
+
+<div id="title">CITY ALERTS PORTAL · PRODUCTION<b>svc-public-alerts — public website &amp; app API</b></div>
+
+<div class="panel" id="monitor">
+  <h3>SERVICE MONITOR</h3>
+  <div class="row"><span>Service:</span><b>City Alerts Portal</b></div>
+  <div class="row"><span>Status:</span><b id="st" class="ok">ONLINE</b></div>
+  <div class="row"><span>Requests / sec:</span><b id="rps">1,200</b></div>
+  <div class="row"><span>Server CPU:</span><b id="cpu" class="ok">18%</b></div>
+  <div class="row"><span>Response time:</span><b id="lat" class="ok">80 ms</b></div>
+  <div class="row"><span>Errors (503):</span><b id="err5" class="ok">0%</b></div>
+  <div class="row"><span>Residents served:</span><b id="served" class="ok">100%</b></div>
+</div>
+
+<div class="panel" id="sensor">
+  <h3>DDoS SENSOR</h3>
+  <div class="row"><span>Hidden trap URL hits:</span><b id="trap" class="ok">0</b></div>
+  <div class="row"><span>TCP handshakes completed:</span><b id="hs" class="ok">99%</b></div>
+  <div class="row"><span>Sources on botnet blocklist:</span><b id="bl" class="ok">0</b></div>
+  <div class="row"><span>Attack confidence:</span><b id="conf">0%</b></div>
+  <div class="row"><span>Report to Cloud-9:</span><b id="rep" class="ok">STANDBY</b></div>
+</div>
+
+<div class="panel" id="sent"><h3>EVENT SENT · POST /events</h3><pre id="payload"></pre></div>
+
+<div class="panel" id="attack">
+  <h3>CYBER ATTACK INTERFACE</h3>
+  <div class="shield">🛡 DDoS SCRUBBING / CDN: [OFF]</div>
+  <div class="sub">DDoS ATTACK CHAIN — RUN IN ORDER</div>
+  <button class="btn" id="b1">1. RECON (Scan the target)<small>Crawls the portal and finds its weakest pages.</small></button>
+  <button class="btn" id="b2">2. WAKE BOTNET (12,400 devices)<small>Hacked cameras &amp; routers take orders from the C2.</small></button>
+  <button class="btn" id="b3">3. SYN FLOOD (Half-open connections)<small>Opens connections and never finishes them.</small></button>
+  <button class="btn" id="b4">4. HTTP FLOOD (Full power)<small>Hammers the search page with 400k requests/sec.</small></button>
+  <div style="height:8px"></div>
+  <button class="btn g" id="b5">RESET SIMULATION</button>
+  <button class="btn" id="b6">← CHOOSE ANOTHER ATTACK</button>
+</div>
+
+<div class="panel" id="chartP"><h3>REQUESTS / SEC (LIVE)</h3><canvas id="chart" width="396" height="92"></canvas></div>
+
+<div class="lbl" style="left:400px;top:118px">RESIDENTS (REAL USERS)</div>
+<div class="lbl" style="left:600px;top:118px">FIREWALL / LOAD BALANCER</div>
+<div class="lbl" style="left:830px;top:118px">WEB SERVERS</div>
+
+<div id="err"><h4>503 Service Unavailable</h4>The City Alerts Portal is not responding.<br><br>Residents can't open alerts, shelter info or instructions.</div>
+<div id="flash"></div>
+<div id="banner"><div class="in">⚠ WARNING: CITY ALERTS SERVICE IS UNDER ATTACK<small>DDoS confirmed · confidence 100% · reported to Cloud-9 as a verified cyber event</small></div></div>
+
+<div id="console"></div>
+<svg id="cursor" viewBox="0 0 24 24"><path d="M3 2 L3 19 L8 14.5 L11.5 22 L14.5 20.7 L11 13.3 L17.5 13.3 Z" fill="#fff" stroke="#000" stroke-width="1.3"/></svg>
+
+<script>
+const API=new URLSearchParams(location.search).get('api')||'http://localhost:8000';
+const NS='http://www.w3.org/2000/svg';const $=id=>document.getElementById(id);
+const wires=$('wires'),nodes=$('nodes'),packets=$('packets');
+function el(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);(p||nodes).appendChild(e);return e}
+
+const LB={x:680,y:290};
+const users=[];for(let i=0;i<7;i++)users.push({x:440,y:160+i*46});
+const servers=[{x:880,y:190},{x:880,y:290},{x:880,y:390}];
+const C2={x:1150,y:560};
+// users
+users.forEach(u=>{u.w=el('line',{x1:u.x+16,y1:u.y,x2:LB.x-50,y2:LB.y,stroke:'#2e5c8f','stroke-width':2},wires);const g=el('g',{transform:`translate(${u.x-16},${u.y-14})`});u.r=el('rect',{width:32,height:28,rx:5,fill:'#1d2c47',stroke:'#4a6fa5'},g);const t=el('text',{x:16,y:19,'text-anchor':'middle','font-size':14,fill:'#9cc0ee'},g);t.textContent='👤';});
+// LB
+const lbg=el('g',{transform:`translate(${LB.x-50},${LB.y-60})`});const lbr=el('rect',{width:100,height:120,rx:8,fill:'url(#rack)',stroke:'#4a6fa5','stroke-width':2},lbg);
+const lbt=el('text',{x:50,y:55,'text-anchor':'middle','font-size':26,fill:'#cfe0f7'},lbg);lbt.textContent='🧱';
+const lbq=el('rect',{x:12,y:86,width:76,height:10,rx:3,fill:'#0e1627',stroke:'#33476b'},lbg);const lbqf=el('rect',{x:12,y:86,width:6,height:10,rx:3,fill:'#3ddc84'},lbg);
+// servers
+servers.forEach(s=>{s.w=el('line',{x1:LB.x+50,y1:LB.y,x2:s.x-45,y2:s.y,stroke:'#2e5c8f','stroke-width':3},wires);const g=el('g',{transform:`translate(${s.x-45},${s.y-38})`});s.r=el('rect',{width:90,height:76,rx:6,fill:'url(#rack)',stroke:'#4a6fa5','stroke-width':2},g);
+  s.leds=[];for(let i=0;i<3;i++){el('rect',{x:8,y:8+i*16,width:74,height:12,rx:2,fill:'#0e1627',stroke:'#33476b'},g);s.leds.push(el('circle',{cx:74,cy:14+i*16,r:3.5,fill:'#3ddc84'},g))}
+  el('rect',{x:8,y:58,width:74,height:9,rx:2,fill:'#0e1627',stroke:'#33476b'},g);s.cpu=el('rect',{x:8,y:58,width:13,height:9,rx:2,fill:'#3ddc84'},g)});
+// C2 + bots
+function box(p,label,icon,col){const g=el('g',{transform:`translate(${p.x-60},${p.y-22})`});const r=el('rect',{width:120,height:44,rx:6,fill:'#172338',stroke:col,'stroke-width':2},g);const t=el('text',{x:60,y:20,'text-anchor':'middle','font-size':15,fill:'#cfe0f7'},g);t.textContent=icon;const t2=el('text',{x:60,y:37,'text-anchor':'middle','font-size':10,fill:'#8fa3c2','letter-spacing':'1'},g);t2.textContent=label;return {g,r,t2}}
+const c2=box(C2,'ATTACKER C2','☠','#7a2a35');c2.g.style.opacity=.25;
+const bots=[];const rnd=(a,b)=>a+Math.random()*(b-a);
+for(let i=0;i<30;i++){const b={x:rnd(1010,1200),y:rnd(170,500)};if(i%3===0){b.x=rnd(560,1180);b.y=rnd(520,690)}if(Math.hypot(b.x-C2.x,b.y-C2.y)<75){b.y-=90}
+  b.g=el('g',{transform:`translate(${b.x-9},${b.y-9})`,opacity:0});el('rect',{width:18,height:18,rx:4,fill:'#3a0b12',stroke:'#ff3b4f'},b.g);const t=el('text',{x:9,y:13,'text-anchor':'middle','font-size':10},b.g);t.textContent='📷';bots.push(b)}
+const botLbl=el('text',{x:1105,y:160,'text-anchor':'middle','font-size':11,fill:'#ff8b96','letter-spacing':'1',opacity:0});botLbl.textContent='BOTNET · 12,400 HACKED DEVICES';
+
+let S,hist=[];
+function set(id,txt,cls){const e=$(id);e.textContent=txt;e.className=cls||''}
+function ts(){return new Date().toLocaleTimeString('en-US')}
+function log(m,c){const d=document.createElement('div');d.className=c||'';d.textContent=`[${ts()}] ${m}`;$('console').prepend(d);const k=$('console');while(k.children.length>40)k.lastChild.remove()}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function packet(x1,y1,x2,y2,col,dur,r){const c=el('circle',{cx:x1,cy:y1,r:r||4,fill:col},packets);const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/dur);c.setAttribute('cx',x1+(x2-x1)*k);c.setAttribute('cy',y1+(y2-y1)*k);if(k<1)requestAnimationFrame(f);else c.remove()})(t0)}
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+
+function reset(){S={stage:0,rps:1200,target:1200,load:0.18,down:false,reported:false,trap:0,blk:0};hist=[];$('console').innerHTML='';
+  ['b1','b2','b3','b4'].forEach(b=>$(b).className='btn');
+  set('st','ONLINE','ok');set('trap','0','ok');set('hs','99%','ok');set('bl','0','ok');set('conf','0%','');set('rep','STANDBY','ok');
+  $('banner').style.display='none';$('err').style.display='none';$('sent').style.display='none';
+  c2.g.style.opacity=.25;bots.forEach(b=>b.g.setAttribute('opacity',0));botLbl.setAttribute('opacity',0);
+  users.forEach(u=>{u.w.setAttribute('stroke','#2e5c8f');u.r.setAttribute('stroke','#4a6fa5')});lbr.setAttribute('stroke','#4a6fa5');
+  servers.forEach(s=>{s.r.setAttribute('stroke','#4a6fa5');s.w.setAttribute('stroke','#2e5c8f')});
+  log('System: Simulation reset. City Alerts Portal healthy.','')}
+
+// legit traffic
+setInterval(()=>{const u=users[Math.floor(Math.random()*users.length)];const ok=!S.down&&Math.random()>S.load*0.6;
+  packet(u.x+16,u.y,LB.x-50,LB.y,'#4aa3ff',800);
+  if(!S.down){const s=servers[Math.floor(Math.random()*3)];setTimeout(()=>packet(LB.x+50,LB.y,s.x-45,s.y,'#3ddc84',400),800)}
+  else setTimeout(()=>packet(LB.x-50,LB.y,u.x+16,u.y,'#ff3b4f',700,3),800)},170);
+// attack traffic
+setInterval(()=>{if(S.stage<5)return;const n=S.stage>=7?6:3;for(let i=0;i<n;i++){const b=bots[Math.floor(Math.random()*bots.length)];packet(b.x,b.y,LB.x+50,LB.y,'#ff3b4f',700,3)}
+  if(S.stage>=7){const s=servers[Math.floor(Math.random()*3)];packet(LB.x+50,LB.y,s.x-45,s.y,'#ff3b4f',300,3)}},60);
+// metrics loop
+setInterval(()=>{S.rps+=(S.target-S.rps)*0.25;const j=S.rps*(0.95+Math.random()*0.1);hist.push(j);if(hist.length>120)hist.shift();
+  const L=Math.min(1,S.load);$('rps').textContent=fmt(j);
+  set('cpu',Math.round(L*100)+'%',L>.85?'bad':L>.5?'warn':'ok');
+  const lat=S.down?'timeout':Math.round(80+Math.pow(L,4)*4000)+' ms';set('lat',lat,S.down||L>.85?'bad':L>.5?'warn':'ok');
+  const er=S.down?100:Math.max(0,Math.round((L-.6)*160));set('err5',Math.min(100,er)+'%',er>20?'bad':er>0?'warn':'ok');
+  const sv=S.down?0:Math.max(0,100-Math.min(100,er));set('served',sv+'%',sv<50?'bad':sv<95?'warn':'ok');
+  const w=6+L*70;lbqf.setAttribute('width',Math.min(76,6+L*70));lbqf.setAttribute('fill',L>.85?'#ff3b4f':L>.5?'#ffb020':'#3ddc84');
+  servers.forEach(s=>{s.cpu.setAttribute('width',Math.max(6,L*74));s.cpu.setAttribute('fill',L>.85?'#ff3b4f':L>.5?'#ffb020':'#3ddc84');s.leds.forEach(l=>l.setAttribute('fill',S.down?'#ff3b4f':(L>.85&&Math.random()<.5)?'#ffb020':'#3ddc84'))});
+  draw()},150);
+function draw(){const c=$('chart'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);const mx=Math.max(5000,...hist)*1.1;
+  x.strokeStyle='#ffffff10';for(let i=1;i<4;i++){x.beginPath();x.moveTo(0,i*23);x.lineTo(c.width,i*23);x.stroke()}
+  x.beginPath();hist.forEach((v,i)=>{const px=i*(c.width/119),py=c.height-v/mx*c.height;i?x.lineTo(px,py):x.moveTo(px,py)});
+  const hot=hist.length&&hist[hist.length-1]>20000;x.strokeStyle=hot?'#ff3b4f':'#4aa3ff';x.lineWidth=2;x.stroke();
+  x.fillStyle='#7f8da8';x.font='10px monospace';x.fillText('max '+fmt(mx/1.1)+'/s',4,11)}
+
+async function recon(){if(S.stage!==0)return;S.stage=1;$('b1').className='btn active';log('CYBER ALERT: Attack vector [RECON] ACTIVATED','c');
+  c2.g.style.opacity=1;for(let i=0;i<8;i++){packet(C2.x-60,C2.y,LB.x+50,LB.y,'#ffb020',900);await sleep(140)}
+  await sleep(600);log('Web log: crawler requested 3,800 pages in 40 s from one IP','w');
+  log('Web log: crawler found /search (slow, uncached) and the hidden trap link /__trap-7f3a','w');
+  S.trap=1;set('trap','1','warn');S.stage=2;$('b1').className='btn done'}
+async function wake(){if(S.stage!==2)return;S.stage=3;$('b2').className='btn active';log('CYBER ALERT: Attack vector [WAKE BOTNET] ACTIVATED','c');
+  botLbl.setAttribute('opacity',1);
+  for(let i=0;i<bots.length;i++){packet(C2.x,C2.y-22,bots[i].x,bots[i].y,'#ff3b4f',350,2.5);setTimeout(()=>bots[i].g.setAttribute('opacity',1),350);await sleep(45)}
+  log('Threat intel: 12,400 IoT devices (cameras, routers) checked in to the C2','w');S.stage=4;$('b2').className='btn done'}
+async function syn(){if(S.stage!==4)return;S.stage=5;$('b3').className='btn active';log('CYBER ALERT: Attack vector [SYN FLOOD] ACTIVATED','c');
+  S.target=45000;S.load=.62;lbr.setAttribute('stroke','#ffb020');
+  for(let k=0;k<6;k++){await sleep(400);const h=Math.max(3,99-k*17);set('hs',h+'%',h<50?'bad':'warn');S.blk+=1700;set('bl',fmt(S.blk),'warn')}
+  log('Firewall: connection table 91% full. 43,000 half-open connections','w');
+  log('DDoS SENSOR: only 3% of new connections complete the TCP handshake (normal: 99%)','w');S.stage=6;$('b3').className='btn done'}
+async function flood(){if(S.stage!==6)return;S.stage=7;$('b4').className='btn active';log('CYBER ALERT: Attack vector [HTTP FLOOD] ACTIVATED','c');
+  S.target=410000;S.load=.97;set('st','DEGRADED','warn');lbr.setAttribute('stroke','#ff3b4f');servers.forEach(s=>{s.r.setAttribute('stroke','#ff3b4f');s.w.setAttribute('stroke','#ff3b4f')});
+  for(let k=0;k<8;k++){await sleep(330);S.trap+=Math.round(900+Math.random()*700);set('trap',fmt(S.trap),'bad');S.blk+=1350;set('bl',fmt(Math.min(S.blk,12400)),'bad');
+    if(k%2===0)log(`CRITICAL: /search flooded · ${fmt(300000+Math.random()*110000)} req/s · CPU 100%`,'c');
+    if(k===5)await detected()}
+  await sleep(600);S.down=true;S.load=1.05;set('st','DOWN','bad');
+  users.forEach(u=>{u.w.setAttribute('stroke','#5a1f28');u.r.setAttribute('stroke','#ff3b4f')});
+  log('CRITICAL: All 3 web servers unresponsive. Residents get 503 errors.','c');$('err').style.display='block'}
+async function detected(){
+  set('conf','100%','bad');
+  log(`DDoS SENSOR: hidden trap URL /__trap-7f3a hit by ${fmt(S.trap)} different IPs. No human can see that link.`,'c');
+  log('DETECTOR: trap URL hits + 97% half-open connections + 12,400 sources on botnet blocklist => DDoS, confidence 100%','c');
+  $('flash').style.opacity=.35;setTimeout(()=>$('flash').style.opacity=0,350);await report()}
+async function report(){
+  const ev={id:'E9-DDOS',timestamp:'2026-12-03T10:24:00+02:00',source:'soc',source_reliability:1.0,category:'cyber',
+    title:'WARNING: CITY ALERTS SERVICE IS UNDER ATTACK',
+    description:'DDoS confirmed: a botnet of 12,400 hacked devices is flooding the City Alerts Portal at about 400,000 requests per second. A hidden trap URL that no human can see was hit by thousands of IPs, and 97% of connections never complete the TCP handshake. Residents cannot open alerts.',
+    affected_services:['svc-public-alerts'],affected_population:210000,severity_reported:5,verified:true,status:'verified',
+    raw:{detector:'ddos-sensor',confidence:1.0,trap_url:'/__trap-7f3a',trap_hits:S.trap,handshake_completion:0.03,botnet_sources:12400,peak_rps:410000,kill_chain:['recon','botnet','syn_flood','http_flood']}};
+  set('rep','SENDING…','warn');log(`Reporting to Cloud-9: POST ${API}/events`,'s');
+  let ok=false,info='';
+  try{const r=await fetch(API+'/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ev)});const j=await r.json();ok=r.ok;info=ok?`${r.status} accepted · incident ${j.incident_id} · confidence ${j.confidence&&j.confidence.value}`:`${r.status} ${JSON.stringify(j.detail)}`}catch(e){info='backend unreachable: '+e.message}
+  $('payload').textContent=JSON.stringify({id:ev.id,source:ev.source,category:ev.category,source_reliability:ev.source_reliability,verified:ev.verified,status:ev.status,severity_reported:ev.severity_reported,affected_services:ev.affected_services,title:ev.title},null,1);
+  $('sent').style.display='block';set('rep',ok?'SENT ✔':'FAILED','bad');log(`Cloud-9 backend: ${info}`,ok?'s':'c');
+  $('banner').style.display='block';S.reported=true}
+
+$('b1').onclick=recon;$('b2').onclick=wake;$('b3').onclick=syn;$('b4').onclick=flood;$('b5').onclick=reset;$('b6').onclick=()=>{location.href='index.html'+location.search};
+document.addEventListener('mousemove',e=>{$('cursor').style.left=e.clientX-3+'px';$('cursor').style.top=e.clientY-2+'px'});
+reset();
+</script>
+</body>
+</html>
