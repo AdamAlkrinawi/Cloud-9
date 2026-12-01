@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cloud-9 AI briefing local validation (derived from actual fallback shape)",
+  "description": "Internal AI validation helper only; docs/integration.md and docs/examples/briefing-fallback.json are the contract. The backend may separately add error on fallback.",
+  "type": "object",
+  "properties": {
+    "generated_at": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "const": "ai"
+    },
+    "top_critical": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "event_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "text",
+          "event_ids"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 3
+    },
+    "expected_impacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "service_id": {
+            "type": "string"
+          },
+          "within_minutes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "text",
+          "service_id",
+          "within_minutes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "unassigned_critical_tasks": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unverified": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "event_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "suspected_deepfake": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "event_ids",
+          "suspected_deepfake"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "decision_options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string"
+          },
+          "event_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "suggestion_id": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "option": {
+                  "type": "string"
+                },
+                "upside": {
+                  "type": "string"
+                },
+                "cost": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "option",
+                "upside",
+                "cost"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "decision",
+          "event_ids",
+          "suggestion_id",
+          "options"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "generated_at",
+    "source",
+    "top_critical",
+    "expected_impacts",
+    "unassigned_critical_tasks",
+    "unverified",
+    "decision_options"
+  ],
+  "additionalProperties": false
+}
