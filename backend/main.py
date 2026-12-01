@@ -190,6 +190,21 @@ async def get_advice(incident_id: str):
         raise HTTPException(404, str(error.args[0]))
 
 
+class Question(BaseModel):
+    question: str = Field(..., min_length=1, max_length=300)
+
+
+@app.post("/ask", summary="Ask the assistant about the current situation (local model)")
+async def post_ask(body: Question):
+    """Free-text question from the commander, answered by the local model from the state and
+    the procedures database (`ai/ask.py`). The answer cites event ids; every number and id in
+    it is checked against the state, and an answer that fails the check is not shown.
+    Takes 5-20 s. Nothing is executed: the answer is advice."""
+    if not store.events:
+        raise HTTPException(409, "no events yet")
+    return await assistant.ask(body.question)
+
+
 # --- alternatives -----------------------------------------------------------------------
 
 class Action(BaseModel):

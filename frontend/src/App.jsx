@@ -5,7 +5,7 @@ import CityMap from './components/CityMap'
 import IncidentPanel from './components/IncidentPanel'
 import { Briefing, IncidentList, Tasks, Timeline, useToasts } from './components/Panels'
 import { BeforeAfter, SitrepModal, Verification } from './components/Views'
-import { UnderAttackBar } from './components/Assist'
+import { AskBox, UnderAttackBar } from './components/Assist'
 
 const LENSES = { commander: 'עדשה: מנהל אירוע', mayor: 'עדשה: ראש העיר', police: 'עדשה: משטרה', fire: 'עדשה: כיבוי והצלה', it: 'עדשה: IT וסייבר' }
 
@@ -174,7 +174,9 @@ export default function App() {
               <button className={side === 'brief' ? 'on' : ''} onClick={() => setSide('brief')}>🤖 תדריך AI</button>
               <button className={side === 'tasks' ? 'on' : ''} onClick={() => setSide('tasks')}>☑ משימות ומשאבים {state.summary.unassigned_critical_tasks > 0 && <span className="chip hot" style={{ marginInlineStart: 4 }}>{state.summary.unassigned_critical_tasks}</span>}</button>
             </div>
-            {side === 'brief' ? <Briefing state={live} tick={briefingTick} onSelectEvent={selectEvent} toast={toast} /> : <Tasks state={state} toast={toast} lens={lens} historic={!!historic} />}
+            {side === 'brief'
+              ? <><Briefing state={live} tick={briefingTick} onSelectEvent={selectEvent} toast={toast} /><AskBox state={live} onSelectEvent={selectEvent} /></>
+              : <Tasks state={state} toast={toast} lens={lens} historic={!!historic} />}
           </aside>
         </div>
       )}

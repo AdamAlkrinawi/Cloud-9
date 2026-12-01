@@ -115,6 +115,64 @@ export function Advice({ inc, state, toast, historic }) {
   )
 }
 
+// ------------------------------------------------------------------ ask the assistant (POST /ask)
+// The local model answers from the state and the procedures database. An answer whose numbers or
+// ids are not in the state is not shown (the server says so instead).
+const QUICK = ['מה הכי דחוף עכשיו?', 'מה צפוי לקרות בחצי השעה הקרובה?', 'אילו כוחות עדיין פנויים?', 'מה עושים עם התקרית החמורה ביותר?']
+
+export function AskBox({ state, onSelectEvent }) {
+  const [q, setQ] = useState('')
+  const [log, setLog] = useState([])
+  const [busy, setBusy] = useState(false)
+  const enabled = state.assistant?.enabled
+  const ask = async (text) => {
+    const question = (text ?? q).trim()
+    if (!question || busy) return
+    setQ(''); setBusy(true)
+    setLog((l) => [...l.slice(-5), { question }])
+    try {
+      const r = await post('/ask', { question })
+      setLog((l) => [...l.slice(0, -1), { question, ...r }])
+    } catch (e) {
+      setLog((l) => [...l.slice(0, -1), { question, answer: e.message, source: 'none' }])
+    }
+    setBusy(false)
+  }
+  if (!state.events.length) return null
+  return (
+    <div className="askbox">
+      {log.length > 0 && (
+        <div className="chat ask-log">
+          {log.map((m, i) => (
+            <div key={i} className="chat">
+              <div className="msg user">{m.question}</div>
+              {m.answer === undefined
+                ? <div className="msg ai typing"><span /><span /><span /></div>
+                : <div className="msg ai">{m.answer}
+                    {(m.event_ids?.length > 0 || m.procedures?.length > 0) && (
+                      <div className="src">
+                        {m.event_ids?.map((id) => <button key={id} className="tool" onClick={() => onSelectEvent(id)}>{id}</button>)}
+                        {m.procedures?.map((p) => <span key={p.doc_id} className="tool" title={p.title}>📖 {p.doc_id}</span>)}
+                        {m.source === 'ai' && <span>· {m.model} · {m.seconds}ש׳</span>}
+                      </div>
+                    )}
+                  </div>}
+            </div>
+          ))}
+        </div>
+      )}
+      {log.length === 0 && enabled && (
+        <div className="quick">{QUICK.map((x) => <button key={x} onClick={() => ask(x)} disabled={busy}>{x}</button>)}</div>
+      )}
+      <div className="ask">
+        <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && ask()} maxLength={300}
+          placeholder={enabled ? 'שאל את העוזר על המצב…' : 'מודל השפה כבוי'} disabled={!enabled || busy} />
+        <button className="btn sm primary" onClick={() => ask()} disabled={!enabled || busy || !q.trim()}>{busy ? '…' : 'שאל'}</button>
+      </div>
+    </div>
+  )
+}
+
 // ------------------------------------------------------------------ what the AI assistant is doing now
 export function aiStatus(state, briefing) {
   const a = state.assistant || {}

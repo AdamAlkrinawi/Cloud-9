@@ -228,6 +228,13 @@ class Api(unittest.TestCase):
         self.assertTrue(all(o["procedure"] and o["steps"] for o in advice["options"]))
         self.assertEqual(self.client.get("/incidents/nope/advice").status_code, 404)
 
+    def test_ask_without_a_model_says_so(self):
+        self.assertEqual(self.client.post("/ask", json={"question": "מה דחוף?"}).status_code, 409)
+        self.load_all()
+        result = self.client.post("/ask", json={"question": "מה דחוף?"}).json()
+        self.assertEqual(result["source"], "none")
+        self.assertEqual(self.client.post("/ask", json={"question": ""}).status_code, 422)
+
     def test_quake_city_can_be_loaded_without_its_events(self):
         scenario = self.client.get("/scenarios/scenario-quake").json()
         self.assertEqual(scenario["city"]["name"], "באר שבע")

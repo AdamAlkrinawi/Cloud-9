@@ -152,6 +152,21 @@ class Assistant:
                 except Exception:
                     pass
 
+    # --- a question from the commander ------------------------------------------------------
+
+    async def ask(self, question: str) -> dict:
+        """Answer one question about the current state (not cached: questions are free text)."""
+        build = self._load("ai.ask", "answer")
+        if build is None:
+            return {"question": question, "answer": "מודל השפה כבוי, אז אין תשובה חופשית. התדריך והנהלים זמינים.",
+                    "source": "none", "event_ids": [], "procedures": []}
+        self.writing = "ask"
+        try:
+            return await asyncio.to_thread(build, copy.deepcopy(self.get_state()), question)
+        finally:
+            if self.writing == "ask":
+                self.writing = None
+
     # --- advice for one incident -----------------------------------------------------------
 
     async def advise(self, incident_id: str, state: Optional[dict] = None) -> dict:

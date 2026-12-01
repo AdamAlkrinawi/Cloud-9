@@ -111,3 +111,23 @@ class Procedures(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Questions(unittest.TestCase):
+    def test_answer_is_checked_against_the_state(self):
+        from ai.ask import UNSURE, answer
+        state = state_of("scenario-quake")
+
+        def honest(messages, schema):
+            self.assertIn("QUESTION: מה עושים עם הבניין שקרס?", messages[1]["content"])
+            return {"answer": "לשלוח את פלוגת החילוץ לבניין שקרס בשכונה ג׳ (Q4), לפי הנוהל PB-12.",
+                    "event_ids": ["Q4", "Q99"], "procedure_ids": ["PB-12", "PB-99"]}
+        result = answer(state, "מה עושים עם הבניין שקרס?", llm=honest)
+        self.assertEqual(result["source"], "ai")
+        self.assertEqual(result["event_ids"], ["Q4"])
+        self.assertEqual([p["doc_id"] for p in result["procedures"]], ["PB-12"])
+
+        def invents(messages, schema):
+            return {"answer": "יש 57 הרוגים בשכונה ג׳ (Q4).", "event_ids": ["Q4"], "procedure_ids": []}
+        result = answer(state, "כמה נפגעים יש?", llm=invents)
+        self.assertEqual((result["source"], result["answer"]), ("none", UNSURE))

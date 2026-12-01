@@ -407,3 +407,48 @@ code { font-family: var(--mono); font-size: .92em; background: var(--panel2); pa
   .header .brand b { font-size: 13px; }
   .header .btn { padding-inline: 9px; }
 }
+/* ask the assistant (bottom of the briefing panel) */
+.askbox { border-top: 1px solid var(--line); background: rgba(8, 12, 20, .55); }
+.ask-log { max-height: 260px; overflow-y: auto; padding: 8px 10px 0; }
+.ask-log .msg.ai { font-size: 12.5px; }
+.ask-log .src button.tool { cursor: pointer; }
+
+/* --- half a screen (dashboard next to the 3D simulator) ------------------------------------- */
+@media (max-width: 1280px) {
+  .app { grid-template-rows: auto auto 1fr 112px; }
+  .header { flex-wrap: wrap; row-gap: 6px; padding: 6px 10px; min-height: 54px; }
+  .headline { grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; padding: 8px 12px; }
+  .headline .countdown { border-inline-start: 0; padding: 0 4px; }
+  .headline > .btn { justify-self: start; }
+  .hl-title h1 { font-size: 17px; }
+  .hl-title p { font-size: 13px; }
+  .main { grid-template-columns: 250px minmax(0, 1fr) 300px; }
+  .drawer-body { grid-template-columns: minmax(0, 1fr); }
+  .timeline { grid-template-columns: 300px minmax(0, 1fr); }
+  .attack-bar { margin: 0 8px 6px; }
+}
+@media (max-width: 960px) {
+  .main { grid-template-columns: 205px minmax(0, 1fr) 250px; }
+  .timeline { grid-template-columns: minmax(0, 1fr); }
+  .timeline .track-wrap { display: none; }
+  .countdown .v { font-size: 22px; }
+  .lvl-chip { min-width: 70px; padding: 4px 8px; }
+  .lvl-chip span { font-size: 16px; }
+  .inc h3 { font-size: 13px; }
+  .clock .t { font-size: 19px; }
+  .side-h { padding: 10px 10px 6px; }
+}
+@media (max-width: 860px) {
+  /* map across the top, incidents and briefing side by side below; the incident panel is a sheet */
+  .main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          grid-template-rows: minmax(170px, 36%) minmax(0, 1fr); }
+  .main > .center { grid-column: 1 / -1; grid-row: 1; }
+  .drawer:not(.peek) { position: fixed; inset: 16vh 6px 6px 6px; z-index: 20; }
+  .main > .side-right { grid-column: 1; grid-row: 2; border-inline-end: 1px solid var(--line); }
+  .main > .side-left { grid-column: 2; grid-row: 2; }
+  .map-legend { display: none; }
+  .askbox .quick { display: none; }
+  .headline { grid-template-columns: minmax(0, 1fr); }
+  .headline .lvl-chip { justify-self: start; flex-direction: row; gap: 8px; }
+  .continuity { gap: 8px; }
+}
