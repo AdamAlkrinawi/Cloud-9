@@ -13,6 +13,8 @@ cd frontend && npm install && npm run dev                     # בטרמינל �
 ollama pull gemma4                                            # פעם אחת, לא חובה: ה-AI המקומי (כ-10GB)
 ```
 
+להדגמה, הכול מכתובת אחת: `./dev.sh --ui` בונה את הממשק ומגיש אותו מ-http://localhost:8000 (לוח הבקרה), http://localhost:8000/simulator.html (הסימולטור) ו-http://localhost:8000/simulations/ (מתקפות הסייבר).
+
 ב-Windows, וההרצה הידנית: ראו [docs/integration.md](docs/integration.md). תיעוד ה-API: http://localhost:8000/docs
 
 ## ההדגמה
