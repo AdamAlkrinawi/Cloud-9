@@ -34,6 +34,7 @@ class Engine:
         self.semantic = semantic or DomainLexicon()
         self.events: Dict[str, dict] = {}       # insertion order = arrival order
         self._links: Dict[tuple, dict] = {}
+        self.actions: List[dict] = []           # commander actions that are already in effect
 
     @classmethod
     def from_scenario(cls, scenario, **kwargs) -> "Engine":
@@ -58,6 +59,17 @@ class Engine:
                 self._links[tuple(sorted((event_id, other_id)))] = pair_link(
                     other, event, self.graph, self.semantic)
         return self.state(now)
+
+    def set_actions(self, actions: List[dict]) -> None:
+        """Actions that are already carried out (e.g. the generator is in place).
+
+        Same format as `what_if`. They change the live state: a protected service is no longer
+        degraded and no longer passes damage on. Only whole-hour protection is supported here.
+        """
+        self.actions = [a for a in actions if a.get("type") in ("backup", "restore")]
+
+    def _forced(self) -> Dict[str, Optional[float]]:
+        return {a["service_id"]: None for a in self.actions}
 
     # --- output --------------------------------------------------------------------
 
@@ -106,8 +118,9 @@ class Engine:
             conf[event["id"]] = scoring.confidence(event, linked)
 
         direct = self._direct_damage(now_dt)
+        forced = self._forced()
         forecast = cascade.forecast(self.graph, direct, {k: v["value"] for k, v in conf.items()},
-                                    self.edge_overrides)
+                                    self.edge_overrides, forced_ok=forced)
 
         growth: Dict[str, float] = {}
         for group in groups:
@@ -158,12 +171,13 @@ class Engine:
             })
         incidents.sort(key=lambda i: -i["score"])
 
-        result = cascade.simulate(self.graph, direct, self.edge_overrides)
+        result = cascade.simulate(self.graph, direct, self.edge_overrides, forced_ok=forced)
         services = []
         for service_id, service in self.graph.services.items():
+            protected = service_id in forced
             reported = direct.get(service_id)
             predicted = result.get(service_id)
-            level_now = reported["level"] if reported else 0.0
+            level_now = reported["level"] if reported and not protected else 0.0
             services.append({
                 "id": service_id,
                 "name": service.get("name"),
@@ -171,6 +185,7 @@ class Engine:
                 "degradation_expected": round(predicted["level"], 2) if predicted else 0.0,
                 "status": ("down" if level_now >= 0.8 else "degraded" if level_now > 0
                            else "at_risk" if predicted else "ok"),
+                "protected": protected,
                 "event_ids": reported["event_ids"] if reported else [],
             })
 
@@ -186,7 +201,8 @@ class Engine:
     # --- alternatives ----------------------------------------------------------------
 
     def what_if(self, actions: List[dict], now=None) -> dict:
-        """Re-run the next hour with commander actions applied, and compare with doing nothing.
+        """Re-run the next hour with commander actions applied, and compare with doing nothing
+        beyond the actions that are already in effect.
 
         actions: [{"type": "backup",  "service_id": ..., "minutes": 120}]  keep a service running
                  [{"type": "restore", "service_id": ...}]                  service fixed
@@ -195,9 +211,11 @@ class Engine:
         now_dt = self._now(now)
         direct = self._direct_damage(now_dt)
         confidence = {e["id"]: scoring.confidence(e, [])["value"] for e in self.events.values()}
-        forced = {a["service_id"]: a.get("minutes") for a in actions
-                  if a.get("type") in ("backup", "restore")}
-        before = cascade.simulate(self.graph, direct, self.edge_overrides)
+        in_effect = self._forced()
+        forced = dict(in_effect)
+        forced.update({a["service_id"]: a.get("minutes") for a in actions
+                       if a.get("type") in ("backup", "restore")})
+        before = cascade.simulate(self.graph, direct, self.edge_overrides, forced_ok=in_effect)
         after = cascade.simulate(self.graph, direct, self.edge_overrides, forced_ok=forced)
         harm_before = cascade.harm_index(self.graph, before)
         harm_after = cascade.harm_index(self.graph, after)

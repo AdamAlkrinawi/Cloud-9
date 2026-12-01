@@ -5,14 +5,14 @@
 - **[docs/integration.md](docs/integration.md): איך כל תת-צוות מתחבר למערכת.** לקרוא לפני שכותבים קוד.
 - יש שרת אחד, ב-`backend/`. לא מקימים שרת נוסף.
 - סוכני AI: ההוראות ב-[AGENTS.md](AGENTS.md).
+- דוגמאות אמיתיות של תשובות השרת: [docs/examples/](docs/examples/).
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -r backend/requirements.txt
-.venv/bin/uvicorn backend.main:app --reload --port 8000
+./dev.sh                                                      # מפעיל את השרת (macOS / Linux)
+curl -X POST "http://localhost:8000/scenario/start?speed=20"  # בטרמינל אחר: טוען את תרחיש ההדגמה
 ```
 
-תיעוד ה-API: http://localhost:8000/docs
+ב-Windows, וההרצה הידנית: ראו [docs/integration.md](docs/integration.md). תיעוד ה-API: http://localhost:8000/docs
 
 ## איך עובדים עם git
 

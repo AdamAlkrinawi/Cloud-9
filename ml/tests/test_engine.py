@@ -110,6 +110,16 @@ class Behaviour(unittest.TestCase):
         self.assertLess(result["harm_after"], result["harm_before"])
         self.assertFalse(any(i["service_id"] == "svc-water-supply-d" for i in result["forecast_after"]))
 
+    def test_action_in_effect_changes_the_live_state(self):
+        _, engine, _ = replay()
+        engine.set_actions([{"type": "backup", "service_id": "svc-water-pump-d"}])
+        state = engine.state()
+        self.assertFalse(any(i["service_id"] == "svc-water-supply-d" for i in state["forecast"]))
+        pump = next(s for s in state["services"] if s["id"] == "svc-water-pump-d")
+        self.assertEqual((pump["status"], pump["protected"]), ("ok", True))
+        engine.set_actions([])
+        self.assertTrue(any(i["service_id"] == "svc-water-supply-d" for i in engine.state()["forecast"]))
+
     def test_short_backup_only_postpones(self):
         _, engine, _ = replay()
         result = engine.what_if([{"type": "backup", "service_id": "svc-water-pump-d", "minutes": 20}])

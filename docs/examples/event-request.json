@@ -1,0 +1,22 @@
+{
+  "id": "E1",
+  "timestamp": "2026-12-03T10:18:00+02:00",
+  "source": "communications",
+  "source_reliability": 0.8,
+  "category": "communications",
+  "title": "תקלה ברשת התקשורת העירונית בצפון",
+  "description": "ניתוק חלקי של רכיבי רשת באזור צפון. חלק מהמצלמות והמשרדים לא מגיבים.",
+  "location": {
+    "lat": 31.271,
+    "lng": 34.792,
+    "area": "צפון"
+  },
+  "affected_services": [
+    "svc-comms-north",
+    "svc-cameras-north"
+  ],
+  "affected_population": 60000,
+  "severity_reported": 3,
+  "verified": true,
+  "status": "new"
+}

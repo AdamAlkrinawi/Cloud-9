@@ -1,0 +1,56 @@
+{
+  "_comment": "Which task to suggest in which situation. A rule fires on an event category or on a service status. Edit freely; the content expert should review it.",
+  "rules": [
+    {
+      "id": "evacuate",
+      "when": { "category": "security", "min_severity": 4 },
+      "title": "הפעלת צוותי שטח ופינוי האזור ({place})",
+      "resource_type": "security_patrol",
+      "priority": "critical"
+    },
+    {
+      "id": "hotline-backup",
+      "when": { "service_id": "svc-hotline", "status": ["down"] },
+      "title": "העברת המוקד לקווים חלופיים",
+      "resource_id": "res-backup-hotline",
+      "priority": "critical",
+      "action": { "type": "backup", "service_id": "svc-hotline" }
+    },
+    {
+      "id": "deny-fake",
+      "when": { "category": "disinformation" },
+      "title": "הכחשה רשמית של ההודעה המזויפת",
+      "resource_type": "communications",
+      "priority": "critical"
+    },
+    {
+      "id": "generator-pump-d",
+      "when": { "service_id": "svc-water-pump-d", "status": ["degraded", "down"] },
+      "title": "הצבת גנרטור ליד המשאבה בשכונה ד׳",
+      "resource_type": "generator",
+      "priority": "critical",
+      "action": { "type": "backup", "service_id": "svc-water-pump-d" }
+    },
+    {
+      "id": "contain-cyber",
+      "when": { "category": "cyber" },
+      "title": "תיאום מול ה-SOC ובדיקת התפשטות למערכות נוספות",
+      "resource_type": "it_team",
+      "priority": "high"
+    },
+    {
+      "id": "crowd-control",
+      "when": { "category": "load" },
+      "title": "ויסות קהל ({place})",
+      "resource_type": "field_team",
+      "priority": "high"
+    },
+    {
+      "id": "network-check",
+      "when": { "category": "communications" },
+      "title": "בדיקת רכיבי הרשת בשטח ({place})",
+      "resource_type": "field_team",
+      "priority": "high"
+    }
+  ]
+}

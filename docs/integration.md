@@ -12,18 +12,25 @@ data  ──POST /events──▶  backend (FastAPI, פורט 8000)  ──WS /l
                     (קורלציה, ציון, תחזית)   ai: build_briefing(state) ──▶ GET /briefing
 ```
 
-- **יש שרת אחד בלבד:** `backend/`, FastAPI. אף תת-צוות לא מקים שרת משלו.
+- **יש שרת אחד בלבד:** `backend/`, FastAPI. אף תת-צוות לא מקים שרת משלו, וגם לא שרת mock.
 - **יש אובייקט מצב אחד:** מה ש-`GET /state` מחזיר. ה-frontend מצייר אותו וה-AI בונה ממנו את התדריך.
 - **יש סכמת אירוע אחת:** `data/schema/event.schema.json`. ה-backend דוחה כל אירוע שלא עומד בה.
+- **אדם בלולאה:** המערכת רק מציעה משימות. שום דבר לא קורה עד שהמפקד מאשר.
 
 ## הרצת השרת (כל אחד, על המחשב שלו)
 
-מתיקיית השורש של הריפו:
+macOS / Linux, מתיקיית השורש של הריפו:
+
+```bash
+./dev.sh
+```
+
+הסקריפט יוצר סביבה וירטואלית בהרצה הראשונה, מתקין תלויות ומפעיל את השרת. ידנית, או ב-Windows:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r backend/requirements.txt
-.venv/bin/uvicorn backend.main:app --reload --port 8000
+.venv/bin/pip install -r backend/requirements.txt          # Windows: .venv\Scripts\pip
+.venv/bin/uvicorn backend.main:app --reload --port 8000    # Windows: .venv\Scripts\uvicorn
 ```
 
 ואז, בטרמינל אחר, טוענים את תרחיש ההדגמה:
@@ -36,12 +43,33 @@ curl -X POST "http://localhost:8000/scenario/start?speed=20"
 - תיעוד אינטראקטיבי של כל הנתיבים, עם הסכמות: `http://localhost:8000/docs`
 - `speed=20` מזרים את התרחיש פי 20 מהר מהמציאות (5 דקות ב-15 שניות). `speed=0` טוען הכול בבת אחת.
 - CORS פתוח לכל מקור, אז frontend שרץ על פורט אחר יכול לפנות ישירות.
+- שרת אחד לכל הצוות על אותה רשת: `./dev.sh --lan`, והשאר פונים ל-`http://<ה-IP של המחשב>:8000`.
+- נדרש Python 3.9 ומעלה.
+
+## דוגמאות אמיתיות: `docs/examples/`
+
+התשובות האמיתיות של השרת על תרחיש ההדגמה, כקובצי JSON. **אם צריך דאטה לפיתוח בלי שרת, משתמשים בקבצים האלה ולא ממציאים מבנה.**
+
+| קובץ | מה הוא |
+|---|---|
+| `state.json` | `GET /state` אחרי שכל 7 האירועים נכנסו. זה גם מה שמגיע ב-`WS /live`. |
+| `state-after-task-done.json` | אותו מצב אחרי שמשימה אושרה, שויכה והושלמה |
+| `live-message.json` | הודעה אחת מ-`WS /live`, כולל המעטפת |
+| `briefing-fallback.json` | `GET /briefing` לפני שיש מודל שפה. זה הפורמט שה-AI צריך להחזיר. |
+| `event-request.json`, `event-response.json` | `POST /events` |
+| `task-approve-request.json`, `task-response.json` | אישור משימה מוצעת ב-`POST /tasks` |
+| `what-if-request.json`, `what-if-response.json` | `POST /what-if` |
+
+מייצרים אותם מחדש אחרי כל שינוי בתשובות: `.venv/bin/python -m backend.export_examples`
 
 ## אובייקט המצב (`GET /state`, וגם בכל הודעה ב-`WS /live`)
+
+הדוגמה המלאה ב-`docs/examples/state.json`. המבנה, עם פריט אחד מכל רשימה:
 
 ```json
 {
   "generated_at": "2026-12-03T10:23:00+02:00",
+  "scenario_id": "scenario-1020",
   "priority": ["E5", "E3", "E7", "E6", "E1", "E4", "E2"],
   "events": [{
     "id": "E5", "timestamp": "...", "source": "police", "category": "security",
@@ -66,7 +94,7 @@ curl -X POST "http://localhost:8000/scenario/start?speed=20"
   "services": [{
     "id": "svc-hotline", "name": "מוקד עירוני", "criticality": 5, "population_served": 210000,
     "location": { "lat": 31.251, "lng": 34.788, "area": "מרכז" },
-    "status": "down", "degradation_now": 0.8, "degradation_expected": 0.8,
+    "status": "down", "protected": false, "degradation_now": 0.8, "degradation_expected": 0.8,
     "event_ids": ["E3"], "depends_on": ["svc-telephony"]
   }],
   "forecast": [{
@@ -76,14 +104,34 @@ curl -X POST "http://localhost:8000/scenario/start?speed=20"
     "chain": ["svc-water-pump-d", "svc-water-supply-d"], "event_ids": ["E6"],
     "text": "אספקת מים — שכונה ד׳: צפוי להיפגע בתוך כ-30 דקות (18,000 תושבים). ..."
   }],
+  "suggested_tasks": [{
+    "id": "hotline-backup:svc-hotline",
+    "title": "העברת המוקד לקווים חלופיים", "priority": "critical",
+    "event_ids": ["E3"], "reason": "מוקד עירוני: מושבת",
+    "suggested_resource_id": "res-backup-hotline",
+    "suggested_resource_name": "מוקד חלופי (קווי טלפון רגילים)",
+    "resource_type": "backup_facility",
+    "action": { "type": "backup", "service_id": "svc-hotline" },
+    "impact": { "services_protected": ["svc-hotline", "svc-public-alerts"],
+                "residents_protected": 210000, "harm_avoided_pct": 52 }
+  }],
   "tasks": [{
-    "id": "T1", "title": "...", "priority": "critical", "status": "open",
-    "event_ids": ["E6"], "resource_id": null, "deadline": null, "created_at": "..."
+    "id": "T1", "title": "...", "priority": "critical", "status": "assigned",
+    "event_ids": ["E3"], "resource_id": "res-backup-hotline", "deadline": null,
+    "suggestion_id": "hotline-backup:svc-hotline",
+    "action": { "type": "backup", "service_id": "svc-hotline" },
+    "created_at": "2026-12-03T10:23:00+02:00"
   }],
   "resources": [{ "id": "res-generator-d", "type": "generator", "name": "גנרטור נייד", "status": "available" }],
+  "timeline": [{
+    "seq": 3, "time": "2026-12-03T10:19:00+02:00", "type": "forecast",
+    "text": "תחזית: מוקד עירוני: כנראה כבר נפגע, בלי שהתקבל דיווח ...",
+    "service_id": "svc-hotline", "event_ids": ["E2"]
+  }],
   "summary": {
     "events": 7, "incidents": 3,
-    "unassigned_critical_tasks": 1,
+    "unassigned_critical_tasks": 4,
+    "pending_suggestions": 7,
     "unverified_event_ids": ["E7"]
   }
 }
@@ -98,12 +146,26 @@ curl -X POST "http://localhost:8000/scenario/start?speed=20"
 | `confidence.value`, `degradation_*`, `expected_degradation` | 0 עד 1 |
 | `confidence.flags` | `unverified`, `needs_verification`, `suspected_disinformation` |
 | `services[].status` | `ok`, `at_risk` (לא דווח אבל צפוי להיפגע), `degraded`, `down` |
+| `services[].protected` | `true` אחרי שמשימה עם `action` על השירות הושלמה |
 | `forecast[].already_likely` | `true` = כנראה כבר נפגע, אבל אף מקור לא דיווח |
+| `suggested_tasks[].suggested_resource_id` | `null` כשאין משאב פנוי מהסוג הנדרש |
+| `suggested_tasks[].action`, `impact` | `null` כשלמשימה אין השפעה שאפשר לחשב על גרף השירותים |
 | `tasks[].status` | `open`, `assigned`, `in_progress`, `done`, `cancelled` |
-| `tasks[].priority` | `critical`, `high`, `normal` |
+| `tasks[].priority`, `suggested_tasks[].priority` | `critical`, `high`, `normal` |
 | `resources[].status` | מה שכתוב בתרחיש (`available`, `standby`), או `assigned` כשהמשאב משויך למשימה |
+| `timeline[].type` | `event`, `event_status`, `incident`, `forecast`, `forecast_cleared`, `task` |
+| `summary.unassigned_critical_tasks` | משימות קריטיות בלי גורם מטפל: הצעות קריטיות שלא אושרו, ועוד משימות קריטיות בלי משאב |
 
-השעון של המערכת (`generated_at`) הוא הזמן של האירוע האחרון שהתקבל, לא שעון הקיר.
+השעון של המערכת (`generated_at`, `timeline[].time`, `created_at`) הוא הזמן של האירוע האחרון שהתקבל, לא שעון הקיר.
+
+## מחזור החיים של משימה
+
+1. המערכת מציעה משימות ב-`suggested_tasks`, לפי החוקים ב-`backend/playbook.json`. לכל הצעה יש משאב מוצע, וכשאפשר גם `impact`.
+2. המפקד מאשר: `POST /tasks` עם `suggestion_id` ו-`resource_id`. ההצעה נעלמת מהרשימה ונוצרת משימה בסטטוס `assigned`.
+3. הסטטוס מתקדם ב-`PATCH /tasks/{id}`: `in_progress`, ואז `done`.
+4. כשמשימה עם `action` מגיעה ל-`done`, הפעולה נכנסת לתוקף: השירות מסומן `protected`, התחזית מחושבת מחדש, וב-`timeline` נוספת שורת `forecast_cleared`.
+
+משימה בלי הצעה יוצרים עם `title` במקום `suggestion_id`.
 
 ---
 
@@ -126,24 +188,31 @@ ws.onmessage = (msg) => {
 
 | מסך | מאיפה |
 |---|---|
-| מפת COP | `events[].location` לסמנים, `risk.score` לצבע, `incident_id` לקיבוץ. `services[].location` ו-`status` לשכבת השירותים. |
+| מפת COP | `events[].location` לסמנים, `risk.score` לצבע, `incident_id` לקיבוץ. `services[].location` ו-`status` לשכבת השירותים. `resources[].location` למשאבים. |
 | רשימה מדורגת | `events` לפי הסדר שבו הם מגיעים. להציג `risk.score` ו-`risk.explanation`. לסמן אירוע עם `needs_verification` ב-`confidence.flags`. |
-| Timeline | `events` ממוינים לפי `timestamp` |
+| Timeline | `timeline[]` לפי `seq`: דיווחים, קישורים בין אירועים, תחזיות ומשימות |
 | תקריות | `incidents[]`: `label`, `event_ids`, `explanation` |
 | תחזית | `forecast[].text`, `within_minutes` |
-| לוח משימות ומשאבים | `tasks[]`, `resources[]` |
-| תדריך ה-AI | `GET /briefing` (ראו סעיף ai) |
+| לוח משימות ומשאבים | `suggested_tasks[]` (ממתינות לאישור), `tasks[]`, `resources[]` |
+| תדריך ה-AI | `GET /briefing`. לקרוא שוב אחרי כל הודעה ב-`/live`. |
 
 **פעולות של המשתמש:**
 
 ```js
-// יצירת משימה
-fetch("http://localhost:8000/tasks", { method: "POST", headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ title: "הצבת גנרטור", priority: "critical", event_ids: ["E6"] }) });
+const post = (path, body) => fetch("http://localhost:8000" + path, {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const patch = (path, body) => fetch("http://localhost:8000" + path, {
+  method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
-// שיוך משאב, או שינוי סטטוס. שולחים רק את השדות שמשתנים.
-fetch("http://localhost:8000/tasks/T1", { method: "PATCH", headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ resource_id: "res-generator-d" }) });
+// אישור משימה מוצעת, עם המשאב שהמערכת הציעה
+post("/tasks", { suggestion_id: s.id, resource_id: s.suggested_resource_id });
+
+// משימה ידנית
+post("/tasks", { title: "סגירת רחוב", priority: "high", event_ids: ["E5"] });
+
+// שינוי סטטוס או משאב. שולחים רק את השדות שמשתנים.
+patch("/tasks/T1", { status: "done" });
+patch("/tasks/T1", { resource_id: "res-field-2" });
 
 // כפתורי ההדגמה
 fetch("http://localhost:8000/scenario/start?speed=20", { method: "POST" });
@@ -160,20 +229,25 @@ fetch("http://localhost:8000/scenario/reset", { method: "POST" });
 
 ```python
 def build_briefing(state: dict) -> dict:
-    """מקבלת את אובייקט המצב, מחזירה את התדריך בפורמט שב-ai/README.md."""
+    """מקבלת את אובייקט המצב, מחזירה את התדריך."""
 ```
 
-ה-backend כבר מגיש אותה ב-`GET /briefing`: הוא קורא לפונקציה עם ה-`state` ומחזיר את התוצאה. עד שהקובץ קיים, הנתיב מחזיר 503. **לא מקימים שרת נפרד ל-AI.**
+ה-backend מגיש אותה ב-`GET /briefing`: הוא קורא לפונקציה עם ה-`state` ומחזיר את התוצאה. **לא מקימים שרת נפרד ל-AI.**
+
+- **עד שהקובץ קיים, `/briefing` מחזיר תדריך גיבוי** שנבנה מה-`state` בלי מודל שפה (`"source": "fallback"`). כך ה-frontend יכול לעבוד כבר עכשיו.
+- **אם הפונקציה זורקת שגיאה,** ה-backend מחזיר את תדריך הגיבוי עם שדה `error`. ההדגמה לא נתקעת כשהמודל איטי או לא זמין.
+- **פורמט הפלט:** בדיוק כמו `docs/examples/briefing-fallback.json`. אותם שדות, עם `"source": "ai"` (ה-backend מוסיף אותו אם חסר).
+- לפיתוח בלי שרת: לטעון את `docs/examples/state.json` ולהעביר אותו לפונקציה.
 
 **מאיפה כל שדה בתדריך:**
 
 | שדה בתדריך | מאיפה ב-`state` |
 |---|---|
-| `top_critical` | שלושת הראשונים ב-`priority`, או ה-`lead_event_id` של שלוש התקריות הראשונות ב-`incidents`. הטקסט נשען על `risk.explanation` ועל `incidents[].explanation`. |
+| `top_critical` | שלושת הראשונים ב-`priority`. הטקסט נשען על `risk.explanation` ועל `incidents[].explanation`. |
 | `expected_impacts` | `forecast[]`: `text`, `service_id`, `within_minutes` |
 | `unassigned_critical_tasks` | `summary.unassigned_critical_tasks` |
 | `unverified` | `summary.unverified_event_ids`. `suspected_deepfake` הוא `true` כשב-`confidence.flags` של האירוע יש `suspected_disinformation`. |
-| `decision_options` | המודל מציע חלופות; את המחיר והתועלת אפשר לבסס על `POST /what-if` |
+| `decision_options` | `suggested_tasks[]` שיש להן `impact`: מה מרוויחים (`services_protected`, `residents_protected`) ומה המחיר (המשאב שנתפס). לחלופות נוספות: `POST /what-if`. |
 
 **כללים:**
 
@@ -181,7 +255,6 @@ def build_briefing(state: dict) -> dict:
 - מספרים (ציון, דקות, תושבים) לוקחים מה-`state` כמו שהם. המודל מנסח, הוא לא מחשב.
 - אירוע עם `needs_verification` מוצג כלא מאומת, לא כעובדה.
 - הפונקציה רצה בכל קריאה ל-`/briefing`. אם קריאה למודל איטית, לשמור את התשובה האחרונה לפי `state["generated_at"]`.
-- אם המודל לא זמין, להחזיר תדריך שנבנה ישירות מה-`state` בלי מודל, כדי שההדגמה לא תיתקע.
 - מפתחות API רק ב-`.env`, שלא נכנס ל-git.
 
 **השוואת חלופות:**
@@ -220,22 +293,25 @@ curl -X POST http://localhost:8000/events -H "Content-Type: application/json" -d
 - `affected_services` חייב להכיל מזהים שמופיעים ב-`services` של התרחיש; מזהה לא מוכר לא ישפיע על כלום.
 - בלי `affected_population` האירוע מקבל 0 ברכיב האוכלוסייה של הציון.
 
-**קובץ התרחיש:**
+**קובצי תרחיש:**
 
-- `POST /scenario/start` מזרים את האירועים שב-`data/scenarios/scenario-1020.json` לפי ה-`timestamp` שלהם. אירוע שתוסיפו לקובץ יוזרם אוטומטית, אז מחולל נפרד נדרש רק לדאטה שלא יושב בקובץ.
-- תרחיש אחר: מפעילים את השרת עם `CLOUD9_SCENARIO=data/scenarios/<file>.json`.
+- כל קובץ JSON ב-`data/scenarios/` עם `scenario_id` מופיע ב-`GET /scenarios`.
+- `POST /scenario/start?scenario_id=<id>` מאפס, עובר לתרחיש הזה ומזרים את האירועים שלו לפי ה-`timestamp`. בלי `scenario_id`, התרחיש הפעיל רץ שוב.
+- תרחיש חדש צריך את אותו מבנה כמו `scenario-1020.json`: `scenario_id`, `city`, `services`, `dependencies`, `resources`, `events`.
 - לכל קשת ב-`dependencies` אפשר להוסיף שלושה שדות אופציונליים שהתחזית משתמשת בהם:
   `impact` (0 עד 1, כמה קשה נפגע התלוי), `delay_min` (דקות עד שהפגיעה מגיעה), `backup_min` (כמה זמן התלוי מחזיק לבד).
-  בלי השדות, המספרים נלקחים מ-`ml/edge_params.json`.
-- הבלוק `expected` בתרחיש הוא מבחן הקבלה של ה-ML. אם משנים אירועים, מעדכנים גם אותו ומריצים את הבדיקות.
+  בלי השדות, המספרים נלקחים מ-`ml/edge_params.json`, ואם גם שם אין: `impact` 0.8, `delay_min` 15.
+- המשימות המוצעות באות מ-`backend/playbook.json`. חלק מהחוקים שם מפנים למזהי שירותים ומשאבים של תרחיש 10:20; תרחיש חדש עם מזהים אחרים צריך חוקים משלו.
+- הבלוק `expected` בתרחיש הוא מבחן הקבלה. אם משנים אירועים בתרחיש 10:20, מעדכנים גם אותו ומריצים את הבדיקות.
 
 ---
 
 ## backend ו-ml
 
 - נתיבים חדשים נכנסים ל-`backend/main.py`; מצב חדש נכנס ל-`backend/store.py`.
+- חוקי המשימות המוצעות: `backend/playbook.json`. חוק נדלק לפי קטגוריית אירוע (`category`, `min_severity`) או לפי סטטוס של שירות (`service_id`, `status`).
 - משקלות הציון וספי הקורלציה: `ml/config.py`. פירוט: [`ml/README.md`](../ml/README.md).
-- כל שינוי ששובר שדה קיים ב-`state` מחייב עדכון של המסמך הזה והודעה לשאר הצוותים. שדה חדש אפשר להוסיף בלי לשאול.
+- כל שינוי ששובר שדה קיים ב-`state` מחייב עדכון של המסמך הזה, הרצה של `backend.export_examples` והודעה לשאר הצוותים. שדה חדש אפשר להוסיף בלי לשאול.
 
 בדיקות, לפני כל PR:
 
@@ -246,6 +322,6 @@ python3 -m unittest discover -s ml/tests -t .
 
 ## מה עדיין לא הוחלט
 
-- **מי יוצר משימות.** כרגע משימה נוצרת רק ב-`POST /tasks`. צריך להחליט אם ה-AI מציע משימות והמפקד מאשר, או שיש טבלת חוקים.
 - **איזה מודל שפה.** D5 מציע API חיצוני; עלתה גם אפשרות של מודל מקומי. זה משפיע רק על `ai/briefing.py`.
-- **אישור המספרים.** המשקלות ומספרי הקשתות הם הערכה וכוונו לתרחיש אחד. צריך לעבור עליהם עם מומחה התוכן.
+- **אישור התוכן עם מומחה התוכן.** משקלות הציון, מספרי הקשתות וחוקי ה-playbook הם הערכה וכוונו לתרחיש אחד.
+- **האם ה-AI מציע משימות נוספות.** כרגע ההצעות באות רק מה-playbook. אם ה-AI יציע משימות משלו, צריך להחליט איך הן נכנסות ל-`suggested_tasks`.

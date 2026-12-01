@@ -73,13 +73,14 @@ class Api(unittest.TestCase):
         task = self.client.post("/tasks", json={
             "title": "הצבת גנרטור ליד המשאבה בשכונה ד׳", "priority": "critical", "event_ids": ["E6"]}).json()
         self.assertEqual(task["status"], "open")
-        self.assertEqual(self.client.get("/state").json()["summary"]["unassigned_critical_tasks"], 1)
+        # 4 critical suggestions nobody approved yet + this task, which has no resource
+        self.assertEqual(self.client.get("/state").json()["summary"]["unassigned_critical_tasks"], 5)
 
         assigned = self.client.patch("/tasks/" + task["id"], json={"resource_id": "res-generator-d"}).json()
         self.assertEqual(assigned["status"], "assigned")
         resources = {r["id"]: r for r in self.client.get("/resources").json()}
         self.assertEqual(resources["res-generator-d"]["status"], "assigned")
-        self.assertEqual(self.client.get("/state").json()["summary"]["unassigned_critical_tasks"], 0)
+        self.assertEqual(self.client.get("/state").json()["summary"]["unassigned_critical_tasks"], 4)
 
         self.client.patch("/tasks/" + task["id"], json={"status": "done"})
         resources = {r["id"]: r for r in self.client.get("/resources").json()}
@@ -114,19 +115,96 @@ class Api(unittest.TestCase):
     def test_state_is_json_and_complete(self):
         self.load_all()
         state = self.client.get("/state").json()
-        for key in ("generated_at", "priority", "events", "incidents", "services", "forecast",
-                    "tasks", "resources", "summary"):
+        for key in ("generated_at", "scenario_id", "priority", "events", "incidents", "services",
+                    "forecast", "suggested_tasks", "tasks", "resources", "timeline", "summary"):
             self.assertIn(key, state)
         self.assertEqual(state["summary"]["unverified_event_ids"], ["E7"])
         json.dumps(state)
 
-    def test_briefing_is_served_once_the_ai_team_adds_it(self):
+    def test_suggested_tasks_match_expected_critical_tasks(self):
         self.load_all()
-        response = self.client.get("/briefing")
-        if importlib.util.find_spec("ai") and importlib.util.find_spec("ai.briefing"):
-            self.assertEqual(response.status_code, 200)
-        else:
-            self.assertEqual(response.status_code, 503)
+        suggested = self.client.get("/tasks/suggested").json()
+        critical = sorted(s["suggested_resource_id"] for s in suggested if s["priority"] == "critical")
+        want = sorted(t["suggested_resource"] for t in store.scenario["expected"]["critical_tasks"])
+        self.assertEqual(critical, want)
+        self.assertEqual(self.client.get("/state").json()["summary"]["unassigned_critical_tasks"], 4)
+        # no resource is suggested twice
+        picked = [s["suggested_resource_id"] for s in suggested if s["suggested_resource_id"]]
+        self.assertEqual(len(picked), len(set(picked)))
+
+    def test_approving_a_suggestion_creates_the_task(self):
+        self.load_all()
+        suggestion = next(s for s in self.client.get("/tasks/suggested").json()
+                          if s["id"].startswith("generator-pump-d"))
+        self.assertIn("svc-water-supply-d", suggestion["impact"]["services_protected"])
+        response = self.client.post("/tasks", json={
+            "suggestion_id": suggestion["id"], "resource_id": suggestion["suggested_resource_id"]})
+        self.assertEqual(response.status_code, 201)
+        task = response.json()
+        self.assertEqual(task["title"], suggestion["title"])
+        self.assertEqual((task["priority"], task["status"], task["resource_id"]),
+                         ("critical", "assigned", "res-generator-d"))
+        state = self.client.get("/state").json()
+        self.assertNotIn(suggestion["id"], [s["id"] for s in state["suggested_tasks"]])
+        self.assertEqual(state["summary"]["unassigned_critical_tasks"], 3)
+        again = self.client.post("/tasks", json={"suggestion_id": suggestion["id"]})
+        self.assertEqual(again.status_code, 404)
+
+    def test_finished_task_changes_the_forecast(self):
+        self.load_all()
+        suggestion = next(s for s in self.client.get("/tasks/suggested").json()
+                          if s["id"].startswith("generator-pump-d"))
+        task = self.client.post("/tasks", json={
+            "suggestion_id": suggestion["id"], "resource_id": "res-generator-d"}).json()
+        # assigned is not enough: the generator is not in place yet
+        self.assertIn("svc-water-supply-d", [f["service_id"] for f in self.client.get("/forecast").json()])
+        self.client.patch("/tasks/" + task["id"], json={"status": "done"})
+        state = self.client.get("/state").json()
+        self.assertNotIn("svc-water-supply-d", [f["service_id"] for f in state["forecast"]])
+        pump = next(s for s in state["services"] if s["id"] == "svc-water-pump-d")
+        self.assertEqual((pump["status"], pump["protected"]), ("ok", True))
+        self.assertEqual(state["timeline"][-1]["type"], "forecast_cleared")
+
+    def test_task_needs_a_title_or_a_suggestion(self):
+        self.assertEqual(self.client.post("/tasks", json={"priority": "high"}).status_code, 422)
+        self.assertEqual(self.client.post("/tasks", json={"suggestion_id": "nope"}).status_code, 404)
+
+    def test_timeline_records_reports_links_and_forecasts_in_order(self):
+        self.load_all()
+        timeline = self.client.get("/timeline").json()
+        self.assertEqual([t["seq"] for t in timeline], list(range(1, len(timeline) + 1)))
+        self.assertEqual(sum(1 for t in timeline if t["type"] == "event"), 7)
+        kinds = [(t["type"], t["event_ids"][0]) for t in timeline[:4]]
+        # E1 arrives; E2 arrives and the hotline is forecast before anyone reports it
+        self.assertEqual(kinds[0], ("event", "E1"))
+        self.assertEqual(kinds[1], ("event", "E2"))
+        self.assertEqual(timeline[2]["type"], "forecast")
+        self.assertEqual(timeline[2]["service_id"], "svc-hotline")
+        self.assertTrue(any(t["type"] == "incident" and t["event_ids"][0] == "E3" for t in timeline))
+        self.assertTrue(all(t["time"] for t in timeline))
+
+    def test_briefing_has_the_agreed_shape(self):
+        self.assertEqual(self.client.get("/briefing").status_code, 409)
+        self.load_all()
+        briefing = self.client.get("/briefing").json()
+        for key in ("generated_at", "source", "top_critical", "expected_impacts",
+                    "unassigned_critical_tasks", "unverified", "decision_options"):
+            self.assertIn(key, briefing)
+        if not (importlib.util.find_spec("ai") and importlib.util.find_spec("ai.briefing")):
+            self.assertEqual(briefing["source"], "fallback")
+            self.assertEqual([c["event_ids"] for c in briefing["top_critical"]], [["E5"], ["E3"], ["E7"]])
+            self.assertEqual(briefing["unassigned_critical_tasks"], 4)
+            self.assertEqual(briefing["unverified"][0]["suspected_deepfake"], True)
+            self.assertIn("svc-water-supply-d", [i["service_id"] for i in briefing["expected_impacts"]])
+            self.assertTrue(briefing["decision_options"])
+
+    def test_scenarios_can_be_listed_and_chosen(self):
+        scenarios = self.client.get("/scenarios").json()
+        self.assertIn("scenario-1020", [s["scenario_id"] for s in scenarios])
+        self.assertTrue(next(s for s in scenarios if s["scenario_id"] == "scenario-1020")["active"])
+        ok = self.client.post("/scenario/start", params={"speed": 0, "scenario_id": "scenario-1020"})
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(self.client.post("/scenario/start", params={"scenario_id": "nope"}).status_code, 404)
 
     def test_reset_clears_everything(self):
         self.load_all()
@@ -134,6 +212,7 @@ class Api(unittest.TestCase):
         self.client.post("/scenario/reset")
         state = self.client.get("/state").json()
         self.assertEqual((state["events"], state["tasks"], state["forecast"]), ([], [], []))
+        self.assertEqual((state["timeline"], state["suggested_tasks"]), ([], []))
 
 
 if __name__ == "__main__":

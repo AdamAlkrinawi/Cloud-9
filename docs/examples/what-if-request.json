@@ -1,0 +1,8 @@
+{
+  "actions": [
+    {
+      "type": "backup",
+      "service_id": "svc-water-pump-d"
+    }
+  ]
+}
