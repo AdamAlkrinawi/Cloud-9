@@ -30,7 +30,9 @@
         "severity_reported": 3,
         "verified": true,
         "status": "new",
-        "related_event_ids": [],
+        "related_event_ids": [
+          "E2"
+        ],
         "incident_id": "INC-E1",
         "duplicate_of": [],
         "confidence": {
@@ -40,15 +42,15 @@
           "flags": []
         },
         "risk": {
-          "score": 54.6,
+          "score": 60.5,
           "components": {
             "criticality": 80.0,
             "life_safety": 18.0,
             "population": 83.6,
-            "trend": 0.0,
+            "trend": 39.3,
             "certainty": 94.0
           },
-          "explanation": "ציון 55: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 84."
+          "explanation": "ציון 61: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 84. האירוע חלק מתקרית שמתרחבת."
         }
       },
       {
@@ -65,8 +67,10 @@
         "severity_reported": 4,
         "verified": true,
         "status": "new",
-        "related_event_ids": [],
-        "incident_id": "INC-E2",
+        "related_event_ids": [
+          "E1"
+        ],
+        "incident_id": "INC-E1",
         "duplicate_of": [],
         "confidence": {
           "value": 0.97,
@@ -75,15 +79,15 @@
           "flags": []
         },
         "risk": {
-          "score": 48.5,
+          "score": 51.7,
           "components": {
             "criticality": 80.0,
             "life_safety": 16.0,
-            "population": 0.0,
+            "population": 16.0,
             "trend": 72.0,
             "certainty": 97.0
           },
-          "explanation": "ציון 48: בעיקר קריטיות השירות 80 ומגמת הידרדרות 72. צפויה פגיעה בשירות נוסף."
+          "explanation": "ציון 52: בעיקר קריטיות השירות 80 ומגמת הידרדרות 72. צפויה פגיעה בשירות נוסף."
         }
       }
     ],
@@ -91,26 +95,34 @@
       {
         "id": "INC-E1",
         "event_ids": [
-          "E1"
+          "E1",
+          "E2"
         ],
         "lead_event_id": "E1",
         "label": "תקלה ברשת התקשורת העירונית בצפון",
-        "score": 54.6,
-        "standalone": true,
-        "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
-        "links": []
-      },
-      {
-        "id": "INC-E2",
-        "event_ids": [
-          "E2"
-        ],
-        "lead_event_id": "E2",
-        "label": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן",
-        "score": 48.5,
-        "standalone": true,
-        "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
-        "links": []
+        "score": 60.5,
+        "standalone": false,
+        "explanation": "תוכן דומה (telecom)",
+        "links": [
+          {
+            "a": "E1",
+            "b": "E2",
+            "score": 0.948,
+            "kind": "related",
+            "reasons": [
+              {
+                "type": "semantic",
+                "strength": 0.58,
+                "text": "תוכן דומה (telecom)"
+              },
+              {
+                "type": "time",
+                "strength": 1.0,
+                "text": "הפרש של 1 דקות"
+              }
+            ]
+          }
+        ]
       }
     ],
     "services": [
@@ -321,7 +333,7 @@
         "event_ids": [
           "E1"
         ],
-        "reason": "תקלה ברשת התקשורת העירונית בצפון (ציון 55)",
+        "reason": "תקלה ברשת התקשורת העירונית בצפון (ציון 60)",
         "suggested_resource_id": "res-field-2",
         "suggested_resource_name": "צוות שטח 2",
         "resource_type": "field_team",
@@ -329,13 +341,13 @@
         "impact": null
       },
       {
-        "id": "contain-cyber:INC-E2",
+        "id": "contain-cyber:INC-E1",
         "title": "תיאום מול ה-SOC ובדיקת התפשטות למערכות נוספות",
         "priority": "high",
         "event_ids": [
           "E2"
         ],
-        "reason": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן (ציון 48)",
+        "reason": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן (ציון 52)",
         "suggested_resource_id": "res-it",
         "suggested_resource_name": "צוות מערכות מידע",
         "resource_type": "it_team",
@@ -426,6 +438,17 @@
       {
         "seq": 3,
         "time": "2026-12-03T10:19:00+02:00",
+        "type": "incident",
+        "text": "E2 קושר ל-E1: תוכן דומה (telecom)",
+        "event_ids": [
+          "E2",
+          "E1"
+        ],
+        "incident_id": "INC-E1"
+      },
+      {
+        "seq": 4,
+        "time": "2026-12-03T10:19:00+02:00",
         "type": "forecast",
         "text": "תחזית: מוקד עירוני: כנראה כבר נפגע, בלי שהתקבל דיווח (210,000 תושבים). שרשרת: שירות טלפוניה בענן (ספק צד ג׳) ← מוקד עירוני",
         "service_id": "svc-hotline",
@@ -434,7 +457,7 @@
         ]
       },
       {
-        "seq": 4,
+        "seq": 5,
         "time": "2026-12-03T10:19:00+02:00",
         "type": "forecast",
         "text": "תחזית: מערכת הודעות לתושבים: כנראה כבר נפגע, בלי שהתקבל דיווח (210,000 תושבים). שרשרת: שירות טלפוניה בענן (ספק צד ג׳) ← מוקד עירוני ← מערכת הודעות לתושבים",
@@ -446,7 +469,7 @@
     ],
     "summary": {
       "events": 2,
-      "incidents": 2,
+      "incidents": 1,
       "unassigned_critical_tasks": 0,
       "pending_suggestions": 2,
       "unverified_event_ids": []

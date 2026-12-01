@@ -19,16 +19,16 @@ _NIQQUD = re.compile(r"[֑-ׇ]")
 # Stems are matched as substrings after normalisation (final letters folded,
 # punctuation turned into spaces). A stem written with spaces around it must match a whole word.
 DOMAINS: Dict[str, tuple] = {
-    "telecom": ("תקשורת", "רשת", "טלפונ", "שיחות", "שיחה", "מוקד", "סלולר", "אינטרנט", "קווי"),
+    "telecom": ("תקשורת", " רשת ", " ברשת ", " הרשת ", "טלפונ", "מוקד", "סלולר", "אינטרנט", "קווי"),
     "cyber": ("סייבר", "כופר", "הצפנ", "נוזק", "פריצ", " soc ", "malware", "ransomware", "דלף"),
     "power": ("חשמל", " מתח ", "תחנת משנה", "תחנת המשנה", "גנרטור"),
-    "water": ("מימ", "משאב", "לחצ", "ביוב"),
-    "crowd": ("קהל", "עומס", "התקהלות", "צפיפות", "כיכר"),
-    "security": ("ביטחוני", "חפצ חשוד", "פיגוע", "ירי", "מחבל", "פינוי", "לפנות"),
+    "water": (" מימ ", " המימ ", " במימ ", "משאב", " לחצ ", "ביוב", "ברזימ"),
+    "crowd": ("קהל", "התקהלות", "צפיפות", "כיכר", "ריכוז אנשימ"),
+    "security": ("ביטחוני", "חפצ חשוד", "פיגוע", " ירי ", "יריות", "מחבל", "פינוי", "לפנות"),
     "disinformation": ("deepfake", "מזויפ", "פייק", "הקלטה", "מופצ", "שמועה", "דוברות"),
-    "traffic": ("רמזור", "תנועה", "פקק", "כביש", "תחבורה"),
+    "traffic": ("רמזור", "תנועה", "פקק", "כביש", "תאונה", "התנגשות", "צומת"),
     "medical": ("נפגע", "פצוע", "אמבולנס", "בית חולימ", " מד א "),
-    "fire": ("שריפה", "דליקה", "עשנ", "כיבוי"),
+    "fire": ("שריפה", "דליקה", "עשנ", "כיבוי", " אש "),
 }
 
 
@@ -64,12 +64,3 @@ class DomainLexicon:
 
     def shared(self, text_a: str, text_b: str) -> list:
         return sorted(set(self.tags(text_a)) & set(self.tags(text_b)))
-
-
-def char_overlap(text_a: str, text_b: str, n: int = 3) -> float:
-    """Jaccard overlap of character n-grams. Used only to spot near-identical reports."""
-    def grams(text):
-        norm = normalise(text)
-        return {norm[i:i + n] for i in range(max(0, len(norm) - n + 1))}
-    a, b = grams(text_a), grams(text_b)
-    return len(a & b) / len(a | b) if a and b else 0.0

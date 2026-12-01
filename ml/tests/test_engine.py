@@ -1,8 +1,10 @@
 """Run with:  python3 -m unittest discover -s ml/tests -t .   (pytest also works)"""
 import copy
+import json
 import unittest
 
 from ml import Engine
+from ml.link_model import FEATURES, MODEL_FILE, LinkModel
 from ml.run_scenario import replay
 
 
@@ -51,6 +53,43 @@ class ScenarioExpected(unittest.TestCase):
         e4 = next(e for e in self.state["events"] if e["id"] == "E4")
         self.assertIn("E5", e4["confidence"]["corroborated_by"])
         self.assertGreater(e4["confidence"]["value"], e4["confidence"]["base"])
+
+
+class BothScorers(unittest.TestCase):
+    """The trained model is the default; the rules are the fallback. Both must pass the scenario."""
+
+    def clusters(self, **kwargs):
+        scenario = replay()[0]
+        engine = Engine.from_scenario(scenario, **kwargs)
+        for event in scenario["events"]:
+            state = engine.add_event(event)
+        want = sorted(sorted(c["event_ids"]) for c in scenario["expected"]["clusters"])
+        got = sorted(sorted(i["event_ids"]) for i in state["incidents"] if not i["standalone"])
+        return engine, got, want, state["priority"][:5], scenario["expected"]["top_priority_order"]
+
+    def test_trained_model_is_used_by_default(self):
+        engine, got, want, top, want_top = self.clusters()
+        self.assertIsInstance(engine.link_model, LinkModel)
+        self.assertEqual(engine.link_model.meta["training_pairs"] > 1000, True)
+        self.assertEqual((got, top), (want, want_top))
+
+    def test_rules_give_the_same_answer(self):
+        engine, got, want, top, want_top = self.clusters(link_model=None)
+        self.assertIsNone(engine.link_model)
+        self.assertEqual((got, top), (want, want_top))
+
+    def test_trained_model_separates_the_scenario_with_a_wide_margin(self):
+        engine = self.clusters()[0]
+        linked = [l["score"] for l in engine._links.values() if l["linked"]]
+        apart = [l["score"] for l in engine._links.values() if not l["linked"]]
+        self.assertGreater(min(linked), 0.9)
+        self.assertLess(max(apart), 0.1)
+
+    def test_model_file_matches_the_code(self):
+        data = json.loads(MODEL_FILE.read_text(encoding="utf-8"))
+        self.assertEqual(data["features"], FEATURES)
+        self.assertEqual(sorted(data["weights"]), sorted(FEATURES))
+        self.assertGreaterEqual(data["meta"]["test"]["f1"], 0.98)
 
 
 class Behaviour(unittest.TestCase):

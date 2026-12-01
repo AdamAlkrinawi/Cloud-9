@@ -17,6 +17,7 @@ from typing import Dict, List, Optional
 
 from . import cascade, config as cfg, scoring
 from .grouping import ServiceGraph, build_incidents, pair_link, parse_time
+from .link_model import LinkModel
 from .semantic import DomainLexicon
 
 EDGE_PARAMS_FILE = Path(__file__).with_name("edge_params.json")
@@ -25,13 +26,18 @@ EDGE_PARAMS_FILE = Path(__file__).with_name("edge_params.json")
 class Engine:
     def __init__(self, services: List[dict], dependencies: List[dict],
                  city_population: Optional[int] = None, edge_overrides: Optional[dict] = None,
-                 semantic=None):
+                 semantic=None, link_model="auto"):
         self.graph = ServiceGraph(services, dependencies)
         self.city_population = city_population
         if edge_overrides is None and EDGE_PARAMS_FILE.exists():
             edge_overrides = json.loads(EDGE_PARAMS_FILE.read_text(encoding="utf-8"))
         self.edge_overrides = edge_overrides or {}
         self.semantic = semantic or DomainLexicon()
+        # "auto": the trained model if link_model.json exists and it is enabled, else the rules.
+        # Pass None to force the rules, or a LinkModel to use a specific one.
+        if link_model == "auto":
+            link_model = LinkModel.load() if cfg.USE_TRAINED_LINK_MODEL else None
+        self.link_model = link_model
         self.events: Dict[str, dict] = {}       # insertion order = arrival order
         self._links: Dict[tuple, dict] = {}
         self.actions: List[dict] = []           # commander actions that are already in effect
@@ -57,7 +63,7 @@ class Engine:
         for other_id, other in self.events.items():
             if other_id != event_id:
                 self._links[tuple(sorted((event_id, other_id)))] = pair_link(
-                    other, event, self.graph, self.semantic)
+                    other, event, self.graph, self.semantic, self.link_model)
         return self.state(now)
 
     def set_actions(self, actions: List[dict]) -> None:
