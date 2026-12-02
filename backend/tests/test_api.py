@@ -378,3 +378,29 @@ class BackgroundAssistant(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BriefingContract(unittest.TestCase):
+    """The AI team's schema (ai/knowledge_base/templates/briefing.schema.json) holds for every briefing,
+    on the fields it defines. The extra fields documented in docs/integration.md (headline, model, ...) are
+    not part of that schema."""
+
+    def test_fallback_and_ai_briefing_follow_the_ai_teams_schema(self):
+        from pathlib import Path
+        from jsonschema import Draft202012Validator
+        from ai.briefing import build_briefing
+        from backend.briefing import build_fallback
+        root = Path(__file__).resolve().parents[2]
+        schema = json.loads((root / "ai/knowledge_base/templates/briefing.schema.json").read_text(encoding="utf-8"))
+        validator = Draft202012Validator(schema)
+        for name in ("state.json", "state-after-task-done.json"):
+            state = json.loads((root / "docs/examples" / name).read_text(encoding="utf-8"))
+            fallback = build_fallback(state)
+
+            def fake(messages, schema_):
+                return {"headline": "3 אירועים קריטיים (E5, E2, E3). מומלץ לאשר את הבידוד (E2)."}
+            written = build_briefing(state, llm=fake)
+            for briefing in (fallback, written):
+                contract = {k: v for k, v in briefing.items() if k in schema["properties"]}
+                errors = [e.message for e in validator.iter_errors(dict(contract, source="ai"))]
+                self.assertEqual(errors, [], name)

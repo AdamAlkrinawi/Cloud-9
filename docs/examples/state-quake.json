@@ -1249,7 +1249,7 @@
     },
     {
       "id": "deny-fake:INC-Q11",
-      "title": "בדיקה מול הדוברות והכחשה רשמית של ההודעה המזויפת",
+      "title": "אימות ההודעה מול הדוברות; תיקון רשמי רק אחרי שאומתה כמזויפת",
       "priority": "critical",
       "event_ids": [
         "Q11"
@@ -1431,7 +1431,12 @@
       "id": "res-engineer",
       "type": "engineer",
       "name": "מהנדס קונסטרוקציה עירוני",
-      "status": "available"
+      "base": "מחלקת ההנדסה, עיריית באר שבע",
+      "status": "available",
+      "location": {
+        "lat": 31.2496,
+        "lng": 34.7996
+      }
     },
     {
       "id": "res-generator-d",
@@ -1662,7 +1667,7 @@
     }
   ],
   "field_reports": [],
-  "server_ms": 1796153345065,
+  "server_ms": 1796192370198,
   "summary": {
     "events": 13,
     "incidents": 9,

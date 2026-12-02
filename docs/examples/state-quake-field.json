@@ -1219,7 +1219,7 @@
     },
     {
       "id": "deny-fake:INC-Q11",
-      "title": "בדיקה מול הדוברות והכחשה רשמית של ההודעה המזויפת",
+      "title": "אימות ההודעה מול הדוברות; תיקון רשמי רק אחרי שאומתה כמזויפת",
       "priority": "critical",
       "event_ids": [
         "Q11"
@@ -1495,16 +1495,17 @@
         "distance_km": 3.2,
         "eta_minutes": 5,
         "trip": {
-          "started_ms": 1796153345119,
+          "started_ms": 1796192370259,
           "duration_ms": 15000
         },
         "updates": [
           {
-            "ms": 1796153345119,
+            "ms": 1796192370259,
             "phase": "en_route",
             "text": "פלוגת חילוץ — פיקוד העורף: קיבלנו. יוצאים אל שכונה ב׳, זמן הגעה משוער 5 דקות.",
             "by": "rules",
             "confidence": 0.8,
+            "agreement": "rules_only",
             "report_id": "R1"
           }
         ],
@@ -1585,20 +1586,21 @@
         "distance_km": 0.4,
         "eta_minutes": 2,
         "trip": {
-          "started_ms": 1796153345122,
+          "started_ms": 1796192370263,
           "duration_ms": 0
         },
         "updates": [
           {
-            "ms": 1796153345122,
+            "ms": 1796192370263,
             "phase": "arrived",
             "text": "צוות מד״א 2: הגענו לסורוקה, מתחילים לטפל.",
             "by": "rules",
             "confidence": 0.8,
+            "agreement": "rules_only",
             "report_id": "R2"
           }
         ],
-        "arrived_ms": 1796153345122
+        "arrived_ms": 1796192370263
       }
     }
   ],
@@ -1730,7 +1732,12 @@
       "id": "res-engineer",
       "type": "engineer",
       "name": "מהנדס קונסטרוקציה עירוני",
-      "status": "available"
+      "base": "מחלקת ההנדסה, עיריית באר שבע",
+      "status": "available",
+      "location": {
+        "lat": 31.2496,
+        "lng": 34.7996
+      }
     },
     {
       "id": "res-generator-d",
@@ -2033,14 +2040,14 @@
       "seq": 28,
       "time": "2026-12-03T11:43:50+02:00",
       "type": "field",
-      "text": "דיווח קשר שלא סווג: הגענו, יש פה הרבה עשן",
+      "text": "הודעת קשר מחכה למפקד: הגענו, יש פה הרבה עשן",
       "report_id": "R3"
     }
   ],
   "field_reports": [
     {
       "id": "R1",
-      "ms": 1796153345119,
+      "ms": 1796192370259,
       "source": "radio",
       "text": "פלוגת חילוץ — פיקוד העורף: קיבלנו. יוצאים אל שכונה ב׳, זמן הגעה משוער 5 דקות.",
       "simulated": false,
@@ -2052,13 +2059,14 @@
         "eta_minutes": 5,
         "by": "rules",
         "confidence": 0.8,
-        "reason": "שם היחידה והמילים בהודעה"
+        "reason": "שם היחידה והמילים בהודעה",
+        "agreement": "rules_only"
       },
       "status": "applied"
     },
     {
       "id": "R2",
-      "ms": 1796153345122,
+      "ms": 1796192370263,
       "source": "radio",
       "text": "צוות מד״א 2: הגענו לסורוקה, מתחילים לטפל.",
       "simulated": false,
@@ -2070,13 +2078,14 @@
         "eta_minutes": null,
         "by": "rules",
         "confidence": 0.8,
-        "reason": "שם היחידה והמילים בהודעה"
+        "reason": "שם היחידה והמילים בהודעה",
+        "agreement": "rules_only"
       },
       "status": "applied"
     },
     {
       "id": "R3",
-      "ms": 1796153345125,
+      "ms": 1796192370266,
       "source": "radio",
       "text": "הגענו, יש פה הרבה עשן",
       "simulated": false,
@@ -2088,12 +2097,13 @@
         "eta_minutes": null,
         "by": "rules",
         "confidence": 0.3,
-        "reason": "לא ברור מאיזו יחידה ההודעה"
+        "reason": "לא ברור מאיזו יחידה ההודעה",
+        "agreement": "unsure"
       },
       "status": "needs_review"
     }
   ],
-  "server_ms": 1796153345127,
+  "server_ms": 1796192370268,
   "summary": {
     "events": 13,
     "incidents": 9,

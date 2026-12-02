@@ -154,7 +154,7 @@
     "critical_tasks": [
       { "task": "הפעלת צוותי שטח ופינוי הכיכר", "suggested_resource": "res-security-1" },
       { "task": "העברת המוקד לקווים חלופיים", "suggested_resource": "res-backup-hotline" },
-      { "task": "הכחשה רשמית של ההודעה המזויפת", "suggested_resource": "res-spokesperson" },
+      { "task": "אימות ההודעה; תיקון רשמי רק אחרי אימות", "suggested_resource": "res-spokesperson" },
       { "task": "הצבת גנרטור ליד המשאבה בשכונה ד׳", "suggested_resource": "res-generator-d" },
       { "task": "בלימת הכופרה: בידוד שירות הטלפוניה בענן בתיאום ה-SOC", "suggested_resource": "res-it" }
     ],

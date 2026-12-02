@@ -79,7 +79,7 @@
       "when": {
         "category": "disinformation"
       },
-      "title": "בדיקה מול הדוברות והכחשה רשמית של ההודעה המזויפת",
+      "title": "אימות ההודעה מול הדוברות; תיקון רשמי רק אחרי שאומתה כמזויפת",
       "resource_type": "communications",
       "priority": "critical"
     },
