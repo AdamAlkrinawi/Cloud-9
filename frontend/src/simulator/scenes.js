@@ -11,8 +11,8 @@ const V3 = THREE.Vector3
 // where the viral post floats (above the city centre); its report marker stands under it
 export const VIRAL_POS = new THREE.Vector3(150, 300, -150)
 
-// physical debris chunks
-class Debris {
+// physical debris chunks (also used by the missile salvo, missilefx.js)
+export class Debris {
   constructor(scene, max = 700) {
     const g = new THREE.DodecahedronGeometry(1, 0)
     this.mesh = new THREE.InstancedMesh(g, M.rubbleDark, max)

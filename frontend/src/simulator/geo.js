@@ -15,6 +15,7 @@ export function setCenter(c) {
 }
 
 export const toLocal = (p) => ({ x: (p.lng - LNG0) * KX, z: -(p.lat - LAT0) * KZ })
+export const toLatLng = (x, z) => ({ lat: LAT0 - z / KZ, lng: LNG0 + x / KX })
 export const vec3 = (p, y = 0) => {
   const { x, z } = toLocal(p)
   return new THREE.Vector3(x, y, z)

@@ -96,6 +96,7 @@ export class World {
     this.fly = null
     this.shake = 0
     this.t = 0
+    this.skyLook = false // missile salvo: the camera may look up at the sky (never below the ground)
     this.frameTimes = []
     new ResizeObserver(() => this.resize()).observe(container)
   }
@@ -136,6 +137,7 @@ export class World {
   }
 
   _lights() {
+    this.sunDir = SUN_DIR.clone() // the moon at night (night.js)
     const sun = (this.sun = new THREE.DirectionalLight(0xfff0db, 3.1))
     sun.castShadow = true
     sun.shadow.mapSize.set(4096, 4096)
@@ -156,6 +158,15 @@ export class World {
     this.fireLight2.intensity = 0
     this.siteLight = new THREE.Object3D()
     this.siteLight.intensity = 0
+    // a small pool for the missile salvo (flashes of interceptions and impacts, fires); dark otherwise.
+    // Created here and only switched on/off with the scenario (missilerun.js), so that the count of
+    // lights, and with it every shader, never changes while a scenario plays. Off: the earthquake as before.
+    this.lightPool = [0, 1, 2, 3].map(() => {
+      const L = new THREE.PointLight(0xffffff, 0, 0, 2)
+      L.visible = false
+      this.scene.add(L)
+      return L
+    })
   }
 
   populate(layout, map) {
@@ -314,6 +325,11 @@ export class World {
       controls.target.lerpVectors(f.t0, f.t1, e)
       if (f.u >= 1) this.fly = null
     }
+    if (this.skyLook) {
+      // look up at the sky as far as the camera stays ~12 m above the ground
+      const tg = controls.target, d = Math.max(1, camera.position.distanceTo(tg))
+      controls.maxPolarAngle = Math.min(Math.PI * 0.94, Math.acos(clamp((12 - tg.y) / d, -1, 1)))
+    }
     controls.update()
     this.sky.material.uniforms.time.value = this.t
     // sun shadow follows what the camera looks at
@@ -328,7 +344,8 @@ export class World {
     const step = (half * 2) / 4096
     const cx = Math.round(tgt.x / step) * step, cz = Math.round(tgt.z / step) * step
     this.sun.target.position.set(cx, 0, cz)
-    this.sun.position.set(cx + SUN_DIR.x * 4000, SUN_DIR.y * 4000, cz + SUN_DIR.z * 4000)
+    const sd = this.sunDir
+    this.sun.position.set(cx + sd.x * 4000, sd.y * 4000, cz + sd.z * 4000)
   }
 
   render(dt) {
