@@ -126,7 +126,7 @@ class Procedures(unittest.TestCase):
             return {"why": "המוקד העירוני לא זמין והתושבים לא מצליחים להתקשר (E3).", "procedure": "PB-01"}
         advice = build_advice(state, "INC-E1", llm=model)
         (blind_keys, blind), (explain_keys, explain) = calls
-        self.assertEqual((blind_keys, explain_keys), (["reason", "task_id"], ["message", "procedure", "why"]))
+        self.assertEqual((blind_keys, explain_keys), (["reason", "task_id"], ["message", "procedure", "title", "why"]))
         # blind: the prepared tasks in no particular order, without the rule's choice, ranking or priority
         self.assertNotIn('"chosen"', blind)
         self.assertNotIn("priority", blind)
@@ -164,6 +164,18 @@ class Procedures(unittest.TestCase):
         advice = build_advice(state, "INC-E1", llm=invents)
         self.assertIsNone(advice["message"])            # an invented number: the draft is not used
         self.assertEqual(advice["source"], "ai")         # the explanation itself still stands
+
+    def test_the_ai_gives_the_incident_a_formal_title_or_none(self):
+        state = state_of("scenario-quake")
+
+        def model(title):
+            def answer(messages, schema):
+                return {"why": "בניין מגורים קרס בשכונה ב׳ (Q4).", "procedure": "PB-12", "message": "", "title": title}
+            return answer
+        self.assertEqual(build_advice(state, "INC-Q2", llm=model("קריסת בניין מגורים בשכונה ב׳"))["incident_title"],
+                         "קריסת בניין מגורים בשכונה ב׳")
+        for informal in ("בניינים קרסו, תפיצו", "קריסה בשכונה ב׳!!", "57 לכודים בשכונה ב׳"):     # shouting, sharing, invented
+            self.assertIsNone(build_advice(state, "INC-Q2", llm=model(informal))["incident_title"], informal)
 
     def test_a_disagreement_is_shown_and_never_applied(self):
         state = state_of("scenario-1020")
@@ -212,7 +224,7 @@ class Procedures(unittest.TestCase):
             schemas.append(sorted(schema["properties"]))
             return {"why": "בניין מגורים קרס בשכונה ב׳ ויש לכודים (Q4).", "procedure": "PB-12"}
         advice = build_advice(state, "INC-Q2", llm=model)
-        self.assertEqual(schemas, [["message", "procedure", "why"]])      # explain only (and draft the message)
+        self.assertEqual(schemas, [["message", "procedure", "title", "why"]])      # explain only (and the message, the title)
         first = advice["options"][0]
         self.assertEqual((first["suggestion_id"], first["procedure"], advice["ai_choice"]), ("rescue-collapse:INC-Q2", "PB-12", None))
         pb12 = next(p for p in advice["procedures"] if p["doc_id"] == "PB-12")

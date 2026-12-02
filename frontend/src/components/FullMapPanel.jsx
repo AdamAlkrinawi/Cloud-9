@@ -1,4 +1,4 @@
-import { CATEGORY, LEVEL_HE, incidentLevel, rankedIncidents, worldClockText } from '../util'
+import { CATEGORY, LEVEL_HE, incidentLevel, incidentTitle, rankedIncidents, worldClockText } from '../util'
 import { Icon, categoryIcon } from './icons'
 
 const CLOSED = new Set(['resolved', 'false_alarm'])
@@ -38,7 +38,7 @@ export default function FullMapPanel({ state, conn, current, levels, collapsed, 
             {shown.map((inc) => {
               const lead = byId[inc.lead_event_id]
               const lvl = incidentLevel(inc, byId)
-              const title = inc.label || lead?.title || inc.id
+              const title = incidentTitle(state, inc) || lead?.title || inc.id
               const cat = lead?.category
               return (
                 <li key={inc.id} className={`fmc fmc--${lvl}${inc.id === current ? ' is-current' : ''}`}>

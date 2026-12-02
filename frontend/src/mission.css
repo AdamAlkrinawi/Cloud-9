@@ -1098,3 +1098,53 @@ body { background: var(--bg); }
 .map__empty { position: absolute; z-index: 650; top: 16px; left: 50%; transform: translateX(-50%); width: min(420px, calc(100% - 32px));
   display: grid; gap: 4px; padding: 12px 14px; text-align: center; font-size: var(--fs-s); color: var(--text-2); }
 .map__empty b { font-size: var(--fs-m); color: var(--text); }
+
+/* ================================================================== v6: blue only for the one primary action
+   The forward button is the page's action: it alone is blue (and keyboard focus). AI marks, selections, links, tabs,
+   chips and the side bar are neutral; red stays for danger, amber for "needs you", the map keeps its own colours. */
+:root { --sel: rgba(255, 255, 255, 0.07); --sel-line: rgba(255, 255, 255, 0.28); --ai: #c9ced6; }
+.mc .newreport { background: transparent; border: 1px solid var(--line-2); color: var(--text); }
+.mc .newreport:hover:not(:disabled) { background: var(--hover); border-color: var(--text-3); }
+.mc .brand__logo { background: rgba(255, 255, 255, 0.06); border-color: var(--line-2); }
+.mc .nav__item.is-active, .mc .nav__item[aria-current="page"] { background: var(--sel); color: var(--text); box-shadow: inset -2px 0 0 var(--text-2); }
+.mc .nav__item.is-active .nav__icon, .mc .nav__item[aria-current="page"] .nav__icon { color: var(--text); }
+.seg.is-on { background: var(--sel); border-color: var(--sel-line); }
+.seg.is-on span { color: var(--text-2); }
+.mc .stage.is-open { background: var(--sel); box-shadow: inset 0 -2px 0 var(--text-2); }
+.rep.is-current, .mc .inrow.is-current, .urow.is-focus { background: var(--sel); box-shadow: inset 2px 0 0 var(--text-2); }
+.rep__route, .rep__route b, .inrow__to, .aisug__meta b { color: var(--text-2); }
+/* AI marks: a quiet outline, the same everywhere */
+.rec__k--ai, .rep__ai i, .aisug__note i, .sendform__ai, .ownform__ai, .choice__tag--ai, .ainote .rec__k { border-color: var(--line-2); color: var(--ai); }
+.mc .inrow__ai { border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; }
+.airef { background: transparent; border-color: var(--line-2); color: var(--text); }
+.airef:hover { background: var(--hover); color: var(--text); }
+.cs__ask, .rec__line--differs .linkish, .dsec__head .linkish, .urow__inc, .infra__ev, .aisug__more { color: var(--text-2); }
+.ainote { border-color: var(--line-2); background: rgba(255, 255, 255, 0.03); }
+.aisug { border-color: var(--line-2); background: transparent; }
+.aisug__h { color: var(--text-2); }
+.aisug__h .num { background: rgba(255, 255, 255, 0.08); color: var(--text-2); }
+.copilot__summary { background: rgba(255, 255, 255, 0.03); border-color: var(--line-2); }
+.copilot__sumtext small { color: var(--text-3); }
+.mc .copilot__mark { background: rgba(255, 255, 255, 0.06); color: var(--text-2); border-color: var(--line-2); }
+.cstrip[aria-pressed="true"] { border-color: var(--line-2); }
+.cstrip[aria-pressed="true"] .cstrip__open, .mc .cstrip__open { color: var(--text-2); }
+/* who gets the report: selected chips are white-outlined, not blue */
+.body.is-on { border-color: var(--sel-line); background: var(--sel); color: var(--text); }
+.body__tag, .body.is-on .body__tag, .body__tag--rec, .body__tag--ai, .body.is-on .body__tag--rec, .body.is-on .body__tag--ai { color: var(--text-3); }
+.body.is-on .body__tag--rec { color: var(--text-2); }
+/* progress of a forwarded task in greys; amber when it waits for you */
+.tl__steps li.is-done::before { background: #6b7280; }
+.tl__steps li.is-now::before { background: #e5e7eb; box-shadow: none; }
+.tl__said { color: var(--text-2); }
+.urow__state--accent, .urow--accent .urow__icon { color: var(--text-2); }
+.msg textarea:focus, .sendform input:focus, .sendform select:focus, .sendform textarea:focus { border-color: var(--text-3); box-shadow: none; }
+
+.mc .nav__item.is-active::before { background: var(--text-2); }
+.mc .nav__item.is-active, .mc .nav__item[aria-current="page"] { box-shadow: none; }
+.mc .nav__status-text b { font-size: var(--fs-m); }
+
+/* connected: a green dot by the logo (amber while connecting, grey from a state file) */
+.mc .brand__name { display: inline-flex; align-items: center; gap: 8px; }
+.brand__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--high); }
+.brand__dot--on { background: var(--ok); box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18); }
+.brand__dot--file { background: var(--text-3); }

@@ -2130,10 +2130,10 @@
     }
   ],
   "field_reports": [],
-  "server_ms": 1796216055521,
+  "server_ms": 1796216569177,
   "clock": {
     "latest": "2026-12-03T10:23:00+02:00",
-    "server_ms": 1796216055521
+    "server_ms": 1796216569177
   },
   "summary": {
     "events": 7,
@@ -2154,6 +2154,7 @@
     "last_seconds": null,
     "picks": {},
     "ai_choices": {},
-    "notes": {}
+    "notes": {},
+    "titles": {}
   }
 }

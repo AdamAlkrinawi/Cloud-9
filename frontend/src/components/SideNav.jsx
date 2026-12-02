@@ -1,4 +1,4 @@
-import { LEVEL_HE, incidentLevel, rankedIncidents } from '../util'
+import { incidentLevel, rankedIncidents } from '../util'
 import { Icon } from './icons'
 
 const CLOSED = new Set(['resolved', 'false_alarm'])
@@ -28,7 +28,7 @@ export default function SideNav({ state, active, collapsed, onCollapse, onNaviga
     { key: 'ai', icon: 'spark', label: 'עוזר AI', hint: 'הצעות ה-AI, סיכום התמונה ושאלות ל-AI המקומי', badge: aiCount || null, tone: aiCount ? 'warn' : null },
   ]
   const status = !state.events.length ? { key: 'idle', he: 'שגרה', sub: 'אין דיווחים' }
-    : top === 'critical' ? { key: 'critical', he: 'חירום קריטי', sub: `${critical} אירועים קריטיים` }
+    : top === 'critical' ? { key: 'critical', he: 'מצב חירום', sub: `${critical} אירועים קריטיים` }
       : top === 'high' ? { key: 'high', he: 'כוננות גבוהה', sub: 'אין אירועים קריטיים' }
         : { key: 'calm', he: 'מצב רגיל', sub: open.length ? `${open.length} אירועים פתוחים` : 'אין אירועים פתוחים' }
 
@@ -50,11 +50,7 @@ export default function SideNav({ state, active, collapsed, onCollapse, onNaviga
       <div className="nav__grow" />
       <div className={`nav__status nav__status--${status.key}`} title={`מצב חירום: ${status.he} · ${status.sub}`} data-tip={collapsed ? status.he : undefined}>
         <span className="nav__status-dot" aria-hidden="true" />
-        <span className="nav__status-text">
-          <small>מצב חירום</small>
-          <b>{status.he}</b>
-          <span>{status.sub}{top && state.events.length ? ` · הדחוף: ${LEVEL_HE[top]}` : ''}</span>
-        </span>
+        <span className="nav__status-text"><b>{status.he}</b></span>
       </div>
       <button type="button" className="nav__collapse" onClick={onCollapse} aria-expanded={!collapsed}
         title={collapsed ? 'הרחבת התפריט' : 'כיווץ התפריט'} aria-label={collapsed ? 'הרחבת התפריט' : 'כיווץ התפריט'}>

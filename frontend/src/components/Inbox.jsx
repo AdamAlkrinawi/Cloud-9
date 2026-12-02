@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { patch, post } from '../api'
-import { RESOURCE_TYPE, clock, incidentLevel, isFree, isOpenTask, minutesSince, rankedIncidents, shortUnit } from '../util'
+import { RESOURCE_TYPE, clock, incidentLevel, incidentTitle, isFree, isOpenTask, minutesSince, rankedIncidents, shortUnit } from '../util'
 import { answerArrival, arrivalsToConfirm } from './ArrivalPrompt'
 import { Icon, Spinner } from './icons'
 
@@ -136,7 +136,7 @@ function ForwardRow({ inc, state, byId, pending, current, onOpen, toast }) {
       <button type="button" className="inrow__open" onClick={onOpen}>
         <span className={`row__n row__n--${lvl}`}>{Math.round(inc.score)}</span>
         <span className="inrow__main">
-          <span className="inrow__title">{inc.label}</span>
+          <span className="inrow__title">{incidentTitle(state, inc)}</span>
           <span className="inrow__sub">
             <b className="inrow__to">{pick.agency ? `← ${pick.agency.name}` : pick.title}</b>
             {waited != null && waited > 0 ? ` · ממתין ${waited} דק׳` : ''}
