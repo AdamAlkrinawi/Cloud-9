@@ -330,6 +330,14 @@ export default function App() {
     setAiNote({ incidentId, eventId, text })
   }
   const waiting = waitingCount(state)
+  // the "שליחה אוטומטית" switch (POST /auto-forward): turning it on is the commander's approval for what is suggested
+  const toggleAutoSend = async () => {
+    const on = !state.auto_forward
+    try {
+      await post('/auto-forward', { on })
+      toast(on ? 'שליחה אוטומטית פעילה: הצעות לגופים וליחידות יוצאות מיד, בלי לחכות לאישור' : 'שליחה אוטומטית כובתה: הצעות יחכו לאישור שלך', on ? 'warn' : 'ok')
+    } catch (e) { toast(e.message, 'warn') }
+  }
 
   // manual report: open the form (a half-filled draft survives picking a place on the map), submit through
   // POST /events; the server's state then brings the new incident to the list and the map like any report
@@ -371,6 +379,14 @@ export default function App() {
         </div>
         {/* what the commander can open or do from anywhere */}
         <div className="hud__actions">
+          {/* the commander's switch: suggestions to a body (MDA, fire, police...) or a unit go out without waiting */}
+          <button type="button" className={`hudbtn hudbtn--auto${state.auto_forward ? ' is-on' : ''}`} aria-pressed={!!state.auto_forward}
+            onClick={toggleAutoSend} disabled={conn === 'fixture' || state.auto_forward === undefined}
+            title={state.auto_forward
+              ? 'שליחה אוטומטית פעילה: כל הצעה לגוף (מד״א, כבאות, משטרה...) או ליחידה יוצאת מיד, בלי לחכות לאישור שלך. לחיצה: חזרה לאישור ידני'
+              : 'שליחה אוטומטית כבויה: כל הצעה מחכה לאישור שלך. לחיצה: הצעות ייצאו מיד, בלי לחכות'}>
+            <i className="hudbtn__dot" aria-hidden="true" /> שליחה אוטומטית{state.auto_forward ? ' · פעילה' : ''}
+          </button>
           <button type="button" className="hudbtn" onClick={() => { setModels((v) => !v); setDebrief(false) }} aria-pressed={models}
             title={`AI מקומי: ${state.models?.llm?.model || state.assistant?.model || 'כבוי'}. אילו מודלים רצים, איך נבדקו, ומה טעו מאז ההפעלה`}>
             <i className={`hudbtn__dot${state.models?.llm?.enabled || state.assistant?.enabled ? ' is-on' : ''}`} aria-hidden="true" /> AI מקומי
