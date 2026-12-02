@@ -502,25 +502,39 @@ async function boot() {
     flyOver(at, 'warn')
   })
 
-  // ---- following a unit: a click on its chip; the camera keeps it in the middle as it drives (turn and zoom around it
-  // as usual); W/A/S/D, the arrows, Esc, a place picked or ✕ end it
+  // ---- following a unit: a click on its chip (or on its row in the dashboard's field teams). Third person, up close:
+  // behind the vehicle and a little above it, swinging round behind it as it turns. Turning around it and zooming
+  // (drag, wheel, Q/E, R/F) are kept relative to the vehicle; W/A/S/D, the arrows, Esc, a place picked or ✕ end it.
+  const CHASE = { dist: 30, el: 0.3, ahead: 8, lift: 4 }      // ~29 m behind, ~13 m up, looking just ahead of it
+  const MIN_DIST = world.controls.minDistance
   let follow = null
+  // which way the unit faces: its vehicle in the world when it has one (parked, it faces the way it parked), else the
+  // way it last moved
+  const facing = (id, u) => dispatch.units.get(id)?.v.group.rotation.y ?? u.heading
+  const chaseTarget = (u, h) => V(u.x + Math.sin(h) * CHASE.ahead, CHASE.lift, u.z + Math.cos(h) * CHASE.ahead)
+  const chasePos = (tg, f) => {
+    const az = f.h + f.yaw
+    return V(tg.x + Math.cos(f.el) * Math.sin(az) * f.dist, tg.y + Math.sin(f.el) * f.dist, tg.z + Math.cos(f.el) * Math.cos(az) * f.dist)
+  }
   function startFollow(id) {
     const u = stateMarks?.unitAt(id)
     if (!u) { hud.toast('ליחידה הזאת אין מיקום על המפה'); return }
     userCam()
-    follow = { id, tick: 0 }
+    const h = facing(id, u)
+    follow = { id, tick: 0, h, yaw: Math.PI, el: CHASE.el, dist: CHASE.dist }
     stateMarks.setFollowed(id)
-    // from behind the way it faces, a little above
-    const v = around(V(u.x, 6, u.z), 240, 150, (u.heading * 180) / Math.PI + 180)
-    if (mode === 'missiles') missile.view(v, 1.2)
-    else world.flyTo(v, 1.2)
+    world.controls.minDistance = 10
+    const target = chaseTarget(u, h)
+    const v = { target, pos: chasePos(target, follow) }
+    if (mode === 'missiles') missile.view(v, 1.3)
+    else world.flyTo(v, 1.3)
     cam.current = null
     hud.setFollow(u)
   }
   function stopFollow() {
     if (!follow) return
     follow = null
+    world.controls.minDistance = MIN_DIST
     stateMarks?.setFollowed(null)
     hud.setFollow(null)
   }
@@ -529,10 +543,21 @@ async function boot() {
     if (!u) { stopFollow(); return }
     if ((follow.tick = (follow.tick + 1) % 15) === 0) hud.setFollow(u)
     if (world.flying) return
-    const tg = world.controls.target, c = world.camera.position
-    const k = Math.min(1, dt * 5)
-    const dx = (u.x - tg.x) * k, dz = (u.z - tg.z) * k
-    tg.x += dx; tg.z += dz; c.x += dx; c.z += dz
+    const c = world.camera.position, tg = world.controls.target
+    // what the user did to the camera since the last frame (turned around the unit, zoomed): kept, relative to the unit
+    const off = c.clone().sub(tg)
+    const d = off.length()
+    if (d > 0.001) {
+      follow.dist = Math.min(600, Math.max(10, d))
+      follow.el = Math.asin(Math.max(-1, Math.min(1, off.y / d)))
+      follow.yaw = Math.atan2(off.x, off.z) - follow.h
+    }
+    // the unit's heading, smoothed: a turn swings the camera round behind it
+    const want = facing(follow.id, u)
+    const dh = Math.atan2(Math.sin(want - follow.h), Math.cos(want - follow.h))
+    follow.h += dh * (1 - Math.exp(-dt * 3))
+    tg.lerp(chaseTarget(u, follow.h), 1 - Math.exp(-dt * 16))       // close behind even at the demo's speed
+    c.copy(chasePos(tg, follow))
   }
 
   // ---- moving freely: drag to turn, right-drag or Shift+drag to slide, wheel to zoom (OrbitControls); and the keys:
