@@ -1,4 +1,88 @@
-/* the dependency graph: a panel over the map (inside .mapwrap), never over the card or the inbox */
-.depgraph { position: absolute; z-index: 650; top: 12px; inset-inline: 12px; max-height: calc(100% - 64px); display: flex; flex-direction: column; overflow: hidden; border-radius: 10px; }
-.depgraph__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
-.depgraph__head h3 { margin: 0; font-size: 15px; font-weight: 600; }
+/* the dependency graph: a panel over the map (inside .mapwrap), never over the card or the inbox.
+   --dg-top / --dg-bottom: the room it leaves at the top and at the bottom (the map's own chips); DependencyGraph.jsx
+   reads them to scale the drawing. Colour means danger only: red = down, amber = degraded or forecast. */
+.depgraph {
+  --dg-top: 12px;
+  --dg-bottom: 48px;
+  position: absolute; z-index: 650; top: var(--dg-top); inset-inline: 12px;
+  max-height: calc(100% - var(--dg-top) - var(--dg-bottom));
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.depgraph.glass { border-color: var(--line-2); border-radius: 10px; box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55); }
+
+.depgraph__head { flex: none; display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; padding-inline: 16px 6px; border-bottom: 1px solid var(--line); }
+.depgraph__titles { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.depgraph__row { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.depgraph__head h3 { flex: none; margin: 0; font-size: 17px; font-weight: 600; color: var(--text); }
+.depgraph__note { flex: 1; min-width: 0; font-size: 14px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.depgraph__legend { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-3); }
+.depgraph__legend span { white-space: nowrap; color: var(--text-2); }
+.dg-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-inline-end: 5px; vertical-align: -1px; border: 1.5px solid var(--line-2); }
+.dg-sw--down { background: var(--crit-soft, rgba(255, 75, 75, 0.14)); border-color: var(--crit, #ff4b4b); }
+.dg-sw--degraded { background: var(--high-soft, rgba(242, 163, 58, 0.14)); border-color: var(--high, #f2a33a); }
+.dg-sw--at_risk { border-style: dashed; border-color: var(--high, #f2a33a); }
+.depgraph__head .iconbtn { flex: none; font-size: 22px; line-height: 1; }
+
+.depgraph__body { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; padding: 10px 8px; overflow: hidden; }
+.depgraph__empty { margin: 16px; font-size: 15px; color: var(--text-3); }
+
+/* the drawing: sizes are in the drawing's own units, the viewBox scales them with the panel */
+.dg { display: block; max-width: 100%; overflow: visible; user-select: none; -webkit-user-select: none; }
+.dg text { direction: rtl; text-anchor: middle; dominant-baseline: central; font-family: inherit; }
+
+.dg-edge { fill: none; stroke: var(--text-3); stroke-width: 1.5; opacity: 0.8; transition: opacity 0.15s, stroke 0.15s; pointer-events: stroke; }
+.dg-edge:hover { stroke-width: 3; }
+.dg-edge.is-on { stroke: var(--text-2); stroke-width: 2; opacity: 1; }
+.dg-edge--fc, .dg-edge--fc.is-on { stroke: var(--high, #f2a33a); stroke-width: 2.5; opacity: 1; }
+.dg-edge--extra { stroke-dasharray: 6 4; }
+.dg-head--n { fill: var(--text-3); }
+.dg-head--on { fill: var(--text-2); }
+.dg-head--fc { fill: var(--high, #f2a33a); }
+
+.dg-label rect { fill: var(--panel, #18191c); stroke: var(--high, #f2a33a); stroke-width: 1; }
+.dg-label text { font-size: 13px; }
+.dg-when { fill: var(--high, #f2a33a); font-weight: 600; }
+.dg-sure { fill: var(--text-2); font-weight: 400; }
+
+.dg-node { cursor: pointer; }
+.dg-box { fill: var(--panel-2, #1e1f23); stroke: var(--line-2); stroke-width: 1.25; transition: stroke 0.15s; }
+.dg-node:hover .dg-box, .dg-node.is-active .dg-box { stroke: var(--text-2); }
+.dg-node--down .dg-box { fill: var(--crit-soft, rgba(255, 75, 75, 0.14)); stroke: var(--crit, #ff4b4b); stroke-width: 2; }
+.dg-node--degraded .dg-box { fill: var(--high-soft, rgba(242, 163, 58, 0.14)); stroke: var(--high, #f2a33a); stroke-width: 2; }
+.dg-node--at_risk .dg-box { fill: var(--panel, #18191c); stroke: var(--high, #f2a33a); stroke-width: 2; stroke-dasharray: 7 4; }
+.dg-node--down:hover .dg-box, .dg-node--down.is-active .dg-box { stroke: #ff7a7a; }
+.dg-node--degraded:hover .dg-box, .dg-node--degraded.is-active .dg-box,
+.dg-node--at_risk:hover .dg-box, .dg-node--at_risk.is-active .dg-box { stroke: #f7bf72; }
+.dg-name { fill: var(--text); font-size: 15px; font-weight: 500; }
+.dg-word { fill: var(--text-2); font-size: 14px; font-weight: 600; }
+.dg-node--down .dg-word { fill: var(--crit, #ff4b4b); }
+.dg-node--degraded .dg-word, .dg-node--at_risk .dg-word { fill: var(--high, #f2a33a); }
+.dg-res { fill: var(--text-3); font-size: 14px; }
+
+.dg-chip, .dg-chip:focus, .dg-chip:focus-visible { cursor: pointer; outline: none; }
+.dg-chip rect { fill: var(--panel, #18191c); stroke: var(--line-2); stroke-width: 1; transition: stroke 0.15s, fill 0.15s; }
+.dg-chip text { fill: var(--text-2); font-size: 13px; font-weight: 500; direction: ltr; }
+.dg-chip:hover rect { fill: var(--hover, rgba(255, 255, 255, 0.06)); stroke: var(--text-3); }
+.dg-chip:hover text { fill: var(--text); }
+.dg-chip:focus-visible rect { stroke: var(--accent, #4c8dff); stroke-width: 2; }
+.dg-chip.is-focus rect { stroke: var(--accent, #4c8dff); stroke-width: 1.5; }
+.dg-chip.is-focus text { fill: var(--text); }
+.dg-chip.is-closed text { fill: var(--text-3); text-decoration: line-through; }
+.dg-chip--more { cursor: default; }
+.dg-chip--more text { fill: var(--text-3); }
+
+/* the incident on the card dims the rest a little (the whole city stays readable); a hovered service, more */
+.dg .is-dim { opacity: 0.4; }
+.dg.dg--hover .is-dim { opacity: 0.2; }
+.dg-node, .dg-chips, .dg-label { transition: opacity 0.15s; }
+
+/* half a screen: "what is waiting for you" floats over the map's top corner; the panel starts under its bar */
+@media (max-width: 1180px) {
+  .depgraph { --dg-top: 60px; }
+}
+
+/* while the graph is open, the map's attribution (always shown: ODbL) sits in the strip under the panel, not over it */
+.mapwrap:has(> .depgraph) .map .leaflet-bottom.leaflet-left { margin-bottom: 0; }
+
+/* the text alternative: the same graph in words, for a screen reader */
+.depgraph__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

@@ -501,6 +501,9 @@ class Store:
             "forecast": self._ml_state["forecast"],
             # the models behind the links and the danger, with how they were tested (from their files)
             "models": self._ml_state.get("models"),
+            # the dependencies between services as the scenario gives them (impact, delay_min, backup_min, note):
+            # why the chain reaction takes the minutes it takes
+            "dependencies": self.scenario.get("dependencies", []),
             # functional continuity: what still works, who is without power or water, what fails next
             "continuity": self._ml_state.get("continuity"),
             "quality": self.quality(),
