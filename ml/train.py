@@ -9,15 +9,17 @@ What is trained: a logistic regression that reads the evidence about a pair of e
 the two belong to the same incident.
 
 What it is trained on: pairs of reports from simulated scenarios (ml/eval/generator.py),
-where we know which reports belong together. There is no real labelled data, so the model
-learns the simulator's idea of an incident. Three separate sets of scenarios are used:
+where we know which reports belong together. One of its features, `real_calls`, is not from the
+simulator: it is what a model trained on real 911 calls says about the pair's place and time
+(ml/realcalls.py, `python3 -m ml.calls.train`, run that first). The simulator still decides how
+much services and wording weigh, which no real data labels.
+Three separate sets of scenarios are used:
     training    seeds 2000-2999   fit the weights
     validation  seeds 0-299       choose the decision threshold
     test        seeds 1000-1299   reported once, never used for any choice
 """
 from __future__ import annotations
 
-import itertools
 import json
 import math
 import sys
@@ -27,7 +29,7 @@ from .engine import Engine
 from .eval.__main__ import HELD_OUT, TUNE
 from .eval.generator import generate
 from .eval.metrics import grouping_report, robustness_report
-from .grouping import ServiceGraph, pair_evidence
+from .grouping import ReportContext, ServiceGraph, pair_evidence, real_calls_model
 from .link_model import FEATURES, MODEL_FILE, LinkModel, features
 from . import config as cfg
 
@@ -35,18 +37,26 @@ TRAIN = range(2000, 3000)
 
 
 def labelled_pairs(seeds):
-    """Feature rows and labels (1 = same incident) for every pair of events in the scenarios."""
+    """Feature rows and labels (1 = same incident) for every pair of events in the scenarios.
+
+    Reports arrive one by one, as in the engine: each new report is paired with the ones before it, with the
+    stream as it was then (how many came in between, how busy the place was)."""
     rows, labels = [], []
     for seed in seeds:
         scenario = generate(seed)
         graph = ServiceGraph(scenario["services"], scenario["dependencies"])
         incident = {e: i for i, group in enumerate(scenario["truth"]["incidents"]) for e in group}
-        for a, b in itertools.combinations(scenario["events"], 2):
-            ev = pair_evidence(a, b, graph)
-            if ev["minutes"] > cfg.TIME_MAX_MIN:
-                continue
-            rows.append(features(ev))
-            labels.append(1 if incident[a["id"]] == incident[b["id"]] else 0)
+        context = ReportContext()
+        seen = []
+        for b in scenario["events"]:
+            context.add(b)
+            for a in seen:
+                ev = pair_evidence(a, b, graph, context=context)
+                if ev["minutes"] > cfg.TIME_MAX_MIN:
+                    continue
+                rows.append(features(ev))
+                labels.append(1 if incident[a["id"]] == incident[b["id"]] else 0)
+            seen.append(b)
     return rows, labels
 
 
@@ -60,6 +70,9 @@ def main(argv) -> int:
         print("Training needs scikit-learn and numpy:  pip install scikit-learn")
         return 1
 
+    if real_calls_model() is None:
+        print("The real-calls model is missing (ml/call_model.json): python3 -m ml.calls.train first.")
+        return 1
     x_train, y_train = labelled_pairs(TRAIN)
     x_test, y_test = labelled_pairs(HELD_OUT)
     classifier = LogisticRegression(C=1.0, max_iter=5000)
@@ -125,6 +138,7 @@ def main(argv) -> int:
         "threshold": threshold,
         "meta": {
             "trained_on": "simulated scenarios (ml/eval/generator.py), seeds {}-{}".format(TRAIN[0], TRAIN[-1]),
+            "real_calls_from": "real 911 calls (ml/call_model.json): the real_calls feature",
             "training_pairs": len(y_train),
             "same_incident_pairs": int(sum(y_train)),
             "trained": date.today().isoformat(),

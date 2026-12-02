@@ -129,6 +129,25 @@ class Store:
         self.events[event["id"]] = event
         forecast_before = self._recompute(event)
         self._seen(event["timestamp"])
+        self._log_arrival(event, previous)
+        self._log_forecast_changes(forecast_before)
+        return self.enriched_event(event["id"])
+
+    def ml_state(self) -> dict:
+        """The ML layer's latest output: incidents, scores, forecast (what the inference loop compares)."""
+        return self._ml_state
+
+    def pace(self) -> dict:
+        """How fast reports are coming in, at the time of the latest information received (ml/pace.py): the
+        live average time between reports, against a normal hour for a city this size, learned from real calls."""
+        from ml.grouping import parse_time
+        from ml.pace import measure_pace
+        stamps = [t for t in (self.latest, self._ml_state.get("generated_at")) if t]
+        now = max(parse_time(t) for t in stamps) if stamps else None
+        return measure_pace(list(self.events.values()), self._ml_state.get("incidents", []), now,
+                            self.engine.city_population)
+
+    def _log_arrival(self, event: dict, previous: Optional[dict]) -> None:
         ml = next(e for e in self._ml_state["events"] if e["id"] == event["id"])
         if previous is None:
             self._log("event", "התקבל דיווח ({}): {}".format(event["source"], event["title"]),
@@ -141,8 +160,6 @@ class Store:
         elif previous.get("status") != event.get("status"):
             self._log("event_status", "{}: הסטטוס עודכן ל-{}".format(event["title"], event["status"]),
                       event_ids=[event["id"]])
-        self._log_forecast_changes(forecast_before)
-        return self.enriched_event(event["id"])
 
     def enriched_event(self, event_id: str) -> dict:
         ml = next(e for e in self._ml_state["events"] if e["id"] == event_id)
@@ -554,6 +571,9 @@ class Store:
             "dependencies": self.scenario.get("dependencies", []),
             # functional continuity: what still works, who is without power or water, what fails next
             "continuity": self._ml_state.get("continuity"),
+            # how fast reports are coming in now, against a normal hour for a city this size (learned from real
+            # 911 calls), a surge when it is more than chance, and the incidents that may still draw repeat calls
+            "pace": self.pace(),
             "quality": self.quality(),
             "suggested_tasks": suggestions,
             "tasks": tasks,

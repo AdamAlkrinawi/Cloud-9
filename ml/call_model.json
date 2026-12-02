@@ -1,0 +1,264 @@
+{
+  "model": "logistic regression",
+  "features": [
+    "same_spot",
+    "within_150",
+    "within_500",
+    "log_metres",
+    "log_minutes",
+    "within_10_min",
+    "near_soon",
+    "log_between",
+    "log_busy",
+    "open",
+    "same_category"
+  ],
+  "weights": {
+    "same_spot": 0.2807,
+    "within_150": 0.2789,
+    "within_500": 0.1039,
+    "log_metres": -2.1534,
+    "log_minutes": -1.2076,
+    "within_10_min": -0.4365,
+    "near_soon": 0.1045,
+    "log_between": 0.0,
+    "log_busy": 0.0,
+    "open": 0.0,
+    "same_category": 0.0
+  },
+  "intercept": -0.6816,
+  "threshold": 0.142,
+  "reference": {
+    "metres": 500.0,
+    "minutes": 30.0,
+    "logit": -8.583
+  },
+  "timing": {
+    "repeat_delay_min": {
+      "p25": 1.62,
+      "p50": 8.35,
+      "p75": 31.13,
+      "p90": 98.88,
+      "p95": 203.0
+    },
+    "listen_min": 98.88,
+    "repeat_calls_per_incident": {
+      "p50": 2,
+      "p75": 2,
+      "p90": 2,
+      "p99": 3
+    },
+    "reports_per_100k_by_hour": [
+      3.543,
+      3.09,
+      2.863,
+      2.322,
+      2.096,
+      2.016,
+      2.349,
+      3.28,
+      4.059,
+      4.556,
+      4.615,
+      4.87,
+      5.037,
+      5.006,
+      4.83,
+      5.084,
+      5.231,
+      5.247,
+      4.964,
+      4.686,
+      4.444,
+      4.342,
+      4.519,
+      4.156
+    ],
+    "surge": {
+      "window_min": 10,
+      "alpha": 0.00244,
+      "flagged_share_validation": 0.001,
+      "flagged_share_test": 0.00196,
+      "windows_test": 26496
+    }
+  },
+  "meta": {
+    "source": "San Francisco Law Enforcement Dispatched Calls for Service: Closed (data.sf.gov 2zdj-bwza)",
+    "trained_on": "real 911 calls joined by place and time; label = a dispatcher marked one call a repeat of the other",
+    "trained": "2026-12-02",
+    "periods": {
+      "train": [
+        "2022-01",
+        "2024-12"
+      ],
+      "validation": [
+        "2025-01",
+        "2025-06"
+      ],
+      "test": [
+        "2025-07",
+        "2025-12"
+      ]
+    },
+    "calls": {
+      "train": 1677174,
+      "validation": 292516,
+      "test": 314246
+    },
+    "reports": {
+      "train": 880953,
+      "validation": 134520,
+      "test": 143093
+    },
+    "pairs": {
+      "train": 2169842,
+      "validation": 346328,
+      "test": 381067
+    },
+    "same_incident_pairs": {
+      "train": 3709,
+      "validation": 529,
+      "test": 542
+    },
+    "join": {
+      "minutes": 120,
+      "metres": 2000,
+      "negative_keep": 0.15,
+      "joined_pairs_inside_window": {
+        "train": [
+          3709,
+          4252
+        ],
+        "validation": [
+          529,
+          595
+        ],
+        "test": [
+          542,
+          608
+        ]
+      }
+    },
+    "C": 0.01,
+    "chosen": "place and time",
+    "features_used": [
+      "same_spot",
+      "within_150",
+      "within_500",
+      "log_metres",
+      "log_minutes",
+      "within_10_min",
+      "near_soon"
+    ],
+    "variants_validation": {
+      "place and time": {
+        "auc": 0.9666,
+        "average_precision": 0.0971,
+        "C": 0.01
+      },
+      "+ still open": {
+        "auc": 0.9658,
+        "average_precision": 0.0895,
+        "C": 0.1
+      },
+      "+ same kind": {
+        "auc": 0.9662,
+        "average_precision": 0.1021,
+        "C": 0.1
+      },
+      "+ pace of calls": {
+        "auc": 0.9718,
+        "average_precision": 0.1151,
+        "C": 0.01
+      }
+    },
+    "pace_in_bursts": {
+      "normal_reports_per_minute": 0.638,
+      "burst_pairs": 2051,
+      "burst_same_incident": 18,
+      "place and time": {
+        "all": 0.0971,
+        "bursts": 0.1122
+      },
+      "+ pace of calls": {
+        "all": 0.1151,
+        "bursts": 0.2124
+      }
+    },
+    "not_shipped": [
+      "log_between",
+      "log_busy"
+    ],
+    "test": {
+      "auc": 0.973,
+      "average_precision": 0.1366,
+      "precision": 0.1941,
+      "recall": 0.1956,
+      "f1": 0.1949,
+      "calibration_error": 0.0001,
+      "predicted_vs_marked": 1.411,
+      "threshold": 0.142,
+      "ranges_95": {
+        "model": {
+          "auc": [
+            0.9668,
+            0.9809
+          ],
+          "average_precision": [
+            0.1105,
+            0.1724
+          ]
+        },
+        "with_pace_of_calls_not_shipped": {
+          "auc": [
+            0.9691,
+            0.9831
+          ],
+          "average_precision": [
+            0.0916,
+            0.1687
+          ]
+        },
+        "previous_link_model_place_time": {
+          "auc": [
+            0.9542,
+            0.9745
+          ],
+          "average_precision": [
+            0.1018,
+            0.1614
+          ]
+        }
+      }
+    },
+    "baselines": {
+      "same_spot_30_min_rule": {
+        "auc": 0.7542,
+        "average_precision": 0.0205,
+        "precision": 0.04,
+        "recall": 0.5111,
+        "f1": 0.0741
+      },
+      "place_and_time_only": {
+        "auc": 0.973,
+        "average_precision": 0.1366,
+        "precision": 0.1941,
+        "recall": 0.1956,
+        "f1": 0.1949
+      },
+      "with_pace_of_calls_not_shipped": {
+        "auc": 0.9759,
+        "average_precision": 0.1184,
+        "precision": 0.3165,
+        "recall": 0.131,
+        "f1": 0.1853
+      },
+      "previous_link_model_place_time": {
+        "auc": 0.9642,
+        "average_precision": 0.1268
+      }
+    },
+    "scikit_learn": "1.6.1",
+    "sf_population": 827526
+  }
+}

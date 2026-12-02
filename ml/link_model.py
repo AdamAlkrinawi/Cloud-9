@@ -3,6 +3,11 @@ belong to the same incident.
 
 It is a logistic regression. Training (ml/train.py) needs scikit-learn; using the model does
 not: the weights are stored in link_model.json and applied here with the standard library.
+
+Besides its own place-and-time features, it reads `real_calls`: the log-odds that a model trained on real San
+Francisco 911 calls gives the pair, against two reports 500 m and half an hour apart (ml/realcalls.py). Everything
+is weighted here, on simulated scenarios, because no real data labels services and wording; the real calls tell it
+how place and time behave in a real city.
 """
 from __future__ import annotations
 
@@ -28,6 +33,7 @@ FEATURES = [
     "near_recent",
     "service_recent",
     "text_recent",
+    "real_calls",      # what real 911 calls say on place and time (log-odds against 500 m / 30 min, ml/realcalls.py)
 ]
 
 
@@ -47,6 +53,7 @@ LABELS = {
     "near_recent": "קרובים במקום ובזמן",
     "service_recent": "שירות משותף, קרובים בזמן",
     "text_recent": "תוכן דומה, קרובים בזמן",
+    "real_calls": "מקום וזמן, כפי שלימדו שיחות 911 אמיתיות",
 }
 
 
@@ -59,6 +66,7 @@ def features(ev: dict) -> List[float]:
     far = 1.0 if has_location and metres > 1500 else 0.0
     text = ev["semantic"]
     recent = math.exp(-ev["minutes"] / 10.0)
+    real = ev.get("real_calls")
     return [
         near, same_area, far, 0.0 if has_location else 1.0,
         ev["service"],
@@ -66,6 +74,7 @@ def features(ev: dict) -> List[float]:
         text * far * (0.0 if ev["networked"] else 1.0),
         1.0 if ev["same_category"] else 0.0,
         recent, near * recent, ev["service"] * recent, text * recent,
+        real if (has_location and real is not None) else 0.0,
     ]
 
 
@@ -114,4 +123,7 @@ class LinkModel:
             "training_pairs": meta.get("training_pairs"), "same_incident_pairs": meta.get("same_incident_pairs"),
             "test": meta.get("test"), "test_rules_baseline": meta.get("test_rules_baseline"),
             "test_pair_auc": meta.get("test_pair_auc"),
+            # place, time and pace come from a model trained on real calls (ml/realcalls.py)
+            "real_calls_weight": (round(self.weights[FEATURES.index("real_calls")], 2)
+                                  if "real_calls" in FEATURES else None),
         }
