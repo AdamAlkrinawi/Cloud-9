@@ -108,6 +108,8 @@ def resource_conflicts(state: dict, event_ids: Optional[set] = None) -> List[dic
     for s in suggestions:
         if s.get("suggested_resource_id") or (event_ids is not None and not event_ids & set(s["event_ids"])):
             continue
+        if not s.get("resource_type"):
+            continue        # forwarded to a body with no units of ours (the IEC, the cyber directorate): no unit to lack
         out.append({
             "task_without_unit": s["title"], "priority": s["priority"], "for_reports": s["event_ids"],
             "kind_of_unit": s.get("resource_type"),

@@ -100,7 +100,7 @@ class Assistant:
         # live measurement of the language model since the server started: every number and id it writes is
         # checked against the state; a sentence that fails is dropped or replaced, an answer that fails is not used
         self.metrics = {"briefings": 0, "advice": 0, "answers": 0, "sentences": 0, "rejected": 0,
-                        "rejected_outputs": 0, "seconds": []}
+                        "rejected_outputs": 0, "seconds": [], "own_agree": 0, "own_disagree": 0}
 
     # --- the ai package (owned by the AI team); missing = no model ---------------------
 
@@ -132,6 +132,9 @@ class Assistant:
             m["rejected_outputs"] += 1                  # its answer was not used: the system's own fell back in
         if result.get("seconds") is not None:
             m["seconds"] = (m["seconds"] + [result["seconds"]])[-200:]
+        own = result.get("ai_choice")
+        if kind == "advice" and own:                    # its blind pick against the life-first rule's choice
+            m["own_agree" if own.get("agrees") else "own_disagree"] += 1
 
     def quality(self) -> dict:
         """The language model, measured live (see `metrics`)."""
@@ -141,13 +144,17 @@ class Assistant:
                 "outputs": m["briefings"] + m["advice"] + m["answers"], "briefings": m["briefings"], "advice": m["advice"],
                 "answers": m["answers"], "sentences_checked": m["sentences"], "sentences_rejected": m["rejected"],
                 "outputs_rejected": m["rejected_outputs"],
+                # where the incident had a real choice: the model's blind pick agreed with the life-first rule or not
+                "own_choice": {"agree": m["own_agree"], "disagree": m["own_disagree"]},
                 "median_seconds": secs[len(secs) // 2] if secs else None}
 
     def status(self, state: Optional[dict] = None) -> dict:
-        """Shown in the state as `assistant`: is the model on, what is it doing now, and `picks`: for each incident
-        whose current facts it already advised on, the prepared task it recommends (advice options[0].suggestion_id).
-        The console uses it to say "the AI suggests forwarding to ..." for a report nobody forwarded yet."""
-        picks = {}
+        """Shown in the state as `assistant`: is the model on, what is it doing now, and for each incident whose
+        current facts it already advised on: `picks`, the recommended first task (advice options[0].suggestion_id,
+        chosen by the life-first rule), and `ai_choices`, the task the model picked first by itself, blind
+        (advice ai_choice: {suggestion_id, title, agrees, reason}; only where there was a real choice). The console
+        uses them to say what to forward first, and where the AI would start elsewhere (shown, never applied)."""
+        picks, choices = {}, {}
         for incident in (state or {}).get("incidents", []):
             try:
                 advice = self.advice.get(incident_key(state, incident["id"]))
@@ -156,8 +163,10 @@ class Assistant:
             option = (advice or {}).get("options") or [{}]
             if option[0].get("suggestion_id"):
                 picks[incident["id"]] = option[0]["suggestion_id"]
+            if (advice or {}).get("ai_choice"):
+                choices[incident["id"]] = advice["ai_choice"]
         return {"enabled": self.available(), "model": self.model(), "writing": self.writing,
-                "last_seconds": self.last_seconds, "picks": picks}
+                "last_seconds": self.last_seconds, "picks": picks, "ai_choices": choices}
 
     # --- the briefing ------------------------------------------------------------------
 

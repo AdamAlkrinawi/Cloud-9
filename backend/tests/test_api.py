@@ -352,7 +352,9 @@ class Api(unittest.TestCase):
         self.assertEqual(rules["mass-casualty:INC-Q9"], "res-mda-2")      # the team next to Soroka
         self.assertEqual(rules["generator-pump-d:svc-water-pump-d"], "res-generator-d")   # forecast only
         self.assertEqual(rules["hotline-backup:svc-hotline"], "res-backup-hotline")
-        self.assertIsNone(rules["quake-public-guidance:INC-Q1"])          # the spokesperson is taken
+        # life first: the one spokesperson gives the aftershock guidance (people's safety); the fake post waits
+        self.assertEqual(rules["quake-public-guidance:INC-Q1"], "res-spokesperson")
+        self.assertIsNone(next(v for k, v in rules.items() if k.startswith("deny-fake:")))
         self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
 
     def test_missile_city_turns_a_salvo_into_tasks_per_site(self):

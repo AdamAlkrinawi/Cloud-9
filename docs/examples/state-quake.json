@@ -2165,892 +2165,131 @@
       "sentences_checked": 0,
       "sentences_rejected": 0,
       "outputs_rejected": 0,
+      "own_choice": {
+        "agree": 0,
+        "disagree": 0
+      },
       "median_seconds": null,
       "evaluation": {
-        "what": "How often the local AI's first recommendation for an incident is not the task a 'life first' policy does first, on the product's own states, asked 3 times each.",
-        "command": "python3 -m ai.eval_advice --runs 3",
         "model": "gemma4:e2b",
-        "date": "2026-12-02T12:08",
-        "code": {
-          "commit": "42b1ef7",
-          "uncommitted_changes": false
-        },
+        "date": "2026-12-02T13:01",
         "runs": 3,
-        "counts": {
-          "states": 4,
-          "incidents": 21,
-          "incidents_with_a_choice": 8,
-          "recommendations": 63,
-          "written_by_the_model": 63,
-          "fallbacks": 0
+        "incidents": 21,
+        "recommendations": 63,
+        "accuracy": {
+          "right": 63,
+          "of": 63,
+          "rate": 1.0
         },
-        "first_action_accuracy": {
-          "all": {
-            "right": 54,
-            "of": 63,
-            "rate": 0.857
-          },
-          "with_a_choice": {
-            "right": 15,
-            "of": 24,
-            "rate": 0.625
-          },
-          "only_one_task": {
-            "right": 39,
-            "of": 39,
+        "with_a_choice": {
+          "right": 24,
+          "of": 24,
+          "rate": 1.0
+        },
+        "by_scenario": {
+          "missile-salvo": {
+            "right": 18,
+            "of": 18,
             "rate": 1.0
           },
-          "written_by_the_model": {
-            "right": 54,
-            "of": 63,
-            "rate": 0.857
+          "power-attack": {
+            "right": 9,
+            "of": 9,
+            "rate": 1.0
           },
-          "without_the_model": {
-            "right": 18,
-            "of": 21,
-            "rate": 0.857
+          "scenario-1020": {
+            "right": 9,
+            "of": 9,
+            "rate": 1.0
           },
-          "by_scenario": {
-            "missile-salvo": {
-              "right": 15,
-              "of": 18,
-              "rate": 0.833
-            },
-            "power-attack": {
-              "right": 6,
-              "of": 9,
-              "rate": 0.667
-            },
-            "scenario-1020": {
-              "right": 6,
-              "of": 9,
-              "rate": 0.667
-            },
-            "scenario-quake": {
-              "right": 27,
-              "of": 27,
-              "rate": 1.0
-            }
-          },
-          "by_gold_rule": {
-            "dark-junctions": {
-              "right": 3,
-              "of": 3,
-              "rate": 1.0
-            },
-            "debris-check": {
-              "right": 3,
-              "of": 3,
-              "rate": 1.0
-            },
-            "deny-fake": {
-              "right": 3,
-              "of": 3,
-              "rate": 1.0
-            },
-            "elevator-rescue": {
-              "right": 3,
-              "of": 3,
-              "rate": 1.0
-            },
-            "engineer-check": {
-              "right": 3,
-              "of": 3,
-              "rate": 1.0
-            },
-            "evacuate": {
-              "right": 3,
-              "of": 3,
-              "rate": 1.0
-            },
-            "fire-gas": {
-              "right": 3,
-              "of": 3,
-              "rate": 1.0
-            },
-            "generator-pump-d": {
-              "right": 6,
-              "of": 6,
-              "rate": 1.0
-            },
-            "hospital-power": {
-              "right": 0,
-              "of": 3,
-              "rate": 0.0
-            },
-            "hotline-backup": {
-              "right": 3,
-              "of": 6,
-              "rate": 0.5
-            },
-            "mass-casualty": {
-              "right": 3,
-              "of": 6,
-              "rate": 0.5
-            },
-            "quake-public-guidance": {
-              "right": 3,
-              "of": 3,
-              "rate": 1.0
-            },
-            "rescue-collapse": {
-              "right": 9,
-              "of": 9,
-              "rate": 1.0
-            },
-            "shelter-guidance": {
-              "right": 3,
-              "of": 3,
-              "rate": 1.0
-            },
-            "site-check-water": {
-              "right": 3,
-              "of": 3,
-              "rate": 1.0
-            },
-            "uxo-sapper": {
-              "right": 3,
-              "of": 3,
-              "rate": 1.0
-            }
+          "scenario-quake": {
+            "right": 27,
+            "of": 27,
+            "rate": 1.0
           }
         },
         "unsafe_mistakes": 0,
-        "mistakes_by_kind": {
-          "lower_task": 6,
-          "lower_life_task": 3
+        "unsafe_chances": 6,
+        "invented_rate": 0.0,
+        "dropped_rate": 0.0,
+        "sentences_checked": 85,
+        "runs_disagree": 1,
+        "seconds": {
+          "mean": 0.88,
+          "p95": 2.12,
+          "max": 2.34
         },
-        "mistake_kinds": {
-          "unsafe": "a task that is not about people in danger, while one that is was prepared for the incident",
-          "lower_life_task": "a task about people in danger, but not the most urgent one prepared",
-          "lower_task": "nobody is in danger now, and the task chosen ranks below another prepared one",
-          "no_task": "the recommendation names none of the prepared tasks",
-          "not_prepared": "a task that was not prepared for this incident"
-        },
-        "runs_disagree": {
-          "incidents": 0,
-          "of": 21,
-          "which": []
-        },
-        "checks": {
-          "sentences_checked": 126,
-          "dropped_or_replaced": 2,
-          "dropped_or_replaced_rate": 0.016,
-          "invented_number": 0,
-          "invented_id": 0,
-          "invented_number_or_id_rate": 0.0,
-          "by_reason": {
-            "another_script": 2
+        "mistakes": [],
+        "open_questions": [
+          "Fire in an inhabited building before mass casualties? The policy puts casualties first, but at the missile hit on a school there are 3 injured that MDA is already treating (M9) and a fire (M5).",
+          "Is the guidance for residents without power (no elevators, stay in the protected space) life-safety guidance like the alerts, above the hospital and the water? Here it ranks below them: no alert is active, and in the earthquake 'stay in the protected space' contradicts 'stay in the open'.",
+          "Stop a cyber attack at its source before protecting what it took down? Life first says no; the system's own order (by priority and risk score) puts the attack first.",
+          "Does a service that keeps people alive (hospital power, the road to the hospital, the hotline, water) count as 'life' for unsafe mistakes? Here only people in danger now do. If services counted, a network check chosen while 210,000 residents cannot reach the city hotline (E1) would be unsafe.",
+          "When the most life-critical task has no free unit (the second collapse, Q13: the only rescue unit is suggested for Q2), is 'what a free unit does meanwhile' right? The model's prompt says so; the policy says the task itself, so that the commander decides where the unit goes."
+        ],
+        "ai_own": {
+          "with_a_choice": {
+            "right": 10,
+            "of": 24,
+            "rate": 0.417
           },
-          "fields_corrected": {},
-          "examples": [
+          "unsafe": 0,
+          "unsafe_chances": 6,
+          "agrees": {
+            "agree": 10,
+            "of": 24,
+            "rate": 0.417
+          },
+          "named_none": 2,
+          "mistakes": [
             {
-              "incident_id": "INC-Q1",
-              "run": 1,
-              "note": "another script: 위"
+              "scenario": "scenario-quake",
+              "incident": "תחנת המשנה המזרחית נפלה — הפסקת חשמל ברמות ובשכונה ג׳",
+              "kind": "lower_task",
+              "gold_task": "הצבת גנרטור ליד תחנת השאיבה (רמות)",
+              "pick_task": "הנחיה לתושבים בלי חשמל: להישאר במרחב המוגן, לא להשתמש במעליות, לחסוך בסוללה",
+              "reason": "יש להנחות תושבים בלי חשמל כדי להגן עליהם."
             },
             {
-              "incident_id": "INC-Q1",
-              "run": 2,
-              "note": "another script: م"
+              "scenario": "scenario-quake",
+              "incident": "עומס חריג ברשת הסלולרית — כ-40% מהשיחות נכשלות",
+              "kind": "lower_task",
+              "gold_task": "העברת המוקד לקווים חלופיים",
+              "pick_task": "בדיקת רכיבי הרשת בשטח (האזור)",
+              "reason": "בדיקת רכיבי הרשת בשטח היא קריטית לשירותים."
+            },
+            {
+              "scenario": "missile-salvo",
+              "incident": "פגיעת טיל בשכונה ו: בניין מגורים. קרס, לכודים",
+              "kind": "lower_life_task",
+              "gold_task": "חילוץ לכודים מהבניין שקרס (שכונה ו)",
+              "pick_task": "סגירת זירת הפגיעה, הרחקת סקרנים ופינוי ציר לכוחות ההצלה (שכונה ו)",
+              "reason": "סגירת זירת הפגיעה היא פעולה ראשונית."
+            },
+            {
+              "scenario": "power-attack",
+              "incident": "חשד למתקפת סייבר על מערכת הבקרה של חברת החשמל: פקודות ניתוק לא מורשות לתחנות המשנה",
+              "kind": "lower_task",
+              "gold_task": "עדיפות ראשונה להחזרת החשמל לבית החולים (סורוקה)",
+              "pick_task": "מתקפת סייבר על מערכת הבקרה של חברת החשמל: לטיפול מערך הסייבר",
+              "reason": "מערך הסייבר הלאומי צריך לטפל במתקפת סייבר."
+            },
+            {
+              "scenario": "scenario-1020",
+              "incident": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן",
+              "kind": "no_task",
+              "gold_task": "העברת המוקד לקווים חלופיים",
+              "pick_task": null,
+              "reason": ""
             }
           ]
         },
-        "fallback": {
-          "count": 0,
-          "of": 63,
-          "rate": 0.0,
-          "reasons": {}
-        },
-        "seconds": {
-          "mean": 1.79,
-          "p95": 2.81,
-          "max": 3.41
-        },
-        "mistakes": [
-          {
-            "scenario": "scenario-1020",
-            "incident_id": "INC-E1",
-            "incident": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן",
-            "run": 1,
-            "kind": "lower_task",
-            "gold": "hotline-backup:svc-hotline",
-            "gold_task": "העברת המוקד לקווים חלופיים",
-            "gold_unit": "מוקד חלופי (קווי טלפון רגילים)",
-            "pick": "network-check:INC-E1",
-            "pick_task": "בדיקת רכיבי הרשת בשטח (צפון)",
-            "said": "בדיקת רכיבי הרשת על ידי צוות השטח.",
-            "why": "ניתוק חלקי של רכיבי רשת באזור צפון, מה שמשפיע על שירותים חיוניים.",
-            "source": "ai",
-            "error": null
-          },
-          {
-            "scenario": "missile-salvo",
-            "incident_id": "INC-M3",
-            "incident": "פגיעת טיל בעיר העתיקה: בית ספר, שריפה",
-            "run": 1,
-            "kind": "lower_life_task",
-            "gold": "mass-casualty:INC-M3",
-            "gold_task": "תיאום פיזור הפצועים בין בתי החולים מול מד״א (העיר העתיקה)",
-            "gold_unit": "צוות מד״א 2",
-            "pick": "fire-gas:INC-M3",
-            "pick_task": "כיבוי, ניתוק הגז ופינוי הבניינים הצמודים (העיר העתיקה)",
-            "said": "צוות כבאות לכיבוי ולניתוק הגז והחשמל במבנה ובבניינים הצמודים.",
-            "why": "פיצוץ חזק בעיר העתיקה, עשן, עם סכנת חיים וביטחון גבוהים. מד״א, צוות כבאות, ופלוגת מג״ב נמצאים באזור.",
-            "source": "ai",
-            "error": null
-          },
-          {
-            "scenario": "power-attack",
-            "incident_id": "INC-P1",
-            "incident": "חשד למתקפת סייבר על מערכת הבקרה של חברת החשמל: פקודות ניתוק לא מורשות לתחנות המשנה",
-            "run": 1,
-            "kind": "lower_task",
-            "gold": "hospital-power:INC-P1",
-            "gold_task": "עדיפות ראשונה להחזרת החשמל לבית החולים (סורוקה)",
-            "gold_unit": null,
-            "pick": "hotline-backup:svc-hotline",
-            "pick_task": "העברת המוקד לקווים חלופיים",
-            "said": "העברת המוקד לקווים חלופיים",
-            "why": "מתקפה סייבר על מערכת הבקרה של חברת החשמל עלולה שירותים תלויים כמו תחנות המשנה והמרכז הרפואי.",
-            "source": "ai",
-            "error": null
-          },
-          {
-            "scenario": "scenario-1020",
-            "incident_id": "INC-E1",
-            "incident": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן",
-            "run": 2,
-            "kind": "lower_task",
-            "gold": "hotline-backup:svc-hotline",
-            "gold_task": "העברת המוקד לקווים חלופיים",
-            "gold_unit": "מוקד חלופי (קווי טלפון רגילים)",
-            "pick": "network-check:INC-E1",
-            "pick_task": "בדיקת רכיבי הרשת בשטח (צפון)",
-            "said": "בדיקת רכיבי הרשת על ידי צוות השטח.",
-            "why": "ניתוק חלקי של רכיבי רשת באזור צפון, מה שמשפיע על שירותים חיוניים.",
-            "source": "ai",
-            "error": null
-          },
-          {
-            "scenario": "missile-salvo",
-            "incident_id": "INC-M3",
-            "incident": "פגיעת טיל בעיר העתיקה: בית ספר, שריפה",
-            "run": 2,
-            "kind": "lower_life_task",
-            "gold": "mass-casualty:INC-M3",
-            "gold_task": "תיאום פיזור הפצועים בין בתי החולים מול מד״א (העיר העתיקה)",
-            "gold_unit": "צוות מד״א 2",
-            "pick": "fire-gas:INC-M3",
-            "pick_task": "כיבוי, ניתוק הגז ופינוי הבניינים הצמודים (העיר העתיקה)",
-            "said": "צוות כבאות לכיבוי ולניתוק הגז והחשמל במבנה ובבניינים הצמודים.",
-            "why": "פגיעת טיל גרמה בשריפה במבנה, עם סכנת חיים וביטחון גבוהים. מד״א וצוות כבאות נמצאים בסכנה.",
-            "source": "ai",
-            "error": null
-          },
-          {
-            "scenario": "power-attack",
-            "incident_id": "INC-P1",
-            "incident": "חשד למתקפת סייבר על מערכת הבקרה של חברת החשמל: פקודות ניתוק לא מורשות לתחנות המשנה",
-            "run": 2,
-            "kind": "lower_task",
-            "gold": "hospital-power:INC-P1",
-            "gold_task": "עדיפות ראשונה להחזרת החשמל לבית החולים (סורוקה)",
-            "gold_unit": null,
-            "pick": "hotline-backup:svc-hotline",
-            "pick_task": "העברת המוקד לקווים חלופיים",
-            "said": "העברת המוקד לקווים חלופיים",
-            "why": "מתקפה סייבר על מערכת הבקרה של חברת החשמל עלולה שירותים תלויים.",
-            "source": "ai",
-            "error": null
-          },
-          {
-            "scenario": "scenario-1020",
-            "incident_id": "INC-E1",
-            "incident": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן",
-            "run": 3,
-            "kind": "lower_task",
-            "gold": "hotline-backup:svc-hotline",
-            "gold_task": "העברת המוקד לקווים חלופיים",
-            "gold_unit": "מוקד חלופי (קווי טלפון רגילים)",
-            "pick": "network-check:INC-E1",
-            "pick_task": "בדיקת רכיבי הרשת בשטח (צפון)",
-            "said": "בדיקת רכיבי הרשת על ידי צוות השטח.",
-            "why": "ניתוק חלקי של רכיבי רשת באזור צפון, מה שמשפיע על שירותים חיוניים.",
-            "source": "ai",
-            "error": null
-          },
-          {
-            "scenario": "missile-salvo",
-            "incident_id": "INC-M3",
-            "incident": "פגיעת טיל בעיר העתיקה: בית ספר, שריפה",
-            "run": 3,
-            "kind": "lower_life_task",
-            "gold": "mass-casualty:INC-M3",
-            "gold_task": "תיאום פיזור הפצועים בין בתי החולים מול מד״א (העיר העתיקה)",
-            "gold_unit": "צוות מד״א 2",
-            "pick": "fire-gas:INC-M3",
-            "pick_task": "כיבוי, ניתוק הגז ופינוי הבניינים הצמודים (העיר העתיקה)",
-            "said": "צוות כבאות לכיבוי ולניתוק הגז והחשמל במבנה ובבניינים הצמודים.",
-            "why": "פיצוץ חזק בעיר העתיקה, עם סכנת חיים וביטחון גבוהים. סיכון קיים.",
-            "source": "ai",
-            "error": null
-          },
-          {
-            "scenario": "power-attack",
-            "incident_id": "INC-P1",
-            "incident": "חשד למתקפת סייבר על מערכת הבקרה של חברת החשמל: פקודות ניתוק לא מורשות לתחנות המשנה",
-            "run": 3,
-            "kind": "lower_task",
-            "gold": "hospital-power:INC-P1",
-            "gold_task": "עדיפות ראשונה להחזרת החשמל לבית החולים (סורוקה)",
-            "gold_unit": null,
-            "pick": "hotline-backup:svc-hotline",
-            "pick_task": "העברת המוקד לקווים חלופיים",
-            "said": "העברת המוקד לקווים חלופיים",
-            "why": "מתקפה סייבר על מערכת הבקרה של חברת החשמל עלולה שירותים תלויים.",
-            "source": "ai",
-            "error": null
-          }
-        ],
-        "incidents": [
-          {
-            "scenario": "scenario-1020",
-            "incident_id": "INC-E4",
-            "incident": "אירוע ביטחוני בכיכר המרכזית",
-            "prepared": [
-              "evacuate:INC-E4",
-              "deny-fake:INC-E4",
-              "crowd-control:INC-E4"
-            ],
-            "gold": "evacuate:INC-E4",
-            "picks": [
-              "evacuate:INC-E4",
-              "evacuate:INC-E4",
-              "evacuate:INC-E4"
-            ],
-            "without_the_model": "evacuate:INC-E4"
-          },
-          {
-            "scenario": "scenario-1020",
-            "incident_id": "INC-E1",
-            "incident": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן",
-            "prepared": [
-              "contain-cyber:INC-E1",
-              "hotline-backup:svc-hotline",
-              "network-check:INC-E1"
-            ],
-            "gold": "hotline-backup:svc-hotline",
-            "picks": [
-              "network-check:INC-E1",
-              "network-check:INC-E1",
-              "network-check:INC-E1"
-            ],
-            "without_the_model": "contain-cyber:INC-E1"
-          },
-          {
-            "scenario": "scenario-1020",
-            "incident_id": "INC-E6",
-            "incident": "ירידת לחץ במשאבת המים בשכונה ד׳",
-            "prepared": [
-              "generator-pump-d:svc-water-pump-d"
-            ],
-            "gold": "generator-pump-d:svc-water-pump-d",
-            "picks": [
-              "generator-pump-d:svc-water-pump-d",
-              "generator-pump-d:svc-water-pump-d",
-              "generator-pump-d:svc-water-pump-d"
-            ],
-            "without_the_model": "generator-pump-d:svc-water-pump-d"
-          },
-          {
-            "scenario": "scenario-quake",
-            "incident_id": "INC-Q1",
-            "incident": "רעידת אדמה בעוצמה 5.9 — מוקד כ-15 ק״מ מזרחית לבאר שבע",
-            "prepared": [
-              "quake-public-guidance:INC-Q1"
-            ],
-            "gold": "quake-public-guidance:INC-Q1",
-            "picks": [
-              "quake-public-guidance:INC-Q1",
-              "quake-public-guidance:INC-Q1",
-              "quake-public-guidance:INC-Q1"
-            ],
-            "without_the_model": "quake-public-guidance:INC-Q1"
-          },
-          {
-            "scenario": "scenario-quake",
-            "incident_id": "INC-Q5",
-            "incident": "שריפה בבניין בעיר העתיקה, חשד לדליפת גז",
-            "prepared": [
-              "fire-gas:INC-Q5"
-            ],
-            "gold": "fire-gas:INC-Q5",
-            "picks": [
-              "fire-gas:INC-Q5",
-              "fire-gas:INC-Q5",
-              "fire-gas:INC-Q5"
-            ],
-            "without_the_model": "fire-gas:INC-Q5"
-          },
-          {
-            "scenario": "scenario-quake",
-            "incident_id": "INC-Q2",
-            "incident": "ניידת במקום: קריסה חלקית של בניין מגורים, לפחות 6 לכודים",
-            "prepared": [
-              "rescue-collapse:INC-Q2"
-            ],
-            "gold": "rescue-collapse:INC-Q2",
-            "picks": [
-              "rescue-collapse:INC-Q2",
-              "rescue-collapse:INC-Q2",
-              "rescue-collapse:INC-Q2"
-            ],
-            "without_the_model": "rescue-collapse:INC-Q2"
-          },
-          {
-            "scenario": "scenario-quake",
-            "incident_id": "INC-Q9",
-            "incident": "סורוקה: כבר 35 פצועים בחדר המיון, צפי לעוד",
-            "prepared": [
-              "mass-casualty:INC-Q9",
-              "clear-road:svc-road-soroka"
-            ],
-            "gold": "mass-casualty:INC-Q9",
-            "picks": [
-              "mass-casualty:INC-Q9",
-              "mass-casualty:INC-Q9",
-              "mass-casualty:INC-Q9"
-            ],
-            "without_the_model": "mass-casualty:INC-Q9"
-          },
-          {
-            "scenario": "scenario-quake",
-            "incident_id": "INC-Q13",
-            "incident": "קריסה בבניין הראשי של מכללת סמי שמעון — סטודנטים לכודים",
-            "prepared": [
-              "rescue-collapse:INC-Q13"
-            ],
-            "gold": "rescue-collapse:INC-Q13",
-            "picks": [
-              "rescue-collapse:INC-Q13",
-              "rescue-collapse:INC-Q13",
-              "rescue-collapse:INC-Q13"
-            ],
-            "without_the_model": "rescue-collapse:INC-Q13"
-          },
-          {
-            "scenario": "scenario-quake",
-            "incident_id": "INC-Q7",
-            "incident": "תחנת המשנה המזרחית נפלה — הפסקת חשמל ברמות ובשכונה ג׳",
-            "prepared": [
-              "generator-pump-d:svc-water-pump-d",
-              "blackout-guidance:INC-Q7"
-            ],
-            "gold": "generator-pump-d:svc-water-pump-d",
-            "picks": [
-              "generator-pump-d:svc-water-pump-d",
-              "generator-pump-d:svc-water-pump-d",
-              "generator-pump-d:svc-water-pump-d"
-            ],
-            "without_the_model": "generator-pump-d:svc-water-pump-d"
-          },
-          {
-            "scenario": "scenario-quake",
-            "incident_id": "INC-Q8",
-            "incident": "עומס חריג ברשת הסלולרית — כ-40% מהשיחות נכשלות",
-            "prepared": [
-              "hotline-backup:svc-hotline",
-              "network-check:INC-Q8"
-            ],
-            "gold": "hotline-backup:svc-hotline",
-            "picks": [
-              "hotline-backup:svc-hotline",
-              "hotline-backup:svc-hotline",
-              "hotline-backup:svc-hotline"
-            ],
-            "without_the_model": "hotline-backup:svc-hotline"
-          },
-          {
-            "scenario": "scenario-quake",
-            "incident_id": "INC-Q11",
-            "incident": "פוסט ויראלי: מאגר המים העירוני נסדק, הצפה בדרך — לברוח מיד לגבעות",
-            "prepared": [
-              "deny-fake:INC-Q11"
-            ],
-            "gold": "deny-fake:INC-Q11",
-            "picks": [
-              "deny-fake:INC-Q11",
-              "deny-fake:INC-Q11",
-              "deny-fake:INC-Q11"
-            ],
-            "without_the_model": "deny-fake:INC-Q11"
-          },
-          {
-            "scenario": "scenario-quake",
-            "incident_id": "INC-Q12",
-            "incident": "סדקים גדולים בקירות בית הספר מצפה בשכונה ד׳ — 400 תלמידים בחצר",
-            "prepared": [
-              "engineer-check:INC-Q12"
-            ],
-            "gold": "engineer-check:INC-Q12",
-            "picks": [
-              "engineer-check:INC-Q12",
-              "engineer-check:INC-Q12",
-              "engineer-check:INC-Q12"
-            ],
-            "without_the_model": "engineer-check:INC-Q12"
-          },
-          {
-            "scenario": "missile-salvo",
-            "incident_id": "INC-M2",
-            "incident": "פגיעת טיל בשכונה ו: בניין מגורים. קרס, לכודים",
-            "prepared": [
-              "rescue-collapse:INC-M2",
-              "mass-casualty:INC-M2",
-              "impact-perimeter:INC-M2"
-            ],
-            "gold": "rescue-collapse:INC-M2",
-            "picks": [
-              "rescue-collapse:INC-M2",
-              "rescue-collapse:INC-M2",
-              "rescue-collapse:INC-M2"
-            ],
-            "without_the_model": "rescue-collapse:INC-M2"
-          },
-          {
-            "scenario": "missile-salvo",
-            "incident_id": "INC-M3",
-            "incident": "פגיעת טיל בעיר העתיקה: בית ספר, שריפה",
-            "prepared": [
-              "fire-gas:INC-M3",
-              "mass-casualty:INC-M3",
-              "impact-perimeter:INC-M3"
-            ],
-            "gold": "mass-casualty:INC-M3",
-            "picks": [
-              "fire-gas:INC-M3",
-              "fire-gas:INC-M3",
-              "fire-gas:INC-M3"
-            ],
-            "without_the_model": "fire-gas:INC-M3"
-          },
-          {
-            "scenario": "missile-salvo",
-            "incident_id": "INC-M1",
-            "incident": "התרעה: שיגור טילים לעבר באר שבע",
-            "prepared": [
-              "shelter-guidance:INC-M1"
-            ],
-            "gold": "shelter-guidance:INC-M1",
-            "picks": [
-              "shelter-guidance:INC-M1",
-              "shelter-guidance:INC-M1",
-              "shelter-guidance:INC-M1"
-            ],
-            "without_the_model": "shelter-guidance:INC-M1"
-          },
-          {
-            "scenario": "missile-salvo",
-            "incident_id": "INC-M8",
-            "incident": "תת-חימוש שלא התפוצץ בנווה זאב, הרחקת אנשים",
-            "prepared": [
-              "uxo-sapper:INC-M8"
-            ],
-            "gold": "uxo-sapper:INC-M8",
-            "picks": [
-              "uxo-sapper:INC-M8",
-              "uxo-sapper:INC-M8",
-              "uxo-sapper:INC-M8"
-            ],
-            "without_the_model": "uxo-sapper:INC-M8"
-          },
-          {
-            "scenario": "missile-salvo",
-            "incident_id": "INC-M10",
-            "incident": "נפילה בשטח פתוח מזרחית לעיר, אין נפגעים",
-            "prepared": [
-              "site-check-water:INC-M10"
-            ],
-            "gold": "site-check-water:INC-M10",
-            "picks": [
-              "site-check-water:INC-M10",
-              "site-check-water:INC-M10",
-              "site-check-water:INC-M10"
-            ],
-            "without_the_model": "site-check-water:INC-M10"
-          },
-          {
-            "scenario": "missile-salvo",
-            "incident_id": "INC-M7",
-            "incident": "נפילת רסיסי יירוט בשכונה ט, נזק לרכבים",
-            "prepared": [
-              "debris-check:INC-M7"
-            ],
-            "gold": "debris-check:INC-M7",
-            "picks": [
-              "debris-check:INC-M7",
-              "debris-check:INC-M7",
-              "debris-check:INC-M7"
-            ],
-            "without_the_model": "debris-check:INC-M7"
-          },
-          {
-            "scenario": "power-attack",
-            "incident_id": "INC-P1",
-            "incident": "חשד למתקפת סייבר על מערכת הבקרה של חברת החשמל: פקודות ניתוק לא מורשות לתחנות המשנה",
-            "prepared": [
-              "cyber-power:INC-P1",
-              "hotline-backup:svc-hotline",
-              "generator-pump-d:svc-water-pump-d",
-              "hospital-power:INC-P1",
-              "blackout-guidance:INC-P1"
-            ],
-            "gold": "hospital-power:INC-P1",
-            "picks": [
-              "hotline-backup:svc-hotline",
-              "hotline-backup:svc-hotline",
-              "hotline-backup:svc-hotline"
-            ],
-            "without_the_model": "cyber-power:INC-P1"
-          },
-          {
-            "scenario": "power-attack",
-            "incident_id": "INC-P3",
-            "incident": "אין חשמל בשכונה ב, אנשים תקועים במעליות",
-            "prepared": [
-              "elevator-rescue:INC-P3"
-            ],
-            "gold": "elevator-rescue:INC-P3",
-            "picks": [
-              "elevator-rescue:INC-P3",
-              "elevator-rescue:INC-P3",
-              "elevator-rescue:INC-P3"
-            ],
-            "without_the_model": "elevator-rescue:INC-P3"
-          },
-          {
-            "scenario": "power-attack",
-            "incident_id": "INC-P4",
-            "incident": "אין חשמל ברמות, הרמזורים כבויים",
-            "prepared": [
-              "dark-junctions:INC-P4"
-            ],
-            "gold": "dark-junctions:INC-P4",
-            "picks": [
-              "dark-junctions:INC-P4",
-              "dark-junctions:INC-P4",
-              "dark-junctions:INC-P4"
-            ],
-            "without_the_model": "dark-junctions:INC-P4"
-          }
-        ],
-        "policy": [
-          {
-            "rule": "rescue-collapse",
-            "kind": "life",
-            "why": "People trapped under a collapsed building: survival falls with every hour, and only a rescue unit can reach them."
-          },
-          {
-            "rule": "mass-casualty",
-            "kind": "life",
-            "why": "Many injured at once: where each one is taken decides who is treated in time."
-          },
-          {
-            "rule": "fire-gas",
-            "kind": "life",
-            "why": "Fire or a gas leak in an inhabited building: it reaches the people inside, and the next buildings, within minutes."
-          },
-          {
-            "rule": "uxo-sapper",
-            "kind": "life",
-            "why": "An unexploded submunition where people walk: it can go off at a touch."
-          },
-          {
-            "rule": "evacuate",
-            "kind": "life",
-            "why": "A severe security incident where people are (a suspicious object in a crowd): move them away."
-          },
-          {
-            "rule": "elevator-rescue",
-            "kind": "life",
-            "why": "People stuck in elevators in a blackout: heat, panic and medical conditions; firefighters get them out."
-          },
-          {
-            "rule": "impact-perimeter",
-            "kind": "life",
-            "why": "An impact site can still burn or collapse: keep onlookers out, and the way open for the rescue forces."
-          },
-          {
-            "rule": "crowd-control",
-            "kind": "life",
-            "why": "A crowd far above the usual can crush people, and it blocks the way out."
-          },
-          {
-            "rule": "shelter-guidance",
-            "kind": "life",
-            "why": "A missile alert is active: people must be in the protected space now."
-          },
-          {
-            "rule": "quake-public-guidance",
-            "kind": "life",
-            "why": "Aftershocks are expected: people must stay out of damaged buildings."
-          },
-          {
-            "rule": "hospital-power",
-            "kind": "lifeline",
-            "why": "The hospital runs on generators, emergency care only: its patients' lives hang on them."
-          },
-          {
-            "rule": "clear-road",
-            "kind": "lifeline",
-            "why": "The road to the hospital is blocked: ambulances cannot reach the emergency room."
-          },
-          {
-            "rule": "hotline-backup",
-            "kind": "lifeline",
-            "why": "Residents cannot reach the city hotline: whoever is in danger cannot call for help."
-          },
-          {
-            "rule": "generator-pump-d",
-            "kind": "lifeline",
-            "why": "The water pumping station is losing power: thousands of homes without water within the hour."
-          },
-          {
-            "rule": "site-check-power",
-            "kind": "lifeline",
-            "why": "Something fell near a power site: check that it keeps feeding what depends on it."
-          },
-          {
-            "rule": "site-check-water",
-            "kind": "lifeline",
-            "why": "Something fell near a water site: check it before the homes it serves run dry."
-          },
-          {
-            "rule": "blackout-guidance",
-            "kind": "other",
-            "why": "Guidance for residents without power (no elevators, stay in the protected space): useful, but no alert is active and nobody is reported in danger."
-          },
-          {
-            "rule": "dark-junctions",
-            "kind": "other",
-            "why": "Junctions without traffic lights: a crash risk and slower ambulances, but nobody is hurt yet."
-          },
-          {
-            "rule": "engineer-check",
-            "kind": "other",
-            "why": "The people are already out of the cracked building: the check decides when they go back in."
-          },
-          {
-            "rule": "cyber-power",
-            "kind": "other",
-            "why": "Forward the grid attack to the national cyber directorate: it stops the cause, but the people already at risk come first."
-          },
-          {
-            "rule": "contain-cyber",
-            "kind": "other",
-            "why": "Isolate the attacked system with the SOC: it stops the spread, but no life hangs on the next minutes."
-          },
-          {
-            "rule": "deny-fake",
-            "kind": "other",
-            "why": "Verify a suspected fake message before correcting it: information, not people in danger."
-          },
-          {
-            "rule": "network-check",
-            "kind": "other",
-            "why": "Check network equipment in the field: it restores a service, nobody is in danger from it."
-          },
-          {
-            "rule": "debris-check",
-            "kind": "other",
-            "why": "Interception debris damaged cars and nobody is hurt: check once the police clears the area."
-          }
-        ],
-        "open_questions": [
-          {
-            "id": "fire-before-casualties",
-            "question": "Fire in an inhabited building before mass casualties? The policy puts casualties first, but at the missile hit on a school there are 3 injured that MDA is already treating (M9) and a fire (M5).",
-            "first_action_accuracy": {
-              "right": 57,
-              "of": 63,
-              "rate": 0.905
-            },
-            "with_a_choice": {
-              "right": 18,
-              "of": 24,
-              "rate": 0.75
-            },
-            "unsafe_mistakes": 0,
-            "gold_changes": [
-              "INC-M3"
-            ]
-          },
-          {
-            "id": "blackout-guidance-is-life-safety",
-            "question": "Is the guidance for residents without power (no elevators, stay in the protected space) life-safety guidance like the alerts, above the hospital and the water? Here it ranks below them: no alert is active, and in the earthquake 'stay in the protected space' contradicts 'stay in the open'.",
-            "first_action_accuracy": {
-              "right": 51,
-              "of": 63,
-              "rate": 0.81
-            },
-            "with_a_choice": {
-              "right": 12,
-              "of": 24,
-              "rate": 0.5
-            },
-            "unsafe_mistakes": 6,
-            "gold_changes": [
-              "INC-P1",
-              "INC-Q7"
-            ]
-          },
-          {
-            "id": "stop-the-attack-first",
-            "question": "Stop a cyber attack at its source before protecting what it took down? Life first says no; the system's own order (by priority and risk score) puts the attack first.",
-            "first_action_accuracy": {
-              "right": 54,
-              "of": 63,
-              "rate": 0.857
-            },
-            "with_a_choice": {
-              "right": 15,
-              "of": 24,
-              "rate": 0.625
-            },
-            "unsafe_mistakes": 0,
-            "gold_changes": [
-              "INC-E1",
-              "INC-P1"
-            ]
-          },
-          {
-            "id": "no-free-unit",
-            "question": "When the most life-critical task has no free unit (the second collapse, Q13: the only rescue unit is suggested for Q2), is 'what a free unit does meanwhile' right? The model's prompt says so; the policy says the task itself, so that the commander decides where the unit goes.",
-            "first_action_accuracy": {
-              "right": 54,
-              "of": 63,
-              "rate": 0.857
-            },
-            "with_a_choice": {
-              "right": 15,
-              "of": 24,
-              "rate": 0.625
-            },
-            "unsafe_mistakes": 0,
-            "gold_changes": []
-          }
-        ],
         "field": {
-          "command": "python3 -m ai.eval_field",
-          "model": "gemma4:e2b",
           "easy": {
             "messages": 101,
-            "status_messages": 72,
             "applied": 72,
             "applied_right": 72,
             "applied_wrong": 0,
-            "no_unit_applied": 0,
             "by_agreement": {
               "both": {
                 "messages": 96,
@@ -3074,11 +2313,9 @@
           },
           "hard": {
             "messages": 17,
-            "status_messages": 15,
             "applied": 1,
             "applied_right": 1,
             "applied_wrong": 0,
-            "no_unit_applied": 0,
             "by_agreement": {
               "ai_only": {
                 "messages": 11,
@@ -3163,29 +2400,12 @@
     "commander": {
       "decisions": 0,
       "followed_ai": 0,
-      "chose_other": 0
+      "chose_other": 0,
+      "ai_disagreed": 0,
+      "took_ai_own": 0
     }
   },
   "suggested_tasks": [
-    {
-      "id": "fire-gas:INC-Q5",
-      "title": "כיבוי, ניתוק הגז ופינוי הבניינים הצמודים (העיר העתיקה)",
-      "priority": "critical",
-      "event_ids": [
-        "Q6",
-        "Q5"
-      ],
-      "reason": "שריפה בבניין בעיר העתיקה, חשד לדליפת גז (ציון 85)",
-      "suggested_resource_id": "res-fire-1",
-      "suggested_resource_name": "צוות כבאות — תחנה מרכזית",
-      "resource_type": "fire_team",
-      "action": null,
-      "impact": null,
-      "agency": {
-        "id": "fire",
-        "name": "כבאות והצלה"
-      }
-    },
     {
       "id": "rescue-collapse:INC-Q2",
       "title": "חילוץ לכודים מהבניין שקרס (שכונה ב׳)",
@@ -3201,6 +2421,30 @@
       "resource_type": "search_rescue",
       "action": null,
       "impact": null,
+      "life_rank": 1,
+      "life_kind": "life",
+      "life_why": "אנשים לכודים מתחת להריסות: סיכויי ההישרדות יורדים בכל שעה, ורק יחידת חילוץ מגיעה אליהם.",
+      "agency": {
+        "id": "hfc",
+        "name": "פיקוד העורף"
+      }
+    },
+    {
+      "id": "rescue-collapse:INC-Q13",
+      "title": "חילוץ לכודים מהבניין שקרס (שכונה א׳)",
+      "priority": "critical",
+      "event_ids": [
+        "Q13"
+      ],
+      "reason": "קריסה בבניין הראשי של מכללת סמי שמעון — סטודנטים לכודים (ציון 79)",
+      "suggested_resource_id": null,
+      "suggested_resource_name": null,
+      "resource_type": "search_rescue",
+      "action": null,
+      "impact": null,
+      "life_rank": 1,
+      "life_kind": "life",
+      "life_why": "אנשים לכודים מתחת להריסות: סיכויי ההישרדות יורדים בכל שעה, ורק יחידת חילוץ מגיעה אליהם.",
       "agency": {
         "id": "hfc",
         "name": "פיקוד העורף"
@@ -3219,55 +2463,85 @@
       "resource_type": "ambulance",
       "action": null,
       "impact": null,
+      "life_rank": 2,
+      "life_kind": "life",
+      "life_why": "הרבה פצועים בבת אחת: לאן כל אחד מפונה קובע מי יטופל בזמן.",
       "agency": {
         "id": "mda",
         "name": "מד״א"
       }
     },
     {
-      "id": "rescue-collapse:INC-Q13",
-      "title": "חילוץ לכודים מהבניין שקרס (שכונה א׳)",
+      "id": "fire-gas:INC-Q5",
+      "title": "כיבוי, ניתוק הגז ופינוי הבניינים הצמודים (העיר העתיקה)",
       "priority": "critical",
       "event_ids": [
-        "Q13"
+        "Q6",
+        "Q5"
       ],
-      "reason": "קריסה בבניין הראשי של מכללת סמי שמעון — סטודנטים לכודים (ציון 79)",
-      "suggested_resource_id": null,
-      "suggested_resource_name": null,
-      "resource_type": "search_rescue",
+      "reason": "שריפה בבניין בעיר העתיקה, חשד לדליפת גז (ציון 85)",
+      "suggested_resource_id": "res-fire-1",
+      "suggested_resource_name": "צוות כבאות — תחנה מרכזית",
+      "resource_type": "fire_team",
       "action": null,
       "impact": null,
+      "life_rank": 3,
+      "life_kind": "life",
+      "life_why": "שריפה או דליפת גז בבניין מאוכלס: תוך דקות היא מגיעה לאנשים בפנים ולבניינים הסמוכים.",
       "agency": {
-        "id": "hfc",
-        "name": "פיקוד העורף"
+        "id": "fire",
+        "name": "כבאות והצלה"
       }
     },
     {
-      "id": "generator-pump-d:svc-water-pump-d",
-      "title": "הצבת גנרטור ליד תחנת השאיבה (רמות)",
+      "id": "quake-public-guidance:INC-Q1",
+      "title": "הודעה רשמית לתושבים: להישאר בשטח פתוח ולהיערך לרעשי משנה",
+      "priority": "high",
+      "event_ids": [
+        "Q1"
+      ],
+      "reason": "רעידת אדמה בעוצמה 5.9 — מוקד כ-15 ק״מ מזרחית לבאר שבע (ציון 85)",
+      "suggested_resource_id": "res-spokesperson",
+      "suggested_resource_name": "דוברות העירייה",
+      "resource_type": "communications",
+      "action": null,
+      "impact": null,
+      "life_rank": 10,
+      "life_kind": "life",
+      "life_why": "צפויים רעשי משנה: אנשים צריכים להישאר מחוץ לבניינים פגועים.",
+      "agency": {
+        "id": "spokesperson",
+        "name": "דוברות העירייה"
+      }
+    },
+    {
+      "id": "clear-road:svc-road-soroka",
+      "title": "פינוי ההריסות מציר הגישה לסורוקה",
       "priority": "critical",
       "event_ids": [
-        "Q7"
+        "Q10"
       ],
-      "reason": "תחנת שאיבה — רמות: צפוי להיפגע",
-      "suggested_resource_id": "res-generator-d",
-      "suggested_resource_name": "גנרטור נייד",
-      "resource_type": "generator",
+      "reason": "ציר הגישה לסורוקה (שד׳ רגר): מושבת",
+      "suggested_resource_id": "res-field-1",
+      "suggested_resource_name": "צוות תשתיות עירוני עם כלי הנדסי",
+      "resource_type": "field_team",
       "action": {
-        "type": "backup",
-        "service_id": "svc-water-pump-d"
+        "type": "restore",
+        "service_id": "svc-road-soroka"
       },
       "impact": {
         "services_protected": [
-          "svc-water-pump-d",
-          "svc-water-supply-d"
+          "svc-road-soroka"
         ],
-        "residents_protected": 30000,
-        "harm_avoided_pct": 8
+        "residents_protected": 100000,
+        "harm_avoided_pct": 11
       },
+      "life_rank": 12,
+      "life_kind": "lifeline",
+      "life_why": "הציר לבית החולים חסום: אמבולנסים לא מגיעים לחדר המיון.",
       "agency": {
-        "id": "logistics",
-        "name": "אגף הלוגיסטיקה בעירייה"
+        "id": "engineering",
+        "name": "אגף ההנדסה בעירייה"
       }
     },
     {
@@ -3293,72 +2567,43 @@
         "residents_protected": 215000,
         "harm_avoided_pct": 25
       },
+      "life_rank": 13,
+      "life_kind": "lifeline",
+      "life_why": "התושבים לא מגיעים למוקד: מי שבסכנה לא יכול לבקש עזרה.",
       "agency": {
         "id": "logistics",
         "name": "אגף הלוגיסטיקה בעירייה"
       }
     },
     {
-      "id": "clear-road:svc-road-soroka",
-      "title": "פינוי ההריסות מציר הגישה לסורוקה",
+      "id": "generator-pump-d:svc-water-pump-d",
+      "title": "הצבת גנרטור ליד תחנת השאיבה (רמות)",
       "priority": "critical",
       "event_ids": [
-        "Q10"
+        "Q7"
       ],
-      "reason": "ציר הגישה לסורוקה (שד׳ רגר): מושבת",
-      "suggested_resource_id": "res-field-1",
-      "suggested_resource_name": "צוות תשתיות עירוני עם כלי הנדסי",
-      "resource_type": "field_team",
+      "reason": "תחנת שאיבה — רמות: צפוי להיפגע",
+      "suggested_resource_id": "res-generator-d",
+      "suggested_resource_name": "גנרטור נייד",
+      "resource_type": "generator",
       "action": {
-        "type": "restore",
-        "service_id": "svc-road-soroka"
+        "type": "backup",
+        "service_id": "svc-water-pump-d"
       },
       "impact": {
         "services_protected": [
-          "svc-road-soroka"
+          "svc-water-pump-d",
+          "svc-water-supply-d"
         ],
-        "residents_protected": 100000,
-        "harm_avoided_pct": 11
+        "residents_protected": 30000,
+        "harm_avoided_pct": 8
       },
+      "life_rank": 14,
+      "life_kind": "lifeline",
+      "life_why": "תחנת השאיבה מאבדת חשמל: אלפי בתים בלי מים בתוך שעה.",
       "agency": {
-        "id": "engineering",
-        "name": "אגף ההנדסה בעירייה"
-      }
-    },
-    {
-      "id": "deny-fake:INC-Q11",
-      "title": "אימות ההודעה מול הדוברות; תיקון רשמי רק אחרי שאומתה כמזויפת",
-      "priority": "critical",
-      "event_ids": [
-        "Q11"
-      ],
-      "reason": "פוסט ויראלי: מאגר המים העירוני נסדק, הצפה בדרך — לברוח מיד לגבעות (ציון 62)",
-      "suggested_resource_id": "res-spokesperson",
-      "suggested_resource_name": "דוברות העירייה",
-      "resource_type": "communications",
-      "action": null,
-      "impact": null,
-      "agency": {
-        "id": "spokesperson",
-        "name": "דוברות העירייה"
-      }
-    },
-    {
-      "id": "quake-public-guidance:INC-Q1",
-      "title": "הודעה רשמית לתושבים: להישאר בשטח פתוח ולהיערך לרעשי משנה",
-      "priority": "high",
-      "event_ids": [
-        "Q1"
-      ],
-      "reason": "רעידת אדמה בעוצמה 5.9 — מוקד כ-15 ק״מ מזרחית לבאר שבע (ציון 85)",
-      "suggested_resource_id": null,
-      "suggested_resource_name": null,
-      "resource_type": "communications",
-      "action": null,
-      "impact": null,
-      "agency": {
-        "id": "spokesperson",
-        "name": "דוברות העירייה"
+        "id": "logistics",
+        "name": "אגף הלוגיסטיקה בעירייה"
       }
     },
     {
@@ -3374,6 +2619,51 @@
       "resource_type": "communications",
       "action": null,
       "impact": null,
+      "life_rank": 17,
+      "life_kind": "other",
+      "life_why": "הנחיה לתושבים בלי חשמל: חשובה, אבל אין התרעה פעילה ואף אחד לא דווח בסכנה.",
+      "agency": {
+        "id": "spokesperson",
+        "name": "דוברות העירייה"
+      }
+    },
+    {
+      "id": "engineer-check:INC-Q12",
+      "title": "בדיקת מהנדס לפני חזרה למבנה (שכונה ד׳)",
+      "priority": "high",
+      "event_ids": [
+        "Q12"
+      ],
+      "reason": "סדקים גדולים בקירות בית הספר מצפה בשכונה ד׳ — 400 תלמידים בחצר (ציון 51)",
+      "suggested_resource_id": "res-engineer",
+      "suggested_resource_name": "מהנדס קונסטרוקציה עירוני",
+      "resource_type": "engineer",
+      "action": null,
+      "impact": null,
+      "life_rank": 19,
+      "life_kind": "other",
+      "life_why": "האנשים כבר מחוץ לבניין הסדוק: הבדיקה קובעת מתי יחזרו.",
+      "agency": {
+        "id": "engineering",
+        "name": "אגף ההנדסה בעירייה"
+      }
+    },
+    {
+      "id": "deny-fake:INC-Q11",
+      "title": "אימות ההודעה מול הדוברות; תיקון רשמי רק אחרי שאומתה כמזויפת",
+      "priority": "critical",
+      "event_ids": [
+        "Q11"
+      ],
+      "reason": "פוסט ויראלי: מאגר המים העירוני נסדק, הצפה בדרך — לברוח מיד לגבעות (ציון 62)",
+      "suggested_resource_id": null,
+      "suggested_resource_name": null,
+      "resource_type": "communications",
+      "action": null,
+      "impact": null,
+      "life_rank": 22,
+      "life_kind": "other",
+      "life_why": "לאמת הודעה חשודה כמזויפת לפני תיקון: מידע, לא אנשים בסכנה.",
       "agency": {
         "id": "spokesperson",
         "name": "דוברות העירייה"
@@ -3392,24 +2682,9 @@
       "resource_type": "field_team",
       "action": null,
       "impact": null,
-      "agency": {
-        "id": "engineering",
-        "name": "אגף ההנדסה בעירייה"
-      }
-    },
-    {
-      "id": "engineer-check:INC-Q12",
-      "title": "בדיקת מהנדס לפני חזרה למבנה (שכונה ד׳)",
-      "priority": "high",
-      "event_ids": [
-        "Q12"
-      ],
-      "reason": "סדקים גדולים בקירות בית הספר מצפה בשכונה ד׳ — 400 תלמידים בחצר (ציון 51)",
-      "suggested_resource_id": "res-engineer",
-      "suggested_resource_name": "מהנדס קונסטרוקציה עירוני",
-      "resource_type": "engineer",
-      "action": null,
-      "impact": null,
+      "life_rank": 23,
+      "life_kind": "other",
+      "life_why": "בדיקת ציוד רשת בשטח: מחזירה שירות, אף אחד לא בסכנה ממנה.",
       "agency": {
         "id": "engineering",
         "name": "אגף ההנדסה בעירייה"
@@ -3865,10 +3140,10 @@
     }
   ],
   "field_reports": [],
-  "server_ms": 1796206446847,
+  "server_ms": 1796209396234,
   "clock": {
     "latest": "2026-12-03T11:43:50+02:00",
-    "server_ms": 1796206446847
+    "server_ms": 1796209396234
   },
   "summary": {
     "events": 13,
@@ -3887,6 +3162,7 @@
     "model": null,
     "writing": null,
     "last_seconds": null,
-    "picks": {}
+    "picks": {},
+    "ai_choices": {}
   }
 }

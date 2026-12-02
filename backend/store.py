@@ -476,8 +476,13 @@ class Store:
                       "auto_applied": sum(1 for r in reports if r.get("status") == "applied"),
                       "to_commander": sum(1 for r in reports if r.get("status") in ("needs_review", "classified", "ignored")),
                       "commander_checked_ai_guess": len(checked), "commander_corrected_ai": len(corrected)},
+            # followed_ai: took the console's recommendation (the life-first task, explained by the AI)
             "commander": {"decisions": len(picks), "followed_ai": sum(1 for p in picks if p["followed"]),
-                          "chose_other": sum(1 for p in picks if not p["followed"])},
+                          "chose_other": sum(1 for p in picks if not p["followed"]),
+                          # where the AI's own blind pick differed from the recommendation, and the commander took it
+                          "ai_disagreed": sum(1 for p in picks if p.get("ai_own") and p["ai_own"] != p["suggestion_id"]),
+                          "took_ai_own": sum(1 for p in picks if p.get("took_ai_own")
+                                             and p.get("ai_own") != p["suggestion_id"])},
         }
 
     # --- the whole picture -----------------------------------------------------------

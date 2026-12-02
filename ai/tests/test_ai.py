@@ -115,51 +115,115 @@ class Procedures(unittest.TestCase):
         self.assertEqual(knowledge.search("תת-חימוש שלא התפוצץ בנווה זאב, הרחקת אנשים", ["security"])[0]["doc_id"], "PB-18")
         self.assertEqual(knowledge.search("נפילת רסיסי יירוט בשכונה ט, נזק לרכבים", ["emergency"])[0]["doc_id"], "PB-18")
 
-    def test_advice_says_what_to_do_and_names_the_task_that_does_it(self):
-        state = state_of("scenario-quake")
-        answer = {"do_now": "לשלוח את פלוגת החילוץ לבניין שקרס בשכונה ב׳", "why": "יש 57 לכודים לפי המשטרה (Q4).",
-                  "task_id": "rescue-collapse:INC-Q2", "procedure": "PB-12", "resource_type": "search_rescue"}
+    def test_the_rule_chooses_life_first_the_model_picks_blind_then_explains(self):
+        state = state_of("scenario-1020")
+        calls = []
 
         def model(messages, schema):
-            self.assertIn("rescue-collapse:INC-Q2", messages[1]["content"])    # the prepared tasks, with ids
-            return answer
-        advice = build_advice(state, "INC-Q2", llm=model)
-        self.assertEqual(advice["source"], "ai")
+            calls.append((sorted(schema["properties"]), messages[1]["content"]))
+            if "reason" in schema["properties"]:                           # its own pick, blind
+                return {"task_id": "hotline-backup:svc-hotline", "reason": "התושבים לא מצליחים להתקשר למוקד (E3)."}
+            return {"why": "המוקד העירוני לא זמין והתושבים לא מצליחים להתקשר (E3).", "procedure": "PB-01"}
+        advice = build_advice(state, "INC-E1", llm=model)
+        (blind_keys, blind), (explain_keys, explain) = calls
+        self.assertEqual((blind_keys, explain_keys), (["reason", "task_id"], ["procedure", "why"]))
+        # blind: the prepared tasks in no particular order, without the rule's choice, ranking or priority
+        self.assertNotIn('"chosen"', blind)
+        self.assertNotIn("priority", blind)
+        self.assertNotIn("life", blind)
+        order = [blind.index(t) for t in ("contain-cyber:INC-E1", "hotline-backup:svc-hotline", "network-check:INC-E1")]
+        self.assertEqual(order, sorted(order))
+        self.assertIn('"chosen":{"task_id":"hotline-backup:svc-hotline"', explain)
+        self.assertEqual((advice["source"], advice["chosen_by"]), ("ai", "life_first"))
         first = advice["options"][0]
-        self.assertEqual((advice["summary"], first["title"]), (answer["do_now"], answer["do_now"]))
-        self.assertEqual((first["procedure"], first["suggestion_id"]), ("PB-12", "rescue-collapse:INC-Q2"))
-        self.assertNotIn("57", first["why"])            # not in the state: the prepared task's own reason instead
+        self.assertEqual(first["suggestion_id"], "hotline-backup:svc-hotline")      # people calling for help first
+        self.assertEqual(first["why"], "המוקד העירוני לא זמין והתושבים לא מצליחים להתקשר (E3).")
+        self.assertEqual(first["procedure"], "PB-01")
+        self.assertTrue(advice["life_why"])
+        self.assertEqual(advice["ai_choice"], {"suggestion_id": "hotline-backup:svc-hotline", "agrees": True,
+                                               "title": first["title"], "reason": "התושבים לא מצליחים להתקשר למוקד (E3)."})
+        self.assertEqual(advice["options"][1]["suggestion_id"], "contain-cyber:INC-E1")
+        self.assertEqual(advice["checks"], {"sentences": 2, "replaced_or_dropped": []})
+
+    def test_a_disagreement_is_shown_and_never_applied(self):
+        state = state_of("scenario-1020")
+
+        def model(messages, schema):
+            if "reason" in schema["properties"]:
+                return {"task_id": "contain-cyber:INC-E1", "reason": "קודם לעצור את המתקפה במקורה."}
+            return {"why": "מתקפת כופרה על מערכות העירייה (E1).", "procedure": "PB-01"}
+        advice = build_advice(state, "INC-E1", llm=model)
+        self.assertEqual(advice["options"][0]["suggestion_id"], "hotline-backup:svc-hotline")
+        self.assertEqual((advice["ai_choice"]["suggestion_id"], advice["ai_choice"]["agrees"], advice["ai_choice"]["reason"]),
+                         ("contain-cyber:INC-E1", False, "קודם לעצור את המתקפה במקורה."))
+
+    def test_invented_numbers_and_made_up_ids_are_not_used(self):
+        state = state_of("scenario-1020")
+
+        def model(messages, schema):
+            if "reason" in schema["properties"]:
+                return {"task_id": "no-such-task", "reason": "כי יש 4321 תקלות."}
+            return {"why": "יש 98765 שיחות שנופלות (E3).", "procedure": "PB-01"}
+        advice = build_advice(state, "INC-E1", llm=model)
+        first = advice["options"][0]
+        # the explanation failed: nothing the model wrote is used, and the card says so (the procedures' answer)
+        self.assertEqual((advice["source"], first["suggestion_id"]), ("procedures", "hotline-backup:svc-hotline"))
+        self.assertEqual(first["why"], advice["life_why"])
+        self.assertTrue(advice["error"].startswith("the recommendation failed the checks: number not in the state"))
+        self.assertIsNone(advice["ai_choice"])
+        self.assertEqual(advice["checks"]["replaced_or_dropped"][0], "task not prepared: no-such-task")
+
+        def wrong_procedure(messages, schema):
+            if "reason" in schema["properties"]:
+                return {"task_id": "contain-cyber:INC-E1", "reason": "כי יש 4321 תקלות."}
+            return {"why": "מתקפת כופרה על מערכות העירייה (E1).", "procedure": "PB-99"}
+        advice = build_advice(state, "INC-E1", llm=wrong_procedure)
+        self.assertEqual(advice["source"], "ai")
+        self.assertIn(advice["options"][0]["procedure"], [p["doc_id"] for p in advice["procedures"]])
+        self.assertIn("procedure not retrieved: PB-99", advice["checks"]["replaced_or_dropped"])
+        choice = advice["ai_choice"]                 # its pick stands; its reason had an invented number: dropped
+        self.assertEqual((choice["suggestion_id"], choice["agrees"], choice["reason"]), ("contain-cyber:INC-E1", False, ""))
+
+    def test_one_prepared_task_is_no_choice_so_the_model_only_explains(self):
+        state = state_of("scenario-quake")
+        schemas = []
+
+        def model(messages, schema):
+            schemas.append(sorted(schema["properties"]))
+            return {"why": "בניין מגורים קרס בשכונה ב׳ ויש לכודים (Q4).", "procedure": "PB-12"}
+        advice = build_advice(state, "INC-Q2", llm=model)
+        self.assertEqual(schemas, [["procedure", "why"]])
+        first = advice["options"][0]
+        self.assertEqual((first["suggestion_id"], first["procedure"], advice["ai_choice"]), ("rescue-collapse:INC-Q2", "PB-12", None))
         pb12 = next(p for p in advice["procedures"] if p["doc_id"] == "PB-12")
         self.assertEqual(len(first["steps"]), 3)               # the procedure's own steps, first clause each
         self.assertTrue(all(pb12["steps"][i].startswith(first["steps"][i].rstrip(".")) for i in range(3)))
         self.assertTrue(advice["caution"])
-        for other in advice["options"][1:]:                    # the alternative is another prepared task
-            self.assertIn(other["suggestion_id"], [s["id"] for s in state["suggested_tasks"]])
 
-    def test_a_made_up_procedure_or_task_is_not_used(self):
+    def test_with_no_prepared_task_the_model_recommends_from_the_procedures(self):
         state = state_of("scenario-quake")
+        ids = set(next(i for i in state["incidents"] if i["id"] == "INC-Q2")["event_ids"])
+        state["suggested_tasks"] = [s for s in state["suggested_tasks"] if not ids & set(s["event_ids"])]
 
         def model(messages, schema):
-            return {"do_now": "לשלוח את פלוגת החילוץ לבניין שקרס", "why": "יש לכודים (Q4).", "task_id": "no-such-task",
-                    "procedure": "PB-99", "resource_type": "helicopter"}
-        first = build_advice(state, "INC-Q2", llm=model)["options"][0]
-        self.assertIn(first["procedure"], ["PB-12", "PB-14", "PB-16"])
-        self.assertEqual((first["resource_type"], first["suggestion_id"]), ("", None))
-
-    def test_an_invented_number_in_the_action_falls_back_to_the_systems_task(self):
-        state = state_of("scenario-quake")
-
-        def model(messages, schema):
-            return {"do_now": "לשלוח 12 צוותי חילוץ", "why": "", "task_id": "", "procedure": "PB-12", "resource_type": ""}
+            return {"do_now": "לשלוח את פלוגת החילוץ לבניין שקרס בשכונה ב׳", "why": "יש לכודים מתחת להריסות (Q4).",
+                    "task_id": "no-such-task", "procedure": "PB-99", "resource_type": "search_rescue"}
         advice = build_advice(state, "INC-Q2", llm=model)
-        self.assertEqual(advice["source"], "procedures")
-        self.assertEqual(advice["options"][0]["suggestion_id"], "rescue-collapse:INC-Q2")
+        self.assertEqual((advice["source"], advice["chosen_by"], advice["ai_choice"]), ("ai", "model", None))
+        first = advice["options"][0]
+        self.assertEqual((first["title"], first["procedure"], first["suggestion_id"]),
+                         ("לשלוח את פלוגת החילוץ לבניין שקרס בשכונה ב׳", "PB-12", None))
 
-    def test_advice_without_a_model_is_the_systems_task_and_the_procedure(self):
+        def invents(messages, schema):
+            return {"do_now": "לשלוח 12 צוותי חילוץ", "why": "", "task_id": "", "procedure": "PB-12", "resource_type": ""}
+        self.assertEqual(build_advice(state, "INC-Q2", llm=invents)["source"], "procedures")
+
+    def test_advice_without_a_model_is_the_life_first_task_and_the_procedure(self):
         advice = build_advice(state_of("scenario-quake"), "INC-Q5", offline=True)
-        self.assertEqual(advice["source"], "procedures")
+        self.assertEqual((advice["source"], advice["chosen_by"], advice["ai_choice"]), ("procedures", "life_first", None))
         first = advice["options"][0]
         self.assertEqual((first["procedure"], first["suggestion_id"]), ("PB-13", "fire-gas:INC-Q5"))
+        self.assertEqual(first["why"], advice["life_why"])
         self.assertEqual(advice["summary"], first["title"])
         self.assertTrue(first["steps"])
 

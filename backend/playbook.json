@@ -1,5 +1,5 @@
 {
-  "_comment": "Which task to suggest in which situation. A rule fires on an event category (optionally with min_severity and keywords that must appear in the report) or on a service status (at_risk = only forecast so far). Edit freely; the content expert should review it.",
+  "_comment": "Which task to suggest in which situation. A rule fires on an event category (optionally with min_severity and keywords that must appear in the report) or on a service status (at_risk = only forecast so far). Edit freely; the content expert should review it. life_rank: the life-first order (1 = most life-critical): the system picks the first action of an incident by it, and the AI only explains it. life_kind: life (people in danger now), lifeline (a service that keeps people alive), other. life_why: the reason, shown to the commander. A content expert should review it.",
   "rules": [
     {
       "id": "shelter-guidance",
@@ -15,7 +15,10 @@
       },
       "title": "הנחיה לציבור: להיכנס למרחב המוגן ולהישאר בו עד הודעה",
       "resource_type": "communications",
-      "priority": "critical"
+      "priority": "critical",
+      "life_rank": 9,
+      "life_kind": "life",
+      "life_why": "יש התרעה פעילה: אנשים צריכים להיות במרחב המוגן עכשיו."
     },
     {
       "id": "uxo-sapper",
@@ -30,7 +33,10 @@
       },
       "title": "סגירת האזור והזמנת חבלן: תת-חימוש שלא התפוצץ ({place})",
       "resource_type": "security_patrol",
-      "priority": "critical"
+      "priority": "critical",
+      "life_rank": 4,
+      "life_kind": "life",
+      "life_why": "תת-חימוש שלא התפוצץ במקום שאנשים עוברים בו: יכול להתפוצץ במגע."
     },
     {
       "id": "evacuate",
@@ -51,7 +57,10 @@
       },
       "title": "הפעלת צוותי שטח ופינוי האזור ({place})",
       "resource_type": "security_patrol",
-      "priority": "critical"
+      "priority": "critical",
+      "life_rank": 5,
+      "life_kind": "life",
+      "life_why": "אירוע ביטחוני חמור במקום שיש בו אנשים: להרחיק אותם."
     },
     {
       "id": "rescue-collapse",
@@ -67,7 +76,10 @@
       },
       "title": "חילוץ לכודים מהבניין שקרס ({place})",
       "resource_type": "search_rescue",
-      "priority": "critical"
+      "priority": "critical",
+      "life_rank": 1,
+      "life_kind": "life",
+      "life_why": "אנשים לכודים מתחת להריסות: סיכויי ההישרדות יורדים בכל שעה, ורק יחידת חילוץ מגיעה אליהם."
     },
     {
       "id": "fire-gas",
@@ -81,7 +93,10 @@
       },
       "title": "כיבוי, ניתוק הגז ופינוי הבניינים הצמודים ({place})",
       "resource_type": "fire_team",
-      "priority": "critical"
+      "priority": "critical",
+      "life_rank": 3,
+      "life_kind": "life",
+      "life_why": "שריפה או דליפת גז בבניין מאוכלס: תוך דקות היא מגיעה לאנשים בפנים ולבניינים הסמוכים."
     },
     {
       "id": "mass-casualty",
@@ -102,7 +117,10 @@
       },
       "title": "תיאום פיזור הפצועים בין בתי החולים מול מד״א ({place})",
       "resource_type": "ambulance",
-      "priority": "critical"
+      "priority": "critical",
+      "life_rank": 2,
+      "life_kind": "life",
+      "life_why": "הרבה פצועים בבת אחת: לאן כל אחד מפונה קובע מי יטופל בזמן."
     },
     {
       "id": "impact-perimeter",
@@ -117,7 +135,10 @@
       },
       "title": "סגירת זירת הפגיעה, הרחקת סקרנים ופינוי ציר לכוחות ההצלה ({place})",
       "resource_type": "security_patrol",
-      "priority": "high"
+      "priority": "high",
+      "life_rank": 7,
+      "life_kind": "life",
+      "life_why": "זירת פגיעה עוד יכולה לבעור או לקרוס: להרחיק סקרנים ולשמור ציר פתוח לכוחות ההצלה."
     },
     {
       "id": "cyber-power",
@@ -131,7 +152,10 @@
       },
       "title": "מתקפת סייבר על מערכת הבקרה של חברת החשמל: לטיפול מערך הסייבר",
       "agency": "cyber",
-      "priority": "critical"
+      "priority": "critical",
+      "life_rank": 20,
+      "life_kind": "other",
+      "life_why": "להעביר את המתקפה על הרשת למערך הסייבר: זה עוצר את הגורם, אבל מי שכבר בסכנה קודם."
     },
     {
       "id": "hospital-power",
@@ -143,7 +167,10 @@
       },
       "title": "עדיפות ראשונה להחזרת החשמל לבית החולים ({place})",
       "agency": "iec",
-      "priority": "critical"
+      "priority": "critical",
+      "life_rank": 11,
+      "life_kind": "lifeline",
+      "life_why": "בית החולים על גנרטורים, חירום בלבד: חיי המטופלים תלויים בהם."
     },
     {
       "id": "elevator-rescue",
@@ -156,7 +183,10 @@
       },
       "title": "חילוץ אנשים תקועים במעליות ({place})",
       "resource_type": "fire_team",
-      "priority": "high"
+      "priority": "high",
+      "life_rank": 6,
+      "life_kind": "life",
+      "life_why": "אנשים תקועים במעליות בהפסקת חשמל: חום, פאניקה ומצבים רפואיים."
     },
     {
       "id": "dark-junctions",
@@ -168,7 +198,10 @@
       },
       "title": "שוטרי תנועה לצמתים בלי רמזורים ({place})",
       "resource_type": "security_patrol",
-      "priority": "high"
+      "priority": "high",
+      "life_rank": 18,
+      "life_kind": "other",
+      "life_why": "צמתים בלי רמזורים: סכנת תאונות ואמבולנסים איטיים יותר, אבל אף אחד לא נפגע עדיין."
     },
     {
       "id": "blackout-guidance",
@@ -180,7 +213,10 @@
       },
       "title": "הנחיה לתושבים בלי חשמל: להישאר במרחב המוגן, לא להשתמש במעליות, לחסוך בסוללה",
       "resource_type": "communications",
-      "priority": "high"
+      "priority": "high",
+      "life_rank": 17,
+      "life_kind": "other",
+      "life_why": "הנחיה לתושבים בלי חשמל: חשובה, אבל אין התרעה פעילה ואף אחד לא דווח בסכנה."
     },
     {
       "id": "site-check-power",
@@ -191,7 +227,10 @@
       },
       "title": "בדיקת {site} אחרי נפילה {metres} מ׳ ממנה: לוודא שהיא ממשיכה להזין",
       "agency": "iec",
-      "priority": "high"
+      "priority": "high",
+      "life_rank": 15,
+      "life_kind": "lifeline",
+      "life_why": "נפילה ליד אתר חשמל: לוודא שהוא ממשיך להזין את מה שתלוי בו."
     },
     {
       "id": "site-check-water",
@@ -202,7 +241,10 @@
       },
       "title": "בדיקת {site} אחרי נפילה {metres} מ׳ ממנה",
       "agency": "water",
-      "priority": "high"
+      "priority": "high",
+      "life_rank": 16,
+      "life_kind": "lifeline",
+      "life_why": "נפילה ליד אתר מים: לבדוק אותו לפני שהבתים שהוא מספק יישארו בלי מים."
     },
     {
       "id": "hotline-backup",
@@ -220,7 +262,10 @@
       "action": {
         "type": "backup",
         "service_id": "svc-hotline"
-      }
+      },
+      "life_rank": 13,
+      "life_kind": "lifeline",
+      "life_why": "התושבים לא מגיעים למוקד: מי שבסכנה לא יכול לבקש עזרה."
     },
     {
       "id": "deny-fake",
@@ -229,7 +274,10 @@
       },
       "title": "אימות ההודעה מול הדוברות; תיקון רשמי רק אחרי שאומתה כמזויפת",
       "resource_type": "communications",
-      "priority": "critical"
+      "priority": "critical",
+      "life_rank": 22,
+      "life_kind": "other",
+      "life_why": "לאמת הודעה חשודה כמזויפת לפני תיקון: מידע, לא אנשים בסכנה."
     },
     {
       "id": "generator-pump-d",
@@ -247,7 +295,10 @@
       "action": {
         "type": "backup",
         "service_id": "svc-water-pump-d"
-      }
+      },
+      "life_rank": 14,
+      "life_kind": "lifeline",
+      "life_why": "תחנת השאיבה מאבדת חשמל: אלפי בתים בלי מים בתוך שעה."
     },
     {
       "id": "clear-road",
@@ -264,7 +315,10 @@
       "action": {
         "type": "restore",
         "service_id": "svc-road-soroka"
-      }
+      },
+      "life_rank": 12,
+      "life_kind": "lifeline",
+      "life_why": "הציר לבית החולים חסום: אמבולנסים לא מגיעים לחדר המיון."
     },
     {
       "id": "contain-cyber",
@@ -277,7 +331,10 @@
       },
       "title": "בלימת המתקפה: בידוד {service} בתיאום ה-SOC ובדיקת התפשטות",
       "resource_type": "it_team",
-      "priority": "critical"
+      "priority": "critical",
+      "life_rank": 21,
+      "life_kind": "other",
+      "life_why": "לבודד את המערכת המותקפת עם ה-SOC: זה עוצר את ההתפשטות, אבל חיים לא תלויים בדקות הקרובות."
     },
     {
       "id": "engineer-check",
@@ -289,7 +346,10 @@
       },
       "title": "בדיקת מהנדס לפני חזרה למבנה ({place})",
       "resource_type": "engineer",
-      "priority": "high"
+      "priority": "high",
+      "life_rank": 19,
+      "life_kind": "other",
+      "life_why": "האנשים כבר מחוץ לבניין הסדוק: הבדיקה קובעת מתי יחזרו."
     },
     {
       "id": "quake-public-guidance",
@@ -302,7 +362,10 @@
       },
       "title": "הודעה רשמית לתושבים: להישאר בשטח פתוח ולהיערך לרעשי משנה",
       "resource_type": "communications",
-      "priority": "high"
+      "priority": "high",
+      "life_rank": 10,
+      "life_kind": "life",
+      "life_why": "צפויים רעשי משנה: אנשים צריכים להישאר מחוץ לבניינים פגועים."
     },
     {
       "id": "crowd-control",
@@ -311,7 +374,10 @@
       },
       "title": "ויסות קהל ({place})",
       "resource_type": "field_team",
-      "priority": "high"
+      "priority": "high",
+      "life_rank": 8,
+      "life_kind": "life",
+      "life_why": "קהל צפוף הרבה מהרגיל יכול למחוץ אנשים ולחסום את היציאה."
     },
     {
       "id": "network-check",
@@ -320,7 +386,10 @@
       },
       "title": "בדיקת רכיבי הרשת בשטח ({place})",
       "resource_type": "field_team",
-      "priority": "high"
+      "priority": "high",
+      "life_rank": 23,
+      "life_kind": "other",
+      "life_why": "בדיקת ציוד רשת בשטח: מחזירה שירות, אף אחד לא בסכנה ממנה."
     },
     {
       "id": "debris-check",
@@ -333,7 +402,10 @@
       },
       "title": "בדיקת נזקי רסיסים ופינוי אחרי אישור המשטרה ({place})",
       "resource_type": "field_team",
-      "priority": "normal"
+      "priority": "normal",
+      "life_rank": 24,
+      "life_kind": "other",
+      "life_why": "רסיסי יירוט פגעו ברכבים ואף אחד לא נפגע: לבדוק אחרי שהמשטרה תפנה את האזור."
     }
   ]
 }
