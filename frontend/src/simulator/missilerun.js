@@ -490,13 +490,13 @@ export class MissileMode {
     return w ? V(sx / w, 0, sz / w) : V(0, 0, 0)
   }
 
-  // at the siren: the part of the city about to be hit, from the south-west and above, the missiles coming from the east
+  // at the siren: the city wide and high from the south-west, the horizon and the interceptor trails in the sky above it
   _cityShot(dur = 2.4) {
     const run = this.run
     const c = this._aimAtCity()
     this.followAim = c.clone()
-    this.view(this.presets.around(c, 1050, 820, -70), dur)
-    this.fovGoal = 52
+    this.view(this.presets.around(V(c.x, 150, c.z), 1900, 1150, -70), dur)
+    this.fovGoal = 55
     run.shotUntil = performance.now() + dur * 1000 + 300
   }
 
@@ -506,11 +506,11 @@ export class MissileMode {
     const aim = this._aimAtCity()
     this.followAim = this.followAim ? this.followAim.lerp(aim, 1 - Math.exp(-dt / 1.4)) : aim
     const e = Math.min(1, shown / 10), ease = e * e * (3 - 2 * e)
-    const p = this.presets.around(V(this.followAim.x, 0, this.followAim.z), 1050 - 330 * ease, 820 - 260 * ease, -70 + 16 * ease)
+    const p = this.presets.around(V(this.followAim.x, 150, this.followAim.z), 1900 - 300 * ease, 1150 - 150 * ease, -70 + 12 * ease)
     const k = 1 - Math.exp(-dt / 0.7)
     this.world.controls.target.lerp(p.target, k)
     this.world.camera.position.lerp(p.pos, k)
-    this.fovGoal = 52
+    this.fovGoal = 55
     this.followOn = true
   }
 
