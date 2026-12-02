@@ -349,7 +349,7 @@ function TaskLine({ t, state, toast, clockOffset }) {
         {isOpenTask(t) && (
           <span className="tl__actions">
             {f?.phase === 'arrived' && <>
-              <button type="button" className="btn btn--sm btn--go" onClick={() => arrival(true)}>במקום</button>
+              <button type="button" className="btn btn--sm" onClick={() => arrival(true)}><Icon name="check" size={13} /> במקום</button>
               <button type="button" className="btn btn--sm" onClick={() => arrival(false)}>עוד לא</button>
             </>}
             {!t.resource_id && !fw && (

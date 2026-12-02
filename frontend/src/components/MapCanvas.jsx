@@ -6,8 +6,8 @@ import { FORECAST_TOP, ForecastLayer, forecastItems } from '../map/forecastLayer
 import { Glider, ahead } from '../map/smooth'
 import { VectorCity, vectorShapes } from '../map/vectorCity'
 import {
-  KIND, LEVEL_HE, LEVEL_RANK, PHASE, RESOURCE_STATUS, RESOURCE_TYPE, SCOPE, SOURCE, STALE_AFTER_S, clock, eventLevel, etaText,
-  positionAge, shortUnit, taskOfUnit, thousands,
+  FLAG, KIND, LEVEL_HE, LEVEL_RANK, PHASE, RESOURCE_STATUS, RESOURCE_TYPE, SCOPE, SOURCE, STALE_AFTER_S, clock, eventLevel, etaText,
+  incidentTitle, isFree, positionAge, shortUnit, taskOfUnit, thousands,
 } from '../util'
 import { Icon, RESOURCE_ICON, categoryIcon, serviceIcon, svgIcon } from './icons'
 import '../map-fx.css'
@@ -49,16 +49,31 @@ function padding(wide, fullMap) {
   return wide ? { paddingTopLeft: [70, 90], paddingBottomRight: [70, 70] } : { paddingTopLeft: [40, 40], paddingBottomRight: [40, 40] }
 }
 
+const short = (t, n = 34) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t)
+
+// A pin in words: what was reported, how dangerous the ML scores it, any doubt the checks raised, where it came from
 function tipFor(e, lvl) {
-  return `<div class="tip" dir="rtl"><b>${esc(e.id)} · ${Math.round(e.risk?.score ?? 0)} ${LEVEL_HE[lvl]}</b>`
-    + `<div>${esc(e.title)}</div><span>${e.raw?.manual ? 'דיווח ידני · ' : ''}${esc(SOURCE[e.source] || e.source)} · ${clock(e.timestamp)}${e.location?.area ? ` · ${esc(e.location.area)}` : ''}</span></div>`
+  const doubt = (e.confidence?.flags || []).map((f) => FLAG[f]?.he).filter(Boolean)
+  return `<div class="tip" dir="rtl"><b>${esc(e.title)}</b>`
+    + `<div>${LEVEL_HE[lvl]} · ציון סיכון <b class="num">${Math.round(e.risk?.score ?? 0)}</b>/100</div>`
+    + (doubt.length ? `<div class="tip__doubt">? ${esc(doubt.join(' · '))}</div>` : '')
+    + `<span>${e.raw?.manual ? 'דיווח ידני · ' : ''}${esc(SOURCE[e.source] || e.source)} · ${clock(e.timestamp)}${e.location?.area ? ` · ${esc(e.location.area)}` : ''} · ${esc(e.id)}</span>`
+    + (e.incident_id ? '<small>לחיצה: פתיחת האירוע</small>' : '') + '</div>'
 }
 
+// A unit in words: what it is doing now, where to, and for which task
 function unitTip(r, task) {
-  const f = task?.field
-  const what = f ? `${PHASE[f.phase]?.he || f.phase}${f.to?.name ? ` · אל ${esc(f.to.name)}` : ''}` : (RESOURCE_STATUS[r.status]?.he || r.status)
-  return `<div class="tip" dir="rtl"><b>${esc(r.name)}</b><div>${what}</div>`
-    + `<span>${esc(RESOURCE_TYPE[r.type] || r.type)}${r.base ? ` · בסיס: ${esc(r.base)}` : ''}${task ? ` · ${esc(task.id)}: ${esc(task.title)}` : ''}</span></div>`
+  const f = task?.field?.unit_id === r.id ? task.field : null
+  const to = f?.to?.name ? ` אל ${esc(f.to.name)}` : ''
+  const base = typeof r.base === 'string' ? r.base : r.base?.name
+  const doing = !f ? (task ? 'שויכה למשימה, עוד לא יצאה' : isFree(r) ? `פנויה${base ? `, בבסיס ${esc(base)}` : ''}` : esc(RESOURCE_STATUS[r.status]?.he || r.status))
+    : f.phase === 'dispatched' ? `נשלחה${to}, עוד לא אישרה בקשר`
+      : f.phase === 'en_route' ? `בדרך${to}${f.eta_left_minutes != null ? ` · עוד כ-${f.eta_left_minutes} דק׳` : ''}`
+        : f.phase === 'arrived' ? `דיווחה שהגיעה${to} · מחכה לאישור שלך`
+          : f.phase === 'on_scene' ? `במקום${to}, עובדת` : esc(PHASE[f.phase]?.he || f.phase)
+  return `<div class="tip" dir="rtl"><b>${esc(shortUnit(r.name))}</b><div>${doing}</div>`
+    + `<span>${esc(RESOURCE_TYPE[r.type] || r.type)}${task ? ` · ${esc(task.title)}` : ''}</span>`
+    + (task?.event_ids?.length ? '<small>לחיצה: פתיחת האירוע</small>' : '') + '</div>'
 }
 
 // A unit is drawn where it last reported its position (resources[].position), or at its base if it never did.
@@ -123,6 +138,13 @@ export default function MapCanvas({
   const [ready, setReady] = useState(false)
   const [tilesFailed, setTilesFailed] = useState(false)
   const [forecastOn, setForecastOn] = useState(true)
+  const [keyOpen, setKeyOpen] = useState(false)          // "מה רואים במפה": what every mark on the map means
+  useEffect(() => {
+    if (!keyOpen) return undefined
+    const k = (e) => { if (e.key === 'Escape') setKeyOpen(false) }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [keyOpen])
 
   const events = state.events || []
   const mapData = useMapData(state.city?.map || (tilesFailed || events.some((e) => e.raw?.osm_building) ? 'maps/beersheva.json' : null))
@@ -274,7 +296,7 @@ export default function MapCanvas({
         const score = String(Math.round(e.risk?.score ?? 0))
         const scoreEl = root.querySelector('.pin__score')
         if (scoreEl && scoreEl.textContent !== score) scoreEl.textContent = score
-        if (lead && lead.id === e.id) root.querySelector('.pin__tag').textContent = `${e.id} · ${LEVEL_HE[lvl]}`
+        if (lead && lead.id === e.id) root.querySelector('.pin__tag').textContent = short(incidentTitle(state, incident))
       }
       const z = (focus?.has(e.id) ? 4000 : 0) + LEVEL_RANK[lvl] * 1000 + Math.round(e.risk?.score || 0)
       pin.m.setZIndexOffset(z)
@@ -316,7 +338,7 @@ export default function MapCanvas({
         if (!levels.includes(lvl)) return
         const dim = !!focus && !focus.has(e.id)
         L.polygon(ring, { color: HEX[lvl], weight: 2, fillColor: HEX[lvl], fillOpacity: dim ? 0.12 : 0.35, opacity: dim ? 0.3 : 0.95 })
-          .bindTooltip(`<div class="tip" dir="rtl"><b>${esc(mapData.buildingName(id) || e.raw?.site || 'הבניין מהדיווח')}</b><span>${esc(e.id)}: ${esc(e.title)}</span></div>`, { sticky: true, className: 'map-tip', opacity: 1 })
+          .bindTooltip(`<div class="tip" dir="rtl"><b>${esc(mapData.buildingName(id) || e.raw?.site || 'הבניין מהדיווח')}</b><div>הבניין שהדיווח מציין</div><span>${esc(e.title)}</span></div>`, { sticky: true, className: 'map-tip', opacity: 1 })
           .on('click', () => pick.current?.(e.id))
           .addTo(g.footprints)
       })
@@ -348,7 +370,9 @@ export default function MapCanvas({
       const phase = field?.phase || 'idle'
       const root = u.m.getElement()?.firstChild
       if (root) {
-        root.className = `unit unit--${phase}${unitId === r.id || unitFocus?.id === r.id ? ' is-focus' : ''}${focus && task && task.event_ids.some((x) => focus.has(x)) ? ' is-mine' : ''}`
+        const picked = unitId === r.id || unitFocus?.id === r.id
+        const mine = !!focus && !!task && task.event_ids.some((x) => focus.has(x))
+        root.className = `unit unit--${phase}${picked ? ' is-focus' : ''}${mine ? ' is-mine' : ''}${focus && task && !mine && !picked ? ' is-dim' : ''}`
       }
       u.m.setZIndexOffset(phase === 'idle' ? 5000 : 7000)
       u.line.setStyle({ opacity: phase === 'dispatched' ? 0.35 : 0.9 })
@@ -424,8 +448,8 @@ export default function MapCanvas({
       const ev = l.evidence || {}
       const facts = [ev.metres != null ? `${ev.metres < 1000 ? `${ev.metres} מ׳` : `${(ev.metres / 1000).toFixed(1)} ק״מ`}` : null,
         ev.minutes != null ? `הפרש ${Math.round(ev.minutes)} דק׳` : null].filter(Boolean).join(' · ')
-      L.polyline([[a.lat, a.lng], [b.lat, b.lng]], { color: '#e8ecf3', weight: 1 + 2 * l.score, opacity: 0.35 + 0.5 * l.score, className: 'mlink' })
-        .bindTooltip(`<div class="tip" dir="rtl"><b>${esc(l.a)} ↔ ${esc(l.b)} · ${Math.round(l.score * 100)}%</b><div>מחוברים לפי מודל הקישור</div><span>${esc(facts)}</span></div>`,
+      L.polyline([[a.lat, a.lng], [b.lat, b.lng]], { color: '#475569', weight: 1 + 2 * l.score, opacity: 0.35 + 0.5 * l.score, className: 'mlink' })
+        .bindTooltip(`<div class="tip" dir="rtl"><b>אותו אירוע · ${Math.round(l.score * 100)}%</b><div>מודל הקישור (ML) חיבר את שני הדיווחים</div><span>${esc(facts)}${facts ? ' · ' : ''}${esc(l.a)} ↔ ${esc(l.b)}</span></div>`,
           { sticky: true, className: 'map-tip', opacity: 1 })
         .addTo(g.links)
     })
@@ -520,9 +544,6 @@ export default function MapCanvas({
         </button>
       ))}
       <span className="legend__sep" aria-hidden="true" />
-      <span className="legend__item legend__item--static"><i className="dot dot--unit" /> יחידה</span>
-      <span className="legend__item legend__item--static"><i className="dot dot--svc" /> שירות</span>
-      <span className="legend__sep" aria-hidden="true" />
       <button type="button" className={`legend__item legend__item--fc${forecastOn ? '' : ' is-off'}`} aria-pressed={forecastOn}
         onClick={() => setForecastOn((v) => !v)}
         title={forecastOn ? 'הסתרת התחזית של ה-ML מהמפה' : 'הצגת התחזית של ה-ML על המפה: מה ייפגע הבא, מתי, באיזו ודאות ולמה'}>
@@ -530,9 +551,18 @@ export default function MapCanvas({
       </button>
     </div>
   )
+  // the key never hides behind the legend: it has its own button, always in sight
+  const keyButton = (
+    <button type="button" className={`mapchip mapkeybtn${fullMap ? ' glass' : ''}${keyOpen ? ' is-on' : ''}`} aria-expanded={keyOpen} aria-controls="mapkey"
+      onClick={() => setKeyOpen((v) => !v)} title="מה כל סימן על המפה אומר">
+      <Icon name="info" size={14} /> מקרא
+    </button>
+  )
+  // the incident on the card is bright on the map; everything else is faded. Say so, so the fading is not a mystery.
+  const focusTitle = incident && events.some((e) => e.location && !incident.event_ids.includes(e.id)) ? incidentTitle(state, incident) : null
   const unplacedChip = unplaced.length > 0 && (
     <div className="mapchip glass">
-      {unplaced.length === 1 ? 'דיווח אחד' : `${unplaced.length} דיווחים`} בלי מיקום:
+      <span title="דיווחים בלי מיקום על המפה (למשל מתקפת סייבר על מערכת): לחיצה פותחת אותם">{unplaced.length === 1 ? 'דיווח אחד' : `${unplaced.length} דיווחים`} בלי מיקום:</span>
       {unplaced.slice(0, 4).map((e) => <button type="button" key={e.id} onClick={() => onPick(e.id)}>{e.id}</button>)}
     </div>
   )
@@ -562,6 +592,7 @@ export default function MapCanvas({
           {legend}
           <span className="grow" />
           {unplacedChip}
+          {keyButton}
           <button type="button" className="mapchip" onClick={fitCity}>כל העיר</button>
           {fullButton}
         </header>
@@ -575,8 +606,15 @@ export default function MapCanvas({
           </div>
         )}
         {fullMap && fullButton}
+        {keyOpen && <MapKey onClose={() => setKeyOpen(false)} />}
         <div className="map__chips">
+          {focusTitle && (
+            <span className="mapchip glass mapfocus" title="הדיווחים, היחידות והשירותים של האירוע הפתוח מודגשים; כל השאר מעומעם">
+              <i aria-hidden="true" /> מודגש: <b>{short(focusTitle, 40)}</b>
+            </span>
+          )}
           {fullMap && legend}
+          {fullMap && keyButton}
           {fullMap && <button type="button" className="mapchip glass" onClick={fitCity}>כל העיר</button>}
           {onGraph && (
             <button type="button" className={`mapchip glass${graphOpen ? ' is-on' : ''}`} onClick={onGraph} aria-pressed={graphOpen}
@@ -587,5 +625,40 @@ export default function MapCanvas({
         </div>
       </div>
     </div>
+  )
+}
+
+// What every mark on the map means, drawn with the same shapes as the map. Nothing here is computed: it is the key.
+function MapKey({ onClose }) {
+  return (
+    <section id="mapkey" className="mapkey" role="dialog" aria-label="מה רואים במפה">
+      <header className="mapkey__head">
+        <b>מה רואים במפה</b>
+        <button type="button" className="iconbtn iconbtn--sm" onClick={onClose} aria-label="סגירת המקרא" title="סגירה (Esc)">
+          <Icon name="close" size={14} />
+        </button>
+      </header>
+      <h4>דיווחים</h4>
+      <ul>
+        <li><span className="k"><i className="k-pin k-pin--critical"><em>82</em></i><i className="k-pin k-pin--high" /><i className="k-pin k-pin--medium" /></span>
+          <p>דיווח מהשטח. <b>הצבע</b>: רמת הסכנה (אדום קריטי, כתום גבוה, אפור בינוני או נמוך). <b>המספר</b>: ציון הסיכון שה-ML נתן, מ-0 עד 100.</p></li>
+        <li><span className="k"><i className="k-pin k-pin--high k-pin--q" /></span><p>הבדיקות סימנו ספק: לא מאומת, חשד למידע כוזב, או ניסיון להטעות את ה-AI.</p></li>
+        <li><span className="k"><i className="k-pin k-pin--high k-pin--ok" /></span><p>יש יחידה במקום שעובדת על האירוע.</p></li>
+        <li><span className="k"><i className="k-pin k-pin--focus" /><i className="k-pin k-pin--dim" /></span><p>מודגש: האירוע הפתוח בכרטיס. מעומעם: כל השאר, או אירוע שנסגר.</p></li>
+        <li><span className="k"><i className="k-line k-line--link" /></span><p>קו בין דיווחים: מודל הקישור (ML) חיבר אותם לאירוע אחד. עבה יותר: בטוח יותר.</p></li>
+      </ul>
+      <h4>יחידות</h4>
+      <ul>
+        <li><span className="k"><i className="k-unit k-unit--idle" /><i className="k-unit" /></span><p>יחידת שטח. בהיר: פנויה. כהה: במשימה.</p></li>
+        <li><span className="k"><i className="k-line k-line--route" /></span><p>הדרך שנשארה ליחידה שבדרך, לפי המיקום האחרון שדיווחה.</p></li>
+        <li><span className="k"><i className="k-unit k-unit--arrived" /><i className="k-unit k-unit--onscene" /></span><p>טבעת כתומה: דיווחה שהגיעה ומחכה לאישור שלך. ירוקה: במקום, עובדת.</p></li>
+      </ul>
+      <h4>תשתיות ותחזית</h4>
+      <ul>
+        <li><span className="k"><i className="k-site" /></span><p>אתר קריטי (חשמל, מים, בריאות, תקשורת) והאזור הרגיש סביבו. לחיצה: מה ייפול אם ייפגע.</p></li>
+        <li><span className="k"><i className="k-fc" /><i className="k-ml">ML</i></span><p>תחזית ה-ML: שירות שצפוי להיפגע, בעוד כמה דקות ובאיזו ודאות. החץ המקווקו: מה מפיל מה.</p></li>
+        <li><span className="k"><i className="k-line k-line--near" /></span><p>דיווח באירוע הפתוח קרוב לאתר קריטי, והמרחק אליו.</p></li>
+      </ul>
+    </section>
   )
 }
