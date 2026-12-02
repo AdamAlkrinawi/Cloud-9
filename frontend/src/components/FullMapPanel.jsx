@@ -1,6 +1,5 @@
 import { CATEGORY, LEVEL_HE, incidentLevel, rankedIncidents, worldClockText } from '../util'
 import { Icon, categoryIcon } from './icons'
-import LiveClock from './LiveClock'
 
 const CLOSED = new Set(['resolved', 'false_alarm'])
 
@@ -19,7 +18,6 @@ export default function FullMapPanel({ state, conn, current, levels, collapsed, 
         <span className="brand__mark" aria-hidden="true" />
         <b className="fmp__brand">Cloud-9</b>
         <span className={`brand__live${conn === 'live' ? ' is-on' : ''}`} title={conn === 'live' ? 'חיבור חי לשרת' : 'מתחבר לשרת'}><i />{conn === 'live' ? 'חי' : 'מתחבר'}</span>
-        <LiveClock compact />
         <span className="grow" />
         <button type="button" className="fmp__toggle" onClick={onCollapse} aria-expanded={!collapsed}
           title={collapsed ? 'הצגת רשימת האירועים' : 'הסתרת הרשימה (מפה פתוחה)'}>

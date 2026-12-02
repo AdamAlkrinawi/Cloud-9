@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { post } from '../api'
 import { useElapsed } from '../hooks'
+import { rankedIncidents } from '../util'
 import AiText, { RefButton, resolveRef } from './AiText'
 import { Icon, Spinner } from './icons'
 
@@ -10,7 +11,7 @@ const QUICK = ['מה הכי דחוף עכשיו?', 'אילו כוחות עדיי
 // The question box opens and closes with "שאלה"; Escape, the X or a click outside closes it. The answers stay.
 // docked: the same, as the "עוזר AI" view of the side dock: the summary on top, the questions under it, always open.
 // onOpen(eventId, what the AI said): a report or incident id in the AI's text is a button that goes there.
-export default function Copilot({ state, briefing, error, openSignal = 0, onOpenChange, docked = false, onOpen = null }) {
+export default function Copilot({ state, briefing, error, openSignal = 0, onOpenChange, docked = false, onOpen = null, ask: asked = null }) {
   const [open, setOpen] = useState(false)
   // the navigation's "AI assistant" opens the same question box
   useEffect(() => { if (openSignal) setOpen(true) }, [openSignal])
@@ -37,6 +38,8 @@ export default function Copilot({ state, briefing, error, openSignal = 0, onOpen
     return () => { window.removeEventListener('pointerdown', outside); window.removeEventListener('keydown', esc) }
   }, [open])
 
+  // a question handed in from elsewhere (the card's "ask the AI about this incident"): ask it once
+  useEffect(() => { if (asked?.q) ask(asked.q) }, [asked?.key]) // eslint-disable-line react-hooks/exhaustive-deps
   const ask = async (text) => {
     const question = (text ?? q).trim()
     if (!question || busy) return
@@ -106,6 +109,7 @@ export default function Copilot({ state, briefing, error, openSignal = 0, onOpen
           <span className="copilot__sumtext"><small>סיכום התמונה</small><span><AiText text={text} state={state} onOpen={briefing?.headline === text ? onOpen : null} /></span></span>
           {status}
         </div>
+        <AiPerIncident state={state} onOpen={onOpen} />
         {qa}
       </div>
     )
@@ -135,5 +139,29 @@ export default function Copilot({ state, briefing, error, openSignal = 0, onOpen
         </div>
       )}
     </div>
+  )
+}
+
+// What the local AI said about each incident it already advised on (state.assistant: its checked sentence on why the
+// first action comes first, and its blind pick), most urgent first. A row opens the incident with that sentence.
+function AiPerIncident({ state, onOpen }) {
+  const notes = state.assistant?.notes || {}
+  const picks = state.assistant?.ai_choices || {}
+  const list = rankedIncidents(state).filter((i) => notes[i.id] || picks[i.id])
+  if (!list.length || !onOpen) return null
+  return (
+    <section className="aiinc" aria-label="מה ה-AI אומר על כל אירוע">
+      <h3 className="aiinc__h">ה-AI על כל אירוע</h3>
+      {list.map((i) => {
+        const pick = picks[i.id]
+        return (
+          <button type="button" key={i.id} className="aiinc__row" onClick={() => onOpen(i.lead_event_id, notes[i.id] || pick?.reason || i.label)}>
+            <span className="aiinc__title"><span className="num">{Math.round(i.score)}</span> {i.label}</span>
+            {notes[i.id] && <span className="aiinc__note">{notes[i.id]}</span>}
+            {pick && <span className={`aiinc__pick${pick.agrees ? '' : ' is-diff'}`}>{pick.agrees ? 'בבחירה עיוורת: מסכים עם ההמלצה' : `בבחירה עיוורת היה מתחיל ב: ${pick.title}`}</span>}
+          </button>
+        )
+      })}
+    </section>
   )
 }

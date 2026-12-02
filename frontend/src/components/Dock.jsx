@@ -11,7 +11,7 @@ export const DOCK = {
   ai: { icon: 'spark', title: 'עוזר AI', sub: 'מודל מקומי · התשובה רק מהנתונים במערכת' },
 }
 
-export default function Dock({ tab, onClose, children }) {
+export default function Dock({ tab, onClose, head = null, children }) {
   const d = DOCK[tab]
   if (!d) return null
   return (
@@ -27,6 +27,7 @@ export default function Dock({ tab, onClose, children }) {
           </button>
         </header>
       )}
+      {head}
       <div className="dock__body">{children}</div>
     </aside>
   )

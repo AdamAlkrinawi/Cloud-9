@@ -99,7 +99,7 @@ function placeUnit(u, offset) {
 export default function MapCanvas({
   state, incident, unitId, fresh, wide, onPick, clockOffset = 0,
   fullMap = false, onToggleFull, levels = LEVELS, onToggleLevel, flyKey = 0, drawerOpen = false,
-  pickMode = false, onMapPick, draftLocation = null, graphOpen = false, onGraph = null, unitFocus = null,
+  pickMode = false, onMapPick, draftLocation = null, graphOpen = false, onGraph = null, unitFocus = null, serviceFocus = null,
 }) {
   // manual report: while picking, a click on the map sets the place (a temporary marker, not a report yet)
   const mapPick = useRef(null)
@@ -360,6 +360,7 @@ export default function MapCanvas({
     if (g.sites.__key !== siteKey) {
       g.sites.__key = siteKey
       g.sites.clearLayers()
+      g.siteMarkers = {}
       ;(state.services || []).filter((s) => s.if_down && s.location).forEach((s) => {
         const w = s.if_down
         const tone = s.status === 'down' ? HEX.critical : s.status === 'degraded' || s.status === 'at_risk' ? HEX.high : '#9fb4d9'
@@ -392,6 +393,7 @@ export default function MapCanvas({
         })
         m.on('popupclose', () => g.dark.clearLayers())
         m.addTo(g.sites)
+        g.siteMarkers[s.id] = m
       })
     }
 
@@ -467,6 +469,17 @@ export default function MapCanvas({
     if (reducedMotion()) map.setView([at.lat, at.lng], Math.max(map.getZoom(), 16))
     else map.flyTo([at.lat, at.lng], Math.max(map.getZoom(), 16), { duration: 0.8 })
   }, [unitFocus?.key]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---------------------------------------------------------------- a service picked from the infrastructure list
+  useEffect(() => {
+    const map = mapRef.current
+    const svc = serviceFocus?.id ? (state.services || []).find((x) => x.id === serviceFocus.id) : null
+    if (!map || !svc?.location) return
+    const open = () => layers.current?.siteMarkers?.[svc.id]?.openPopup()
+    if (reducedMotion()) { map.setView([svc.location.lat, svc.location.lng], Math.max(map.getZoom(), 15)); open(); return }
+    map.once('moveend', open)
+    map.flyTo([svc.location.lat, svc.location.lng], Math.max(map.getZoom(), 15), { duration: 0.8 })
+  }, [serviceFocus?.key]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------------------------------------------------------------- fly to the incident on the card
   useEffect(() => {

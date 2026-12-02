@@ -126,7 +126,7 @@ class Procedures(unittest.TestCase):
             return {"why": "המוקד העירוני לא זמין והתושבים לא מצליחים להתקשר (E3).", "procedure": "PB-01"}
         advice = build_advice(state, "INC-E1", llm=model)
         (blind_keys, blind), (explain_keys, explain) = calls
-        self.assertEqual((blind_keys, explain_keys), (["reason", "task_id"], ["procedure", "why"]))
+        self.assertEqual((blind_keys, explain_keys), (["reason", "task_id"], ["message", "procedure", "why"]))
         # blind: the prepared tasks in no particular order, without the rule's choice, ranking or priority
         self.assertNotIn('"chosen"', blind)
         self.assertNotIn("priority", blind)
@@ -144,6 +144,26 @@ class Procedures(unittest.TestCase):
                                                "title": first["title"], "reason": "התושבים לא מצליחים להתקשר למוקד (E3)."})
         self.assertEqual(advice["options"][1]["suggestion_id"], "contain-cyber:INC-E1")
         self.assertEqual(advice["checks"], {"sentences": 2, "replaced_or_dropped": []})
+        self.assertIsNone(advice["message"])            # the fake model wrote no message to the body
+
+    def test_the_ai_drafts_the_message_to_the_body_and_it_is_checked(self):
+        state = state_of("scenario-1020")
+
+        def model(messages, schema):
+            if "reason" in schema["properties"]:
+                return {"task_id": "hotline-backup:svc-hotline", "reason": ""}
+            return {"why": "המוקד העירוני לא זמין (E3).", "procedure": "PB-01",
+                    "message": "המוקד העירוני מושבת (E3): נא להעביר את השיחות לקווים חלופיים."}
+        advice = build_advice(state, "INC-E1", llm=model)
+        self.assertEqual(advice["message"], "המוקד העירוני מושבת (E3): נא להעביר את השיחות לקווים חלופיים.")
+
+        def invents(messages, schema):
+            if "reason" in schema["properties"]:
+                return {"task_id": "hotline-backup:svc-hotline", "reason": ""}
+            return {"why": "המוקד העירוני לא זמין (E3).", "procedure": "PB-01", "message": "יש 4321 שיחות שנופלו."}
+        advice = build_advice(state, "INC-E1", llm=invents)
+        self.assertIsNone(advice["message"])            # an invented number: the draft is not used
+        self.assertEqual(advice["source"], "ai")         # the explanation itself still stands
 
     def test_a_disagreement_is_shown_and_never_applied(self):
         state = state_of("scenario-1020")
@@ -192,7 +212,7 @@ class Procedures(unittest.TestCase):
             schemas.append(sorted(schema["properties"]))
             return {"why": "בניין מגורים קרס בשכונה ב׳ ויש לכודים (Q4).", "procedure": "PB-12"}
         advice = build_advice(state, "INC-Q2", llm=model)
-        self.assertEqual(schemas, [["procedure", "why"]])
+        self.assertEqual(schemas, [["message", "procedure", "why"]])      # explain only (and draft the message)
         first = advice["options"][0]
         self.assertEqual((first["suggestion_id"], first["procedure"], advice["ai_choice"]), ("rescue-collapse:INC-Q2", "PB-12", None))
         pb12 = next(p for p in advice["procedures"] if p["doc_id"] == "PB-12")

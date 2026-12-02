@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { API, connectLive, get, post } from './api'
 import { useBriefing, useToasts } from './hooks'
-import { clock, eventLevel, incidentLevel, rankedIncidents, thousands, worldClockText } from './util'
-import ArrivalPrompt from './components/ArrivalPrompt'
+import { clock, eventLevel, incidentLevel, minutesSince, rankedIncidents, thousands, worldClockText } from './util'
+import { ArrivalList } from './components/ArrivalPrompt'
 import Compare from './components/Compare'
+import AiSuggestions from './components/AiSuggestions'
 import Copilot from './components/Copilot'
 import CyberPanel from './components/CyberPanel'
 import Debrief from './components/Debrief'
@@ -85,7 +86,12 @@ export default function App() {
   const [opsCollapsed, setOpsCollapsed] = useState(false)   // "מה מחכה לך" folded to a strip: the map gets the room
   const [dismissed, setDismissed] = useState([])            // arrival pop-ups closed for now (still in the inbox)
   const [aiNote, setAiNote] = useState(null)                // what the AI said about the incident a click took you to
+  const [aiAsk, setAiAsk] = useState(null)                  // a question to ask the AI as soon as its view is open
   const [unitFocus, setUnitFocus] = useState(null)          // a unit picked in "צוותי שטח": the map goes to it
+  const [serviceFocus, setServiceFocus] = useState(null)    // a site picked in "תשתיות": the map goes to it
+  const [snoozed, setSnoozed] = useState({})                // AI reminders the commander put off: incident -> until (ms)
+  const [, setTick] = useState(0)                           // re-check put-off reminders every 15 s
+  useEffect(() => { const t = setInterval(() => setTick((n) => n + 1), 15000); return () => clearInterval(t) }, [])
   const [models, setModels] = useState(false)        // the models and how far to trust them, over the map
   const [debrief, setDebrief] = useState(false)      // the debrief of the run (תחקיר), over the map
   const [compare, setCompare] = useState(null)       // A (the card) against B: B's incident id, '' = the next most urgent
@@ -287,6 +293,33 @@ export default function App() {
     else if (DOCK[key]) { setFullMap(false); toggleDock(key) }
   }
   const openGraph = () => { setFullMap(false); toggleDock('graph') }
+  // The AI reminds: a report with a recommended task that nobody forwarded for NUDGE_AFTER_MIN minutes of the world's
+  // time gets a pop-up with the recommendation and the AI's own reason (state.assistant.notes). "לא עכשיו" puts it off
+  // for two minutes. Forwarding from it is the commander's click, like anywhere else.
+  const evById = Object.fromEntries(state.events.map((e) => [e.id, e]))
+  const snooze = (id) => setSnoozed((s) => ({ ...s, [id]: Date.now() + 120000 }))
+  const forwardNow = async (n) => {
+    try {
+      await post('/tasks', { suggestion_id: n.task.id, forward: true, note: n.note || null })
+      toast(`הועבר ל${n.task.agency.name}: ${n.task.title}`, 'ok')
+    } catch (e) { toast(e.message, 'warn') }
+  }
+  const nudges = ranked.map((i) => {
+    if (drawer && inc?.id === i.id) return null                 // already open on the card
+    const pending = state.suggested_tasks.filter((x) => x.event_ids.some((id) => i.event_ids.includes(id))).sort(lifeOrder)
+    if (!pending.length || (snoozed[i.id] || 0) > Date.now()) return null
+    const first = i.event_ids.map((id) => evById[id]?.timestamp).filter(Boolean).sort()[0]
+    const waited = minutesSince(state, first)
+    return waited != null && waited >= NUDGE_AFTER_MIN ? { inc: i, task: pending[0], waited, note: state.assistant?.notes?.[i.id] } : null
+  }).filter(Boolean)
+  // what needs the commander, at the top of the side bar: units that say they arrived, then the AI's suggestions
+  const suggestionsBox = (
+    <>
+      <ArrivalList state={state} toast={toast} onPick={openEvent} />
+      <AiSuggestions items={nudges} onForward={forwardNow} onOpen={openIncident} onSnooze={snooze} />
+    </>
+  )
+
   // an id in the AI's text: go to that incident (map and card) and keep what the AI said about it in a pop-up
   const openFromAi = (eventId, text) => {
     const incidentId = state.events.find((e) => e.id === eventId)?.incident_id
@@ -323,6 +356,12 @@ export default function App() {
             status={status} onStart={start} onReset={reset} onSitrep={() => setSitrep(true)} toast={toast} />
         )}
         {/* where and when: the city on the map, the connection, the time of the latest information, the time now */}
+        {(!dock || fullMap) && state.continuity?.services && (
+          <button type="button" className="cchip" onClick={openGraph} title="רציפות תפקודית: לחיצה פותחת את גרף התלויות">
+            <i className={`cchip__dot${state.continuity.services.down ? ' is-bad' : state.continuity.services.at_risk ? ' is-risk' : ''}`} />
+            רציפות <b className="num">{state.continuity.services.ok}/{state.continuity.services.total}</b>
+          </button>
+        )}
         <div className="hud__status">
           {state.city?.name && <span className="brand__city" title="העיר שעל המפה">{state.city.name}</span>}
           <span className={`brand__live${conn === 'live' ? ' is-on' : ''}`} title={conn === 'live' ? 'מחובר לשרת: כל שינוי מגיע מיד' : undefined}>
@@ -350,21 +389,20 @@ export default function App() {
         </div>
       </header>
 
-      <SideNav state={state} active={navActive} collapsed={navCollapsed} onCollapse={toggleNav} onNavigate={navigate} />
+      <SideNav state={state} active={navActive} collapsed={navCollapsed} onCollapse={toggleNav} onNavigate={navigate} aiCount={nudges.length} />
 
-      {/* functional continuity, the goal above everything: one line above the map */}
-      <Continuity state={state} open={dock === 'graph'} onOpen={openGraph} />
 
       {/* the side dock: one view next to the map, chosen from the navigation */}
       {dock && !fullMap && (
-        <Dock tab={dock} onClose={() => setDock(null)}>
-          {dock === 'reports' && <ReportsPanel state={state} current={inc?.id} onOpen={openEvent} />}
+        <Dock tab={dock} onClose={() => setDock(null)} head={<Continuity state={state} open={dock === 'graph'} onOpen={openGraph} />}>
+          {dock === 'reports' && <ReportsPanel state={state} current={inc?.id} onOpen={openEvent} top={suggestionsBox} />}
           {dock === 'cyber' && <CyberPanel state={state} onOpen={openEvent} onGraph={() => setDock('graph')} />}
           {dock === 'graph' && <DependencyGraph state={state} focus={inc} onPick={openEvent} onClose={() => setDock(null)} />}
-          {dock === 'infra' && <InfraPanel state={state} onClose={() => setDock(null)} onOpenEvent={openEvent} />}
+          {dock === 'infra' && <InfraPanel state={state} onClose={() => setDock(null)} onOpenEvent={openEvent}
+            onFocus={(s) => { setFullMap(false); setServiceFocus({ id: s.id, key: Date.now() }) }} />}
           {dock === 'units' && <UnitsPanel state={state} onOpen={openEvent} focused={unitFocus?.id}
             onFocus={(id) => { setFullMap(false); setUnitFocus({ id, key: Date.now() }) }} />}
-          {dock === 'ai' && <Copilot state={state} briefing={briefing} error={briefingError} docked onOpen={openFromAi} />}
+          {dock === 'ai' && <>{suggestionsBox}<Copilot state={state} briefing={briefing} error={briefingError} docked onOpen={openFromAi} ask={aiAsk} /></>}
         </Dock>
       )}
 
@@ -373,7 +411,7 @@ export default function App() {
           fullMap={fullMap} onToggleFull={() => setFullMap((f) => !f)} levels={levels} onToggleLevel={toggleLevel} flyKey={flyKey}
           drawerOpen={drawer} pickMode={picking} draftLocation={reportDraft && !reportDraft.cityWide ? reportDraft.location : null}
           onMapPick={(loc) => setReportDraft((d) => ({ ...d, location: loc }))}
-          graphOpen={dock === 'graph'} onGraph={openGraph} unitFocus={unitFocus} />
+          graphOpen={dock === 'graph'} onGraph={openGraph} unitFocus={unitFocus} serviceFocus={serviceFocus} />
         {fullMap && !picking && (
           <button type="button" className="btn btn--go newreport newreport--float" onClick={startReport} disabled={conn === 'fixture'}
             title="דיווח ידני של המפעיל">
@@ -433,24 +471,12 @@ export default function App() {
           onStep={step} onPick={pick} onUnit={setUnitId} onStart={demo ? start : null} toast={toast} clockOffset={clockOffset}
           newcomer={newcomerInc}
           onCompare={(id) => { setCompare(id || ''); setModels(false); setDebrief(false) }}
-          onSwitch={(i) => { setSelected(i.id); setFollow(false); setNewcomer(null) }} onDismissNew={() => setNewcomer(null)} />
+          onSwitch={(i) => { setSelected(i.id); setFollow(false); setNewcomer(null) }} onDismissNew={() => setNewcomer(null)}
+          aiNote={aiNote && aiNote.incidentId === inc?.id ? aiNote.text : null} onCloseAiNote={() => setAiNote(null)}
+          onAskAi={(q) => { setFullMap(false); setDock('ai'); setAiAsk({ q, key: Date.now() }) }} />
       </section>
       {/* pop-ups at the side of the map: each one can be moved and closed */}
       <SideStack>
-        {aiNote && (() => {
-          const target = state.incidents.find((i) => i.id === aiNote.incidentId)
-          return (
-            <Floating title="ה-AI אמר" icon="spark" tone="ai" onClose={() => setAiNote(null)}>
-              <p className="float__quote">{aiNote.text}</p>
-              {target && <p className="float__meta">על: <b>{target.label}</b> · <bdi className="num">{aiNote.eventId}</bdi></p>}
-              {target && inc?.id !== target.id && (
-                <div className="float__actions">
-                  <button type="button" className="btn btn--sm" onClick={() => openFromAi(aiNote.eventId, aiNote.text)}>חזרה לאירוע</button>
-                </div>
-              )}
-            </Floating>
-          )
-        })()}
         {toasts.map((t) => (
           <Floating key={t.id} title={TOAST_TITLE[t.tone] || 'עדכון'} tone={t.tone} icon={t.tone === 'critical' ? 'alert' : 'info'}
             onClose={() => dismissToast(t.id)}>
@@ -466,8 +492,6 @@ export default function App() {
             </div>
           </Floating>
         )}
-        <ArrivalPrompt state={state} onPick={openEvent} toast={toast} dismissed={dismissed}
-          onDismiss={(id) => setDismissed((d) => [...d, id])} />
       </SideStack>
 
       {reportOpen && reportDraft && (
@@ -480,6 +504,9 @@ export default function App() {
 }
 
 const TOAST_TITLE = { critical: 'דיווח קריטי', warn: 'שימו לב', ok: 'בוצע', info: 'עדכון' }
+const NUDGE_AFTER_MIN = 3        // world minutes a recommended forward may wait before the AI reminds
+const PRIO = { critical: 0, high: 1, normal: 2 }
+const lifeOrder = (a, b) => (a.life_rank ?? 99) - (b.life_rank ?? 99) || (PRIO[a.priority] ?? 3) - (PRIO[b.priority] ?? 3)
 
 // Functional continuity, the goal above everything: how many of the city's services work, which are down or hit,
 // who is without power or water, and what the ML forecast expects to fail next (state.continuity). One line above

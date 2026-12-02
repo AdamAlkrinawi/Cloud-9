@@ -49,3 +49,34 @@ export default function ArrivalPrompt({ state, onPick, toast, dismissed = [], on
     )
   })
 }
+
+// The same answer as a compact list for the side bar: one row per unit that says it arrived.
+export function ArrivalList({ state, toast, onPick }) {
+  const [busy, setBusy] = useState(null)
+  const tasks = arrivalsToConfirm(state)
+  if (!tasks.length) return null
+  const answer = async (task, unit, confirmed) => { setBusy(task.id); await answerArrival(task, unit, confirmed, toast); setBusy(null) }
+  return (
+    <section className="aisug aisug--arrive" aria-label="יחידות שדיווחו שהגיעו">
+      <h3 className="aisug__h"><Icon name="truck" size={13} /> לאישור שלך: הגיעו <span className="num">{tasks.length}</span></h3>
+      <ul className="aisug__list">
+        {tasks.map((task) => {
+          const unit = shortUnit(state.resources.find((r) => r.id === task.resource_id)?.name || task.resource_id)
+          const said = [...(task.field?.updates || [])].reverse().find((u) => u.phase === 'arrived')
+          return (
+            <li key={task.id} className="aisug__item">
+              <button type="button" className="aisug__main" onClick={() => task.event_ids[0] && onPick(task.event_ids[0])} title={said?.text ? `"${said.text}"` : undefined}>
+                <span className="aisug__title">{unit} → {task.field?.to?.name || task.title}</span>
+                <span className="aisug__meta">{said?.time ? `${clock(said.time)} · ` : ''}{said ? (howClassified(said) || 'דיווחה שהגיעה') : 'דיווחה שהגיעה'}</span>
+              </button>
+              <span className="aisug__actions">
+                <button type="button" className="btn btn--sm btn--go" disabled={busy === task.id} onClick={() => answer(task, unit, true)}>במקום</button>
+                <button type="button" className="btn btn--sm" disabled={busy === task.id} onClick={() => answer(task, unit, false)}>עוד לא</button>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}

@@ -8,15 +8,16 @@ const FILTERS = [
   { key: 'check', he: 'לבדיקה' },
 ]
 
-// Every report as it came in, newest first: when, from whom, where, the ML's risk score, what the checks flagged
+// Every report as it came in, highest ML risk score first (or newest first): when, from whom, where, the ML's risk score, what the checks flagged
 // (not verified, possibly fake, instructions aimed at the AI, a flood of identical posts), and whether the link
 // model put it together with other reports. A click opens its incident. Nothing here is ranked or filtered away
 // unless the commander picks a filter.
 const PRIO = { critical: 0, high: 1, normal: 2 }
 const lifeOrder = (a, b) => (a.life_rank ?? 99) - (b.life_rank ?? 99) || (PRIO[a.priority] ?? 3) - (PRIO[b.priority] ?? 3)
 
-export default function ReportsPanel({ state, current, onOpen }) {
+export default function ReportsPanel({ state, current, onOpen, top = null }) {
   const [filter, setFilter] = useState('all')
+  const [order, setOrder] = useState('score')            // by the ML's risk score (default), or by time
   const incidents = Object.fromEntries(state.incidents.map((i) => [i.id, i]))
   // per incident: the recommended body (life first) while something waits, else the body it went to
   const route = {}
@@ -27,7 +28,8 @@ export default function ReportsPanel({ state, current, onOpen }) {
     route[inc.id] = next ? { to: next.agency?.name || null, task: next.title, waiting: true } : sent ? { to: sent.forward.agency, waiting: false } : null
   })
   const notes = state.assistant?.notes || {}
-  const all = [...state.events].sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)))
+  const byTime = (a, b) => String(b.timestamp).localeCompare(String(a.timestamp))
+  const all = [...state.events].sort(order === 'score' ? (a, b) => (b.risk?.score ?? 0) - (a.risk?.score ?? 0) || byTime(a, b) : byTime)
   const flagged = (e) => (e.confidence?.flags || []).length > 0
   const counts = { all: all.length, urgent: all.filter((e) => URGENT.includes(eventLevel(e))).length, check: all.filter(flagged).length }
   const list = all.filter((e) => filter === 'all' || (filter === 'urgent' ? URGENT.includes(eventLevel(e)) : flagged(e)))
@@ -35,6 +37,12 @@ export default function ReportsPanel({ state, current, onOpen }) {
   if (!all.length) return <p className="dock__empty">עוד לא נכנס דיווח. כל דיווח מהשטח יופיע כאן ברגע שהוא נכנס, עם הציון שה-ML נתן לו.</p>
   return (
     <div className="reports">
+      {top}
+      <div className="sortbar">
+        <span>מיון</span>
+        <button type="button" className={`sortbar__b${order === 'score' ? ' is-on' : ''}`} aria-pressed={order === 'score'} onClick={() => setOrder('score')}>לפי ציון</button>
+        <button type="button" className={`sortbar__b${order === 'time' ? ' is-on' : ''}`} aria-pressed={order === 'time'} onClick={() => setOrder('time')}>לפי זמן</button>
+      </div>
       <div className="segs" role="tablist" aria-label="סינון הדיווחים">
         {FILTERS.map((f) => (
           <button type="button" key={f.key} role="tab" aria-selected={filter === f.key} className={`seg${filter === f.key ? ' is-on' : ''}`}
@@ -53,7 +61,9 @@ export default function ReportsPanel({ state, current, onOpen }) {
           return (
             <li key={e.id}>
               <button type="button" className={`rep rep--${lvl}${current && e.incident_id === current ? ' is-current' : ''}`}
-                onClick={() => onOpen(e.id)} title="פתיחת האירוע בכרטיס ובמפה">
+                onClick={() => onOpen(e.id)}
+                title={[`${e.id}: פתיחת האירוע בכרטיס ובמפה`, e.duplicate_of?.length ? `אותו דיווח כמו ${e.duplicate_of.join(', ')}` : '',
+                  others > 0 ? `מודל הקישור (ML) חיבר אותו ל-${others} דיווחים נוספים` : ''].filter(Boolean).join('\n')}>
                 <span className="rep__score num" title={`ציון הסיכון של ה-ML: ${LEVEL_HE[lvl]}`}>{Math.round(e.risk?.score ?? 0)}</span>
                 <span className="rep__main">
                   <span className="rep__title">{e.title}</span>
@@ -68,11 +78,9 @@ export default function ReportsPanel({ state, current, onOpen }) {
                   {inc?.lead_event_id === e.id && notes[inc.id] && (
                     <span className="rep__ai" title="ההסבר של ה-AI המקומי, נבדק מול המצב"><i>AI</i>{notes[inc.id]}</span>
                   )}
-                  {(flags.length > 0 || e.duplicate_of?.length > 0 || others > 0) && (
+                  {flags.length > 0 && (
                     <span className="rep__tags">
-                      {flags.map((f) => <span key={f} className={`rtag rtag--${FLAG[f].tone}`}>{FLAG[f].he}</span>)}
-                      {e.duplicate_of?.length > 0 && <span className="rtag">אותו דיווח כמו {e.duplicate_of.join(', ')}</span>}
-                      {others > 0 && <span className="rtag rtag--ml" title="מודל הקישור (ML) חיבר אותם לאירוע אחד">+{others} דיווחים באותו אירוע</span>}
+                      {flags.slice(0, 2).map((f) => <span key={f} className={`rtag rtag--${FLAG[f].tone}`}>{FLAG[f].he}</span>)}
                     </span>
                   )}
                 </span>
