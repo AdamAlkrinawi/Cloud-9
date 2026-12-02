@@ -16,6 +16,8 @@ export default function ModelsPanel({ state, onClose, onPick }) {
   const ownLive = llm.own_choice || null           // since the server started: agreed / disagreed with the rule
   const link = m.link || {}
   const danger = m.danger || null
+  const calls = m.calls || null                    // place and time from real 911 calls (ml/realcalls.py)
+  const pace = state.pace || {}
   const radio = state.quality?.radio || {}
   const boss = state.quality?.commander || {}
   const t = link.test || {}
@@ -71,6 +73,7 @@ export default function ModelsPanel({ state, onClose, onPick }) {
               <span key={i}>{i ? ' · ' : ''}<button type="button" className="linkish" onClick={() => onPick(c.a)}>{c.a}</button>↔<button type="button" className="linkish" onClick={() => onPick(c.b)}>{c.b}</button> {pct(c.score)}</span>
             ))}</p>
           )} />
+        {calls && <RealCalls calls={calls} pace={pace} weight={link.real_calls_weight} />}
         {danger && (
           <Model title="סכנת חיים" tag="2 רגרסיות לוגיסטיות · קריאות 911 אמיתיות"
             what={`למד מ-${num(danger.train_calls)} קריאות 911 (סן פרנסיסקו) כמה קריאה מאותו סוג מסוכנת.`}
@@ -116,6 +119,42 @@ function useForecastCheck(state) {
     warned: rows.length, confirmed: hits.length,
     avgLead: hits.length ? Math.round((hits.reduce((a, f) => a + f.lead_minutes, 0) / hits.length) * 10) / 10 : null,
   }
+}
+
+const pct1 = (x) => (x == null ? '—' : `${Math.round(x * 1000) / 10}%`)
+const range = (r) => (r ? ` (95%: ${pct1(r[0])} עד ${pct1(r[1])})` : '')
+
+// Place and time, learned from real calls: every San Francisco police call joined with the calls before it (2 km,
+// 2 hours), labelled by the dispatchers' own "this call repeats that one". From the model file, as it is.
+function RealCalls({ calls, pace, weight }) {
+  const test = calls.test || {}
+  const base = calls.baselines || {}
+  const prev = base.previous_link_model_place_time
+  const rule = base.same_spot_30_min_rule
+  const withPace = base.with_pace_of_calls_not_shipped
+  const ranges = test.ranges_95 || {}
+  const delay = calls.repeat_delay_min || {}
+  const bursts = calls.pace_in_bursts || null
+  return (
+    <Model title="מקום וזמן: נלמד משיחות 911 אמיתיות"
+      tag={`רגרסיה לוגיסטית · קריאות משטרה, סן פרנסיסקו ${calls.periods?.train?.[0]?.slice(0, 4)} עד ${calls.periods?.train?.[1]?.slice(0, 4)}`}
+      what={<>כל קריאה הוצלבה עם הקריאות שלפניה עד 2 ק״מ ושעתיים (חיבור לפי מקום וזמן), והתווית היא הסימון של המוקדנים עצמם: &quot;השיחה הזאת חוזרת על ההיא&quot;.
+        {' '}{num(calls.pairs?.train)} זוגות, {num(calls.same_incident_pairs?.train)} מהם אותו אירוע. מודל הקישור מקבל ממנו ראיה נוספת על המקום והזמן של כל זוג{weight != null ? ` (משקל ${weight})` : ''}.
+        {delay.p50 != null ? ` מאותן שיחות: חצי מהשיחות החוזרות על אירוע מגיעות תוך ${Math.round(delay.p50)} דק׳ מהראשונה, 90% תוך ${Math.round(delay.p90)} דק׳.` : ''}</>}
+      tested={test.auc != null ? <>חודשים שלא ראה ({calls.periods?.test?.[0]} עד {calls.periods?.test?.[1]}, {num(calls.same_incident_pairs?.test)} זוגות מסומנים): מדרג שיחה חוזרת מעל שיחה לא קשורה ב-<b>{pct1(test.auc)}</b> מהמקרים{range(ranges.model?.auc)}.
+        {prev ? <> מאפייני המקום והזמן של מודל הקישור, שנלמדו מתרחישים מדומים: {pct1(prev.auc)}{range(ranges.previous_link_model_place_time?.auc)}.</> : null}
+        {rule ? <> כלל קבוע (&quot;אותה נקודה, חצי שעה&quot;): {pct1(rule.auc)}.</> : null}</> : null}
+      live={[pace.normal_gap_s != null ? `קצב רגיל לעיר הזאת בשעה הזאת: דיווח כל ${pace.normal_gap_s < 90 ? `${pace.normal_gap_s} ש׳` : `${Math.round(pace.normal_gap_s / 60)} דק׳`}` : null,
+        pace.mean_gap_s != null ? `עכשיו: דיווח כל ${pace.mean_gap_s < 90 ? `${Math.round(pace.mean_gap_s)} ש׳` : `${Math.round(pace.mean_gap_s / 60)} דק׳`}${pace.surge ? `, עומס חריג (פי ${pace.times_normal} מהרגיל)` : ''}` : null]}
+      extra={bursts && (
+        <details className="models__more">
+          <summary>קצב השיחות: נמדד, אבל לא בהחלטה מה מחובר</summary>
+          <p>בימים רגילים, הרבה שיחות בכמה דקות הן בעיקר אירועים שונים, וספירת השיחות שנכנסו בין שתיים עוזרת: באימות, דיוק ממוצע {bursts['+ pace of calls']?.all} מול {bursts['place and time']?.all} בלעדיה,
+            {' '}ובזמני עומס {bursts['+ pace of calls']?.bursts} מול {bursts['place and time']?.bursts} ({bursts.burst_same_incident} זוגות מסומנים בלבד). באסון זה הפוך: הרבה שיחות על מעט מקומות, ובסן פרנסיסקו כמעט אין אסונות ללמוד מהם.
+            {' '}לכן הקצב משמש בזמן אמת (עומס חריג, הלולאה של ה-ML) ולא בהחלטה מה מחובר.{withPace ? ` עם הקצב, בחודשי הבדיקה: ${pct1(withPace.auc)}.` : ''}</p>
+        </details>
+      )} />
+  )
 }
 
 function Model({ title, tag, what, tested, live = [], extra }) {

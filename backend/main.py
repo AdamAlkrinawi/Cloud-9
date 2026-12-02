@@ -23,6 +23,7 @@ from .assistant import Assistant
 from .briefing import build_fallback
 from .debrief import build_debrief
 from .field import FieldDesk, RadioSim
+from .inference import TICK_S, InferenceLoop
 from .store import ROOT, TASK_PRIORITIES, TASK_STATUSES, Store, list_scenarios, load_event_schema
 from .world import DEFAULT_SPEED, WorldClock
 
@@ -31,7 +32,19 @@ async def lifespan(_app):
     if assistant.available():          # load the local model now, not when the first report arrives
         from ai.briefing import warm_up
         asyncio.get_running_loop().run_in_executor(None, warm_up)
+    clock = asyncio.create_task(_inference_clock())
     yield
+    clock.cancel()
+
+
+async def _inference_clock():
+    """The inference loop's clock: the pace is measured again as the latest information moves on."""
+    while True:
+        await asyncio.sleep(TICK_S)
+        try:
+            await inference.tick()
+        except Exception:                  # a bad tick must not stop the loop
+            pass
 
 
 app = FastAPI(title="Cloud-9 Unified Crisis Command Center", version="0.1.0", lifespan=lifespan)
@@ -48,6 +61,8 @@ _OPENAPI_EVENT = {k: v for k, v in EVENT_SCHEMA.items() if not k.startswith("$")
 def current_state() -> dict:
     """The state object, plus what the AI assistant is doing right now (`assistant`)."""
     state = store.state()
+    # the inference loop: how many times the ML ran, why, and what each run changed (backend/inference.py)
+    state["inference"] = inference.status()
     state["assistant"] = assistant.status(state)
     # how far to trust each model: what it is, how it was tested, and what it got wrong since the start
     state["models"] = dict(state.get("models") or {}, llm=dict(assistant.quality(), evaluation=_evaluation()))
@@ -71,12 +86,13 @@ class Live:
             except Exception:
                 if client in self.clients:
                     self.clients.remove(client)
-        if reason != "briefing" and not reason.startswith("position:"):
+        if reason != "briefing" and not reason.startswith(("position:", "inference")):
             assistant.changed()             # the picture changed: the briefing must be rewritten
             radio.sync()                    # a unit that was just sent starts driving (demo world)
 
 
 live = Live()
+inference = InferenceLoop(store, lambda reason: live.broadcast(reason))
 assistant = Assistant(store.state, live.broadcast)
 desk = FieldDesk(store, assistant.classify_field, live.broadcast)
 world = WorldClock()                    # the simulated world's clock (backend/world.py), not the product's
@@ -122,10 +138,9 @@ async def post_event(event: Dict[str, Any] = Body(...)):
     `confidence`, `risk`.
     """
     _validate_event(event)
-    enriched = store.add_event(event)
     world.follow(event["timestamp"])      # simulation bookkeeping: the world is at least at its latest report
-    await live.broadcast("event:{}".format(event["id"]))
-    return enriched
+    # the fresh report wakes the inference loop: linked, the ML runs again on everything, the run says what changed
+    return await inference.report(event)
 
 
 @app.get("/events", summary="All events, highest risk first")
@@ -544,10 +559,9 @@ class Replay:
             if previous is not None:
                 await asyncio.sleep(max(0.0, (moment - previous).total_seconds() / speed))
             previous = moment
-            store.add_event(event)
             world.follow(event["timestamp"])
+            await inference.report(event, via="replay")
             self.sent += 1
-            await live.broadcast("event:{}".format(event["id"]))
 
 
 replay = Replay()
@@ -579,13 +593,15 @@ async def scenario_start(speed: float = 20.0, scenario_id: Optional[str] = None)
         store.reset(scenario_id)
     except KeyError as error:
         raise HTTPException(404, str(error.args[0]))
+    inference.reset()
     world.reset()
     world.speed = speed if speed > 0 else DEFAULT_SPEED      # the simulated world runs at this pace
     await live.broadcast("reset")
     if speed <= 0:
-        for event in sorted(store.scenario["events"], key=lambda e: e["timestamp"]):
-            store.add_event(event)
+        events = sorted(store.scenario["events"], key=lambda e: e["timestamp"])
+        for event in events:
             world.follow(event["timestamp"])
+        await inference.reports(events, via="loaded")       # all at once: one run of the ML
         replay.sent = replay.total = len(store.events)
         await live.broadcast("scenario:loaded")
     else:
@@ -610,6 +626,7 @@ async def scenario_reset(scenario_id: Optional[str] = None, speed: Optional[floa
         store.reset(scenario_id)
     except KeyError as error:
         raise HTTPException(404, str(error.args[0]))
+    inference.reset()
     if speed:
         world.speed = speed
     replay.sent = replay.total = 0

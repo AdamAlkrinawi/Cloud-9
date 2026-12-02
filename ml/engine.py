@@ -16,8 +16,9 @@ from pathlib import Path
 from typing import Dict, List, Optional, Iterable
 
 from . import cascade, config as cfg, scoring
-from .grouping import ServiceGraph, build_incidents, pair_link, parse_time, distance_m
+from .grouping import ReportContext, ServiceGraph, build_incidents, pair_link, parse_time, distance_m
 from .link_model import LinkModel
+from .pace import measure_pace
 from .semantic import DomainLexicon
 from .triage.model import TriageModel
 
@@ -45,6 +46,8 @@ class Engine:
         # danger learned from real 911 calls for fire / collapse / gas / rescue / traffic reports
         self.triage = TriageModel.load() if cfg.USE_TRIAGE_MODEL else None
         self.events: Dict[str, dict] = {}       # insertion order = arrival order
+        # the stream of reports: what came in between two reports, how busy a place was (read by real_calls)
+        self.context = ReportContext()
         self._links: Dict[tuple, dict] = {}
         self.actions: List[dict] = []           # commander actions that are already in effect
 
@@ -61,17 +64,21 @@ class Engine:
 
     def add_event(self, event: dict, now=None) -> dict:
         """Add a new event, or replace an existing one with the same id (e.g. a status change)."""
+        self.link(event)
+        return self.state(now)
+
+    def link(self, event: dict) -> None:
+        """Add or replace one event and score its pairs, without building the whole state (see `state`).
+        The inference loop (backend/inference.py) links every fresh report this way, then builds the state once."""
         event_id = event["id"]
         if event_id in self.events:
             self._links = {k: v for k, v in self._links.items() if event_id not in k}
-            self.events[event_id] = event
-        else:
-            self.events[event_id] = event
+        self.events[event_id] = event
+        self.context.add(event)
         for other_id, other in self.events.items():
             if other_id != event_id:
                 self._links[tuple(sorted((event_id, other_id)))] = pair_link(
-                    other, event, self.graph, self.semantic, self.link_model)
-        return self.state(now)
+                    other, event, self.graph, self.semantic, self.link_model, self.context)
 
     def set_actions(self, actions: List[dict]) -> None:
         """Actions that are already carried out (e.g. the generator is in place).
@@ -198,6 +205,7 @@ class Engine:
                      for sid, s in self.graph.services.items()]
             return {"generated_at": None, "priority": [], "events": [], "incidents": [],
                     "services": quiet, "forecast": [], "continuity": self.continuity(quiet, []),
+                    "pace": measure_pace([], [], None, self.city_population),
                     "models": self.models()}
         now_dt = self._now(now)
         events = list(self.events.values())
@@ -341,6 +349,9 @@ class Engine:
             "services": services,
             "forecast": forecast,
             "continuity": self.continuity(services, forecast),
+            # how fast reports are coming in, against a normal hour for a city this size (learned from real calls),
+            # and the incidents that may still draw repeat calls
+            "pace": measure_pace(events, incidents, now_dt, self.city_population),
             "models": self.models(links),
         }
 
@@ -360,7 +371,11 @@ class Engine:
         if danger is not None and links is not None:
             kinds = [self.triage.match(e) for e in self.events.values()]
             danger = dict(danger, live={"reports": len(kinds), "from_911_calls": sum(1 for k in kinds if k)})
-        return {"link": link, "danger": danger}
+        calls = self.context.calls.info() if self.context.calls is not None else None
+        if calls is not None and links is not None:
+            placed = [l for l in links if (l.get("evidence") or {}).get("real_calls") is not None]
+            calls = dict(calls, live={"pairs": len(placed)})
+        return {"link": link, "danger": danger, "calls": calls}
 
     # --- alternatives ----------------------------------------------------------------
 

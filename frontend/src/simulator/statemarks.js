@@ -3,7 +3,8 @@
 //  - incidents: one badge per incident and place (map/spots.js, the same grouping as the 2D map), floating above the
 //    place on a thin stalk: its danger colour, its category icon, a ring that fills to the ML risk score, ×N when it
 //    stands for several reports, and a ring on the ground that marks the area. The most critical incidents and the
-//    open one carry their name. A new report drops in, and the ML's reading of it floats beside it for a few seconds.
+//    open one carry their name. A new report drops in, and the ML's reading of it floats beside it for a few seconds:
+//    its score, the incident it joined, which run of the ML's loop took it in, and a surge of reports while it lasts.
 //  - units: every unit with a place, where its tracker last reported it (resources[].position) or at its base. Between
 //    two fixes it moves along its route (map/smooth.js, the same smoothing as the 2D map, never past the newest fix),
 //    with the route ahead drawn on the street.
@@ -339,9 +340,15 @@ export class StateMarks {
     const score = Math.round(e.risk?.score ?? 0)
     const pct = joined ? Math.round(links[0].score * 100) : null
     const title = inc ? short(incidentTitle(state, inc), 34) : ''
+    // the inference loop: which run of the ML took this report in, and a surge of reports while it lasts
+    const run = state.inference?.last
+    const loop = [run && (run.reports || []).includes(e.id) ? `ריצה #${run.n} של ה-ML` : '',
+      state.pace?.surge ? `עומס דיווחים ×${state.pace.times_normal}` : ''].filter(Boolean).join(' · ')
     while (this.calls.length >= 2) this._dropCall(this.calls.shift())
-    const o = label(`<div class="s3c s3c--${lvl}"><i>ML</i><span><b>סיכון ${score}/100</b> · ${esc(LEVEL_HE[lvl])}</span>`
-      + `<span>${joined ? `חובר ל"${esc(title)}" · ${pct}%` : 'אירוע חדש'}${spot.events.length > 1 ? ` · ×${spot.events.length}` : ''}</span></div>`, 's3c-at')
+    // (the callout's grid has two rows beside the ML tag: a third line takes the text column, and the tag spans three)
+    const o = label(`<div class="s3c s3c--${lvl}"><i${loop ? ' style="grid-row: span 3"' : ''}>ML</i><span><b>סיכון ${score}/100</b> · ${esc(LEVEL_HE[lvl])}</span>`
+      + `<span>${joined ? `חובר ל"${esc(title)}" · ${pct}%` : 'אירוע חדש'}${spot.events.length > 1 ? ` · ×${spot.events.length}` : ''}</span>`
+      + `${loop ? `<span style="grid-column: 2">${esc(loop)}</span>` : ''}</div>`, 's3c-at')
     o.center.set(0.5, 1)
     o.position.set(0, m.lift, 0)
     m.g.add(o)

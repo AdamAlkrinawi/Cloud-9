@@ -7,6 +7,7 @@ Every link keeps its reasons, so the dashboard and the LLM can say *why* events 
 """
 from __future__ import annotations
 
+import bisect
 import math
 from datetime import datetime
 from typing import Dict, Iterable, List, Optional, Tuple
@@ -76,6 +77,72 @@ class ServiceGraph:
 
 
 _LEXICON = DomainLexicon()      # domain tags decide "local or city-wide", whatever scores the text
+_CALLS = {}                     # the real-calls model, loaded once (ml/realcalls.py)
+
+
+def real_calls_model():
+    """The model learned from real 911 calls (ml/call_model.json), or None when it is missing or switched off."""
+    if "model" not in _CALLS:
+        from .realcalls import RealCallModel
+        _CALLS["model"] = RealCallModel.load() if cfg.USE_REAL_CALLS_MODEL else None
+    return _CALLS["model"]
+
+
+CLOSED = ("resolved", "false_alarm")
+
+
+class ReportContext:
+    """What the stream of reports says around a pair, as the system knows it when the later one comes in:
+    how many other reports came in between the two, and how busy the later one's place was in the hour before.
+    The engine keeps one and adds every report to it; the real-calls model reads these (ml/realcalls.py)."""
+
+    def __init__(self, calls_model="auto"):
+        self.calls = real_calls_model() if calls_model == "auto" else calls_model
+        self._times: List[float] = []                   # every report's time, sorted (epoch seconds)
+        self._at: Dict[str, float] = {}
+        self._where: Dict[str, Optional[dict]] = {}
+        self._busy: Dict[str, set] = {}                 # per later report: who was near it in the hour before
+
+    def __contains__(self, event_id: str) -> bool:
+        return event_id in self._at
+
+    def add(self, event: dict) -> None:
+        """A new report, or a report again (a status change): register it where and when it is."""
+        event_id = event["id"]
+        if event_id in self._at:
+            old = self._at[event_id]
+            i = bisect.bisect_left(self._times, old)
+            if i < len(self._times) and self._times[i] == old:
+                del self._times[i]
+        at = parse_time(event["timestamp"]).timestamp()
+        bisect.insort(self._times, at)
+        self._at[event_id] = at
+        self._where[event_id] = event.get("location")
+        self._busy.clear()
+
+    def at(self, event_id: str) -> float:
+        return self._at[event_id]
+
+    def between(self, a_id: str, b_id: str) -> int:
+        """Other reports received strictly between these two: their time apart, counted in reports."""
+        lo, hi = sorted((self._at[a_id], self._at[b_id]))
+        return max(0, bisect.bisect_left(self._times, hi) - bisect.bisect_right(self._times, lo))
+
+    def busy(self, later_id: str, other_id: str) -> int:
+        """Reports within BUSY_METRES of the later report in the BUSY_MINUTES before it, other than the pair."""
+        if later_id not in self._busy:
+            at, where = self._at[later_id], self._where.get(later_id)
+            near = set()
+            if where:
+                window = cfg.BUSY_MINUTES * 60
+                for event_id, t in self._at.items():
+                    if event_id == later_id or not (0 <= at - t <= window):
+                        continue
+                    other = self._where.get(event_id)
+                    if other and distance_m(other, where) <= cfg.BUSY_METRES:
+                        near.add(event_id)
+            self._busy[later_id] = near
+        return len(self._busy[later_id] - {other_id})
 
 
 def _time_factor(minutes: float) -> float:
@@ -86,11 +153,26 @@ def _time_factor(minutes: float) -> float:
     return 0.5 ** ((minutes - cfg.TIME_FULL_MIN) / cfg.TIME_HALFLIFE_MIN)
 
 
-def pair_evidence(a: dict, b: dict, graph: ServiceGraph, semantic=None) -> dict:
-    """The raw facts about a pair of events. Both scorers (trained model and rules) read this."""
+def pair_evidence(a: dict, b: dict, graph: ServiceGraph, semantic=None, context: Optional[ReportContext] = None) -> dict:
+    """The raw facts about a pair of events. Both scorers (trained model and rules) read this.
+
+    `context` is the stream of reports around them (the engine's): how many came in between, how busy the place
+    was. Without it, the two are taken alone (nothing in between, nobody else around)."""
     semantic = semantic or _LEXICON
     minutes = abs((parse_time(a["timestamp"]) - parse_time(b["timestamp"])).total_seconds()) / 60
     metres = distance_m(a["location"], b["location"]) if a.get("location") and b.get("location") else None
+    if context is None or a["id"] not in context or b["id"] not in context:
+        context = ReportContext()
+        context.add(a)
+        context.add(b)
+    earlier, later = (a, b) if context.at(a["id"]) <= context.at(b["id"]) else (b, a)
+    between = context.between(a["id"], b["id"])
+    busy = context.busy(later["id"], earlier["id"])
+    earlier_open = earlier.get("status") not in CLOSED
+    same_category = a.get("category") == b.get("category")
+    # what real 911 calls say about two reports this far and this long apart, with this many in between
+    real = (context.calls.relative(metres, minutes, between, busy, earlier_open, same_category)
+            if context.calls is not None and metres is not None else None)
 
     best: Optional[Tuple[int, str, str]] = None
     for sa in a.get("affected_services", []):
@@ -109,7 +191,12 @@ def pair_evidence(a: dict, b: dict, graph: ServiceGraph, semantic=None) -> dict:
         "semantic": float(semantic.similarity(text_a, text_b)),
         "shared_domains": shared,
         "networked": bool(set(shared) & set(cfg.NETWORK_DOMAINS)),
-        "same_category": a.get("category") == b.get("category"),
+        "same_category": same_category,
+        "between": between,
+        "busy": busy,
+        "earlier_open": earlier_open,
+        "real_calls": real,
+        "_calls": context.calls,
     }
 
 
@@ -137,6 +224,9 @@ def _when(minutes: float) -> str:
 def _detail(feature: str, ev: dict, graph: ServiceGraph) -> Optional[str]:
     """The fact behind a feature, in words: how far, how long apart, which service, which words."""
     where, when = _where(ev["metres"]), _when(ev["minutes"])
+    if feature == "real_calls":
+        # the facts the real-calls model read: how far, how long apart (against 500 m and half an hour)
+        return "{}, {} (לעומת 500 מ׳ וחצי שעה)".format(where, when) if where else when
     if feature in ("near", "same_area", "far"):
         return where
     if feature == "recent":
@@ -155,20 +245,29 @@ def _detail(feature: str, ev: dict, graph: ServiceGraph) -> Optional[str]:
 
 
 def explain_pair(ev: dict, graph: ServiceGraph, model) -> dict:
-    """The model's reasoning for a pair, with the facts behind each feature (for the console)."""
+    """The model's reasoning for a pair, with the facts behind each feature (for the console). The real-calls
+    feature also carries that model's own reasoning (`parts`): what distance, time and pace each added."""
     from .link_model import LABELS
     explained = model.explain(ev)
-    explained["effects"] = [dict(e, label=LABELS.get(e["feature"], e["feature"]), detail=_detail(e["feature"], ev, graph))
-                            for e in explained["effects"]]
+    effects = []
+    for e in explained["effects"]:
+        item = dict(e, label=LABELS.get(e["feature"], e["feature"]), detail=_detail(e["feature"], ev, graph))
+        if e["feature"] == "real_calls" and ev.get("_calls") is not None and ev["metres"] is not None:
+            item["parts"] = ev["_calls"].explain(ev["metres"], ev["minutes"], ev["between"], ev["busy"],
+                                                 ev["earlier_open"], ev["same_category"])["effects"]
+        effects.append(item)
+    explained["effects"] = effects
     return explained
 
 
-def pair_link(a: dict, b: dict, graph: ServiceGraph, semantic=None, model=None) -> dict:
+def pair_link(a: dict, b: dict, graph: ServiceGraph, semantic=None, model=None,
+              context: Optional[ReportContext] = None) -> dict:
     """Link between two events: a score, whether they are linked, and the reasons.
 
     `model` is a trained `LinkModel`; without it the hand-written rules score the pair.
+    `context` is the stream of reports around them (see `pair_evidence`).
     """
-    ev = pair_evidence(a, b, graph, semantic)
+    ev = pair_evidence(a, b, graph, semantic, context)
     minutes, metres = ev["minutes"], ev["metres"]
     if minutes > cfg.TIME_MAX_MIN:
         score, threshold = 0.0, 1.0
@@ -227,6 +326,14 @@ def pair_link(a: dict, b: dict, graph: ServiceGraph, semantic=None, model=None) 
             "semantic": round(ev["semantic"], 2),
             "domains": ev["shared_domains"],
             "same_category": ev["same_category"],
+            # the stream around the pair: other reports in between, others near the later one in the hour before
+            "between": ev["between"],
+            "busy": ev["busy"],
+            "earlier_open": ev["earlier_open"],
+            # what real 911 calls say on place, time and pace alone: P(same incident), from ml/realcalls.py
+            "real_calls": (round(ev["_calls"].probability(ev["metres"], ev["minutes"], ev["between"], ev["busy"],
+                                                          ev["earlier_open"], ev["same_category"]), 4)
+                           if ev["real_calls"] is not None else None),
         },
     }
 

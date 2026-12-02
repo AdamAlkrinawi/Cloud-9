@@ -1,0 +1,16 @@
+/* The ML's loop on the pipeline rail (FlowRail): a beat each time the ML runs again, and the pace of reports. */
+.mc .stage { position: relative; }
+.mlbeat {
+  position: absolute; top: 4px; inset-inline-end: 4px; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--text-3, #9ca3af); opacity: 0; pointer-events: none;
+  animation: mlbeat 1.4s ease-out 1;
+}
+.stage--alert .mlbeat { background: var(--crit, #ef4444); }
+@keyframes mlbeat {
+  0% { opacity: 1; box-shadow: 0 0 0 0 rgba(156, 163, 175, 0.55); }
+  100% { opacity: 0; box-shadow: 0 0 0 9px rgba(156, 163, 175, 0); }
+}
+.mlrun__n { font-variant-numeric: tabular-nums; }
+.mlrun__n.is-alert { color: var(--crit, #ef4444); }
+.mlsurge { color: var(--crit, #ef4444); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .mlbeat { animation: none; opacity: 0.6; } }
