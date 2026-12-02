@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import os
 import time
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -34,8 +34,7 @@ FIELD_PHASES = ("dispatched", "en_route", "arrived", "on_scene")
 PHASE_TEXT = {"dispatched": "נשלחה, עוד לא אישרה בקשר", "en_route": "בדרך", "arrived": "דיווחה שהגיעה",
               "on_scene": "במקום"}
 AUTO_APPLY = 0.7            # a radio message classified with less confidence waits for the commander
-DEFAULT_SPEED = 20.0        # the demo world runs this many times faster than real time
-STALE_POSITION_S = 30       # a unit's position older than this (world seconds × speed) is shown as old
+
 
 
 def now_ms() -> int:
@@ -61,7 +60,6 @@ def list_scenarios() -> List[dict]:
 class Store:
     def __init__(self, scenario_file: Path = SCENARIO_FILE):
         self.scenario = json.loads(Path(scenario_file).read_text(encoding="utf-8"))
-        self.speed = DEFAULT_SPEED      # how fast the world runs: its clock moves this many times real time
         self.reset()
 
     def reset(self, scenario_id: Optional[str] = None) -> None:
@@ -80,7 +78,7 @@ class Store:
         self._ml_state: dict = self.engine.state()
         self._task_counter = 0
         self._report_counter = 0
-        self._clock = None              # (world time of the last report, the wall clock then, in ms)
+        self.latest: Optional[str] = None   # the time of the latest information received (reports, radio, positions)
 
     # --- timeline --------------------------------------------------------------------
 
@@ -113,9 +111,7 @@ class Store:
         previous = self.events.get(event["id"])
         self.events[event["id"]] = event
         forecast_before = self._recompute(event)
-        latest = datetime.fromisoformat(self._ml_state["generated_at"])
-        if self._clock is None or latest > self._clock[0] + timedelta(seconds=(now_ms() - self._clock[1]) / 1000 * self.speed):
-            self._clock = (latest, now_ms())          # a report from later than the clock: the clock jumps to it
+        self._seen(event["timestamp"])
         ml = next(e for e in self._ml_state["events"] if e["id"] == event["id"])
         if previous is None:
             self._log("event", "התקבל דיווח ({}): {}".format(event["source"], event["title"]),
@@ -287,7 +283,8 @@ class Store:
 
     def report_phase(self, task_id: str, phase: str, text: str = "", by: str = "commander",
                      confidence: Optional[float] = None, eta_minutes: Optional[float] = None,
-                     report_id: Optional[str] = None, agreement: Optional[str] = None) -> dict:
+                     report_id: Optional[str] = None, agreement: Optional[str] = None,
+                     at: Optional[str] = None) -> dict:
         """A unit says it is on its way, or that it arrived. Where it is comes only from its own position
         reports (report_position); arrived waits for the commander to confirm (confirm_arrival).
         Raises KeyError if the task has no unit in the field."""
@@ -308,7 +305,7 @@ class Store:
         if eta_minutes:
             field["eta_reported"] = eta_minutes
         field["phase_text"] = PHASE_TEXT[field["phase"]]
-        field["updates"].append({"ms": now_ms(), "time": self.world_time(), "phase": phase, "text": text, "by": by,
+        field["updates"].append({"ms": now_ms(), "time": self._seen(at), "phase": phase, "text": text, "by": by,
                                  "confidence": confidence, "agreement": agreement, "report_id": report_id})
         if changed:
             what = "בדרך אל {}".format(to) if phase == "en_route" else "דיווחה שהגיעה אל {}, ממתין לאישור".format(to)
@@ -336,15 +333,15 @@ class Store:
             field.update(phase="en_route", phase_text=PHASE_TEXT["en_route"])
             self._log("field", "המפקד: {} עוד לא במקום".format(unit.get("name", field["unit_id"])),
                       task_id=task_id, resource_id=field["unit_id"], event_ids=task["event_ids"])
-        field["updates"].append({"ms": now_ms(), "time": self.world_time(), "phase": field["phase"], "by": "commander",
+        field["updates"].append({"ms": now_ms(), "time": self.latest, "phase": field["phase"], "by": "commander",
                                  "text": "אישור הגעה" if confirmed else "עוד לא במקום"})
         return task
 
-    def report_position(self, unit_id: str, lat: float, lng: float) -> dict:
+    def report_position(self, unit_id: str, lat: float, lng: float, at: Optional[str] = None) -> dict:
         """A unit's position, as its tracking device reports it. The map shows the last reported position;
         for a unit on its way, what is left of its route and the minutes left are worked out from it."""
         unit = self.resources[unit_id]                     # KeyError for an unknown unit
-        unit["position"] = {"lat": lat, "lng": lng, "ms": now_ms(), "time": self.world_time()}
+        unit["position"] = {"lat": lat, "lng": lng, "ms": now_ms(), "time": self._seen(at)}
         task = next((t for t in self.tasks.values() if t.get("resource_id") == unit_id
                      and t["status"] not in ("done", "cancelled") and t.get("field")), None)
         if task and task["field"].get("route") and task["field"]["phase"] in ("dispatched", "en_route"):
@@ -353,19 +350,21 @@ class Store:
             task["field"]["eta_left_minutes"] = max(0, round(metres / 1000 / routing.SPEED_KMH * 60))
         return unit
 
-    def world_time(self) -> Optional[str]:
-        """The world's clock: the time of the last report, moved on by the real time since, times the speed."""
-        if not self._clock:
-            return None
-        at, wall = self._clock
-        return (at + timedelta(seconds=(now_ms() - wall) / 1000 * self.speed)).isoformat()
+    def _seen(self, at: Optional[str]) -> Optional[str]:
+        """Information stamped `at` arrived: the latest time known moves forward to it. Without a stamp, the
+        information is as recent as the latest known."""
+        if at:
+            if self.latest is None or datetime.fromisoformat(at) > datetime.fromisoformat(self.latest):
+                self.latest = at
+            return at
+        return self.latest
 
     def add_field_report(self, text: str, source: Optional[str], classification: dict,
-                         simulated: bool = False) -> dict:
+                         simulated: bool = False, at: Optional[str] = None) -> dict:
         """A radio message from the field, with what the classifier made of it. Applied at once when the
         classifier is sure; otherwise it waits for the commander (classify_report)."""
         self._report_counter += 1
-        report = {"id": "R{}".format(self._report_counter), "ms": now_ms(), "time": self.world_time(), "source": source or "radio",
+        report = {"id": "R{}".format(self._report_counter), "ms": now_ms(), "time": self._seen(at), "source": source or "radio",
                   "text": text, "simulated": simulated, "classification": classification,
                   "status": "needs_review"}
         c = classification or {}
@@ -373,7 +372,7 @@ class Store:
                 and (c.get("confidence") or 0) >= AUTO_APPLY:
             try:
                 self.report_phase(c["task_id"], c["phase"], text, c.get("by") or "ai", c.get("confidence"),
-                                  c.get("eta_minutes"), report["id"], c.get("agreement"))
+                                  c.get("eta_minutes"), report["id"], c.get("agreement"), at=report["time"])
                 report["status"] = "applied"
             except KeyError:
                 pass
@@ -428,7 +427,9 @@ class Store:
             # radio messages from units, newest last, with what the classifier made of them
             "field_reports": self.field_reports[-40:],
             "server_ms": now_ms(),          # to tell how old a reported position is
-            "clock": {"world": self.world_time(), "server_ms": now_ms(), "speed": self.speed},
+            # the time of the latest information received, as its sender stamped it: the product does not
+            # compute a clock of its own
+            "clock": {"latest": self.latest, "server_ms": now_ms()},
             "summary": {
                 "events": len(self.events),
                 "incidents": len(self._ml_state["incidents"]),

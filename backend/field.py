@@ -20,6 +20,7 @@ from typing import Awaitable, Callable, Dict, Optional
 
 from . import routing
 from .store import Store, now_ms
+from .world import WorldClock
 
 DEPART_AFTER_S = 3.0        # from the dispatch to "on our way", in real seconds
 PING_EVERY_S = 1.5          # how often a driving unit's tracking device reports, in real seconds
@@ -31,16 +32,16 @@ class FieldDesk:
         self.store, self.classify, self.announce = store, classify, announce
 
     async def receive(self, text: str, source: Optional[str] = None, unit_id: Optional[str] = None,
-                      simulated: bool = False) -> dict:
+                      simulated: bool = False, at: Optional[str] = None) -> dict:
         classification = await self.classify(text, unit_id)
-        report = self.store.add_field_report(text, source, classification, simulated=simulated)
+        report = self.store.add_field_report(text, source, classification, simulated=simulated, at=at)
         await self.announce("field:{}".format(report["id"]))
         return report
 
 
 class RadioSim:
-    def __init__(self, store: Store, desk: FieldDesk, enabled: Optional[bool] = None):
-        self.store, self.desk = store, desk
+    def __init__(self, store: Store, desk: FieldDesk, world: WorldClock, enabled: Optional[bool] = None):
+        self.store, self.desk, self.world = store, desk, world
         if enabled is None:
             enabled = os.environ.get("CLOUD9_RADIO_SIM", "on").strip().lower() not in ("0", "off", "false", "no")
         self.enabled = enabled
@@ -64,6 +65,15 @@ class RadioSim:
             live.add(key)
             if key not in self.timers:
                 self.timers[key] = asyncio.get_running_loop().create_task(self._drive(task["id"], field["unit_id"]))
+        # a unit with no open task, away from its base (it finished, or its task was cancelled): it drives home
+        busy = {t.get("resource_id") for t in self.store.tasks.values() if t["status"] not in ("done", "cancelled")}
+        for unit in self.store.resources.values():
+            pos, base = unit.get("position"), unit.get("location")
+            if pos and base and unit["id"] not in busy and routing.straight_m(pos, base) > 30:
+                key = ("home", unit["id"])
+                live.add(key)
+                if key not in self.timers:
+                    self.timers[key] = asyncio.get_running_loop().create_task(self._home(unit["id"]))
         for key in [k for k in self.timers if k not in live]:
             self.timers.pop(key).cancel()
 
@@ -85,9 +95,9 @@ class RadioSim:
         start, to, eta = (field.get("from") or {}).get("name"), (field.get("to") or {}).get("name"), field.get("eta_minutes")
         await self.desk.receive("{}: קיבלנו. יוצאים{} אל {}{}.".format(
             name, " מ" + start if start else "", to or task["title"],
-            ", זמן הגעה משוער {} דקות".format(eta) if eta else ""), source="radio", simulated=True)
+            ", זמן הגעה משוער {} דקות".format(eta) if eta else ""), source="radio", simulated=True, at=self.world.now_iso())
         route = list(field["route"])
-        seconds = max(6.0, (eta or 1) * 60 / max(self.store.speed, 0.1))     # the drive, in real seconds
+        seconds = max(6.0, (eta or 1) * 60 / max(self.world.speed, 0.1))     # the drive, in real seconds
         started = asyncio.get_running_loop().time()
         while True:
             await asyncio.sleep(PING_EVERY_S)
@@ -95,9 +105,25 @@ class RadioSim:
                 return
             done = min(1.0, (asyncio.get_running_loop().time() - started) / seconds)
             lat, lng = routing.point_at(route, done)
-            self.store.report_position(unit_id, lat, lng)
+            self.store.report_position(unit_id, lat, lng, at=self.world.now_iso())
             await self.desk.announce("position:{}".format(unit_id))
             if done >= 1.0:
                 break
         if self._still(task_id, unit_id):
-            await self.desk.receive("{}: הגענו ל{}, מתחילים לטפל.".format(name, to or "אתר"), source="radio", simulated=True)
+            await self.desk.receive("{}: הגענו ל{}, מתחילים לטפל.".format(name, to or "אתר"), source="radio", simulated=True,
+                                    at=self.world.now_iso())
+
+    async def _home(self, unit_id: str) -> None:
+        """Back to base along the streets, reporting its position on the way."""
+        unit = self.store.resources[unit_id]
+        start, base = unit["position"], unit["location"]
+        way = routing.route(self.store.scenario.get("map"), start, base)
+        seconds = max(6.0, routing.eta_minutes(way["metres"]) * 60 / max(self.world.speed, 0.1))
+        started = asyncio.get_running_loop().time()
+        done = 0.0
+        while done < 1.0:
+            await asyncio.sleep(PING_EVERY_S)
+            done = min(1.0, (asyncio.get_running_loop().time() - started) / seconds)
+            lat, lng = routing.point_at(way["points"], done)
+            self.store.report_position(unit_id, lat, lng, at=self.world.now_iso())
+            await self.desk.announce("position:{}".format(unit_id))

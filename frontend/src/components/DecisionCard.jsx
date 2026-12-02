@@ -194,7 +194,7 @@ function Choice({ c, i, on, onPick, state, lead, unit, setUnit }) {
   const s = c.kind === 'suggestion' ? c.s : null
   const pool = s ? state.resources.filter((r) => r.type === s.resource_type) : []
   const busyWith = (r) => state.tasks.find((t) => t.resource_id === r.id && isOpenTask(t))
-  const drive = (r) => estimateDrive(r?.location, lead?.location)
+  const drive = (r) => estimateDrive(r?.position || r?.location, lead?.location)    // from where it last reported
   const picked = s ? state.resources.find((r) => r.id === unit) : null
   const d = drive(picked)
   return (

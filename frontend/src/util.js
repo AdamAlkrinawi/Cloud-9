@@ -130,12 +130,6 @@ export function restOfRoute(route, at) {
 export const positionAge = (r, clockOffset = 0) => (r?.position ? Math.max(0, (Date.now() + clockOffset - r.position.ms) / 1000) : null)
 export const STALE_AFTER_S = 15
 
-// the world's clock (state.clock), moving on between messages
-export function worldNow(clockState, clockOffset = 0) {
-  if (!clockState?.world) return null
-  const at = new Date(clockState.world).getTime() + (Date.now() + clockOffset - clockState.server_ms) * (clockState.speed || 1)
-  return new Date(at)
-}
 
 // How a radio message was classified. Not a probability: which checks agreed (ai/field.py, measured in ai/eval_field.py).
 export const AGREEMENT = {
@@ -150,11 +144,9 @@ export const AGREEMENT = {
 export const howClassified = (u) => AGREEMENT[u?.agreement]
   || (u?.by === 'commander' ? AGREEMENT.commander : u?.by === 'rules' ? AGREEMENT.rules_only : 'סווג על ידי ה-AI')
 
-// the world's time as HH:MM, in the scenario's own time zone; the last report's time if there is no clock yet
-export function worldClockText(state, clockOffset = 0) {
-  const now = worldNow(state?.clock, clockOffset)
-  if (!now) return clock(state?.generated_at)
-  const zone = /([+-])(\d\d):(\d\d)$/.exec(state.clock.world || '')
-  const shift = zone ? (zone[1] === '-' ? -1 : 1) * (Number(zone[2]) * 60 + Number(zone[3])) * 60000 : 0
-  return new Date(now.getTime() + shift).toISOString().slice(11, 16)
+// the time of the latest information received (state.clock.latest), as HH:MM in its own time zone.
+// The console does not run a clock of its own: it shows how recent the picture is.
+export function worldClockText(state) {
+  const at = state?.clock?.latest || state?.generated_at
+  return clock(at)
 }

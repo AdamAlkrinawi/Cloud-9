@@ -29,7 +29,8 @@ def _pick_resource(rule: dict, resources: Dict[str, dict], taken: set, near: Opt
     if not candidates:
         return None
     if near:
-        candidates.sort(key=lambda r: distance_m(near, r["location"]) if r.get("location") else 1e9)
+        # where the unit is now (its last reported position), else its base
+        candidates.sort(key=lambda r: distance_m(near, r.get("position") or r["location"]) if (r.get("position") or r.get("location")) else 1e9)
     return candidates[0]["id"]
 
 

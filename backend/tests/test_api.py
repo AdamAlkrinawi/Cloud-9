@@ -298,7 +298,12 @@ class Api(unittest.TestCase):
         self.assertLess(halfway["remaining_km"], field["distance_km"])
         self.assertLess(halfway["eta_left_minutes"], field["eta_minutes"])
         self.assertEqual(self.client.post("/units/nope/position", json={"lat": 31.2, "lng": 34.8}).status_code, 404)
-        self.assertTrue(self.client.get("/state").json()["clock"]["world"])     # the world's clock runs
+        # the latest time known is the latest stamp received; a position stamped later moves it forward
+        before = self.client.get("/state").json()["clock"]["latest"]
+        self.assertEqual(before, max(e["timestamp"] for e in self.client.get("/events").json()))
+        self.client.post("/units/res-rescue-hfc/position", json={"lat": mid[0], "lng": mid[1], "timestamp": "2026-12-03T11:50:00+02:00"})
+        self.assertEqual(self.client.get("/state").json()["clock"]["latest"], "2026-12-03T11:50:00+02:00")
+        self.assertEqual(self.client.post("/units/res-rescue-hfc/position", json={"lat": 1, "lng": 1, "timestamp": "yesterday"}).status_code, 422)
 
         # "arrived": not applied to the task until the commander confirms
         self.client.post("/field-reports", json={"text": "פיקוד העורף: הגענו לשכונה ב׳"})
@@ -314,6 +319,14 @@ class Api(unittest.TestCase):
         unit = next(r for r in self.client.get("/state").json()["resources"] if r["id"] == "res-rescue-hfc")
         self.assertEqual(unit["status"], "in_use")
         self.assertEqual(self.client.post("/tasks/{}/arrival".format(task["id"]), json={}).status_code, 409)
+        self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
+
+    def test_the_nearest_unit_is_where_it_last_reported_not_its_base(self):
+        self.client.post("/scenario/start", params={"speed": 0, "scenario_id": "scenario-quake"})
+        pick = lambda: next(s for s in self.client.get("/tasks/suggested").json() if s["id"] == "mass-casualty:INC-Q9")["suggested_resource_id"]
+        self.assertEqual(pick(), "res-mda-2")                       # based next to Soroka
+        self.client.post("/units/res-mda-2/position", json={"lat": 31.2368, "lng": 34.7672})   # now across town
+        self.assertNotEqual(pick(), "res-mda-2")
         self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
 
     def test_a_unit_that_does_not_drive_gets_no_trip(self):

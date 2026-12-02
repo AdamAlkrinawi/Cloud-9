@@ -156,7 +156,7 @@ export default function App() {
           <span className="simtag">סימולציה</span>
           <span className="grow" />
           <span className={`brand__live${conn === 'live' ? ' is-on' : ''}`}><i />{conn === 'live' ? 'חי' : conn === 'fixture' ? 'קובץ מצב' : 'מתחבר'}</span>
-          <WorldClock state={state} clockOffset={clockOffset} />
+          <WorldClock state={state} />
           <button type="button" className="iconbtn" onClick={() => setSitrep(true)} disabled={!state.events.length}
             title="דוח מצב לראש העיר (הדפסה או PDF)" aria-label="דוח מצב"><Icon name="doc" /></button>
         </div>
@@ -189,8 +189,6 @@ export default function App() {
 }
 
 // The world's time: the time of the last report, moving on as the world runs (state.clock), not a frozen stamp.
-function WorldClock({ state, clockOffset }) {
-  const [, tick] = useState(0)
-  useEffect(() => { const i = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(i) }, [])
-  return <b className="brand__clock num" title="שעון העולם: מתקדם בזמן אמת לפי קצב התרחיש">{worldClockText(state, clockOffset)}</b>
+function WorldClock({ state }) {
+  return <b className="brand__clock num" title="שעת המידע האחרון שהתקבל (דיווח, קשר או מיקום של יחידה)">{worldClockText(state)}</b>
 }

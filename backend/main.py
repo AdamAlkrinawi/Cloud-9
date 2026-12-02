@@ -21,7 +21,8 @@ from pydantic import BaseModel, Field
 from .assistant import Assistant
 from .briefing import build_fallback
 from .field import FieldDesk, RadioSim
-from .store import DEFAULT_SPEED, ROOT, TASK_PRIORITIES, TASK_STATUSES, Store, list_scenarios, load_event_schema
+from .store import ROOT, TASK_PRIORITIES, TASK_STATUSES, Store, list_scenarios, load_event_schema
+from .world import DEFAULT_SPEED, WorldClock
 
 @asynccontextmanager
 async def lifespan(_app):
@@ -71,7 +72,8 @@ class Live:
 live = Live()
 assistant = Assistant(store.state, live.broadcast)
 desk = FieldDesk(store, assistant.classify_field, live.broadcast)
-radio = RadioSim(store, desk)
+world = WorldClock()                    # the simulated world's clock (backend/world.py), not the product's
+radio = RadioSim(store, desk, world)
 
 
 @app.websocket("/live")
@@ -114,6 +116,7 @@ async def post_event(event: Dict[str, Any] = Body(...)):
     """
     _validate_event(event)
     enriched = store.add_event(event)
+    world.follow(event["timestamp"])      # simulation bookkeeping: the world is at least at its latest report
     await live.broadcast("event:{}".format(event["id"]))
     return enriched
 
@@ -328,9 +331,19 @@ async def post_arrival(task_id: str, body: Arrival):
 
 # --- where the units are -----------------------------------------------------------------
 
+def _stamp(value: Optional[str]) -> Optional[str]:
+    if value is None:
+        return None
+    try:
+        datetime.fromisoformat(value)
+    except ValueError:
+        raise HTTPException(422, "timestamp must be ISO 8601, e.g. 2026-12-03T11:47:00+02:00")
+    return value
+
 class Position(BaseModel):
     lat: float = Field(..., ge=-90, le=90)
     lng: float = Field(..., ge=-180, le=180)
+    timestamp: Optional[str] = Field(None, description="When the device took the position (ISO 8601)")
 
 
 @app.post("/units/{unit_id}/position", summary="A unit's position from its tracking device")
@@ -338,7 +351,7 @@ async def post_position(unit_id: str, body: Position):
     """The map shows each unit at its last reported position (`resources[].position`). For a unit on its way,
     `tasks[].field.remaining_km` and `eta_left_minutes` are worked out from it along the unit's route."""
     try:
-        unit = store.report_position(unit_id, body.lat, body.lng)
+        unit = store.report_position(unit_id, body.lat, body.lng, at=_stamp(body.timestamp))
     except KeyError:
         raise HTTPException(404, "unknown unit: {}".format(unit_id))
     await live.broadcast("position:{}".format(unit_id))
@@ -351,6 +364,7 @@ class FieldReport(BaseModel):
     text: str = Field(..., min_length=1, max_length=400, description="The message, as said on the radio")
     source: Optional[str] = Field(None, description="Where it came from, e.g. 'radio'")
     unit_id: Optional[str] = Field(None, description="The unit that sent it, if the channel says so")
+    timestamp: Optional[str] = Field(None, description="When it was said (ISO 8601)")
 
 
 @app.post("/field-reports", status_code=201, summary="A radio message from a unit in the field")
@@ -359,7 +373,7 @@ async def post_field_report(body: FieldReport):
     and whether it is on its way or arrived. On its way is applied at once (the unit moves on the map);
     arrived waits for the commander's confirmation (`POST /tasks/{id}/arrival`). A message the classifier is
     not sure about is kept with `status: "needs_review"` for the commander to classify."""
-    return await desk.receive(body.text, body.source, body.unit_id)
+    return await desk.receive(body.text, body.source, body.unit_id, at=_stamp(body.timestamp))
 
 
 class FieldClassification(BaseModel):
@@ -405,6 +419,7 @@ class Replay:
                 await asyncio.sleep(max(0.0, (moment - previous).total_seconds() / speed))
             previous = moment
             store.add_event(event)
+            world.follow(event["timestamp"])
             self.sent += 1
             await live.broadcast("event:{}".format(event["id"]))
 
@@ -437,11 +452,13 @@ async def scenario_start(speed: float = 20.0, scenario_id: Optional[str] = None)
         store.reset(scenario_id)
     except KeyError as error:
         raise HTTPException(404, str(error.args[0]))
-    store.speed = speed if speed > 0 else DEFAULT_SPEED      # units drive on the map at the same pace
+    world.reset()
+    world.speed = speed if speed > 0 else DEFAULT_SPEED      # the simulated world runs at this pace
     await live.broadcast("reset")
     if speed <= 0:
         for event in sorted(store.scenario["events"], key=lambda e: e["timestamp"]):
             store.add_event(event)
+            world.follow(event["timestamp"])
         replay.sent = replay.total = len(store.events)
         await live.broadcast("scenario:loaded")
     else:
@@ -456,6 +473,7 @@ async def scenario_reset(scenario_id: Optional[str] = None):
     sending its events: the 3D simulator uses this and then posts the events itself."""
     replay.stop()
     radio.reset()
+    world.reset()
     try:
         store.reset(scenario_id)
     except KeyError as error:
