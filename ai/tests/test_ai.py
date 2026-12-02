@@ -6,7 +6,7 @@ model (facts, retrieval, checks, fallbacks), not the model's writing.
 import unittest
 
 from ai import knowledge
-from ai.advice import DOCTRINE, GENERIC, blind_facts, blind_order, build_advice, incident_facts, suggestions_for
+from ai.advice import DOCTRINE, GENERIC, LEAK, blind_facts, blind_order, build_advice, incident_facts, suggestions_for
 from ai.briefing import BriefingUnavailable, build_briefing, check_sentence
 from backend.store import Store
 
@@ -85,6 +85,10 @@ class Briefing(unittest.TestCase):
     def test_a_word_in_another_script_is_rejected(self):
         self.assertIsNotNone(check_sentence("התושבים נמצאים בסכנת 위험.", {1.0}, set()))
         self.assertIsNone(check_sentence("פינוי לפי נוהל — מד״א ← משטרה, 100%.", {100.0}, set()))
+        # accented Latin, or Latin glued to a Hebrew word: a slip of the small model ("ngănה"), never shown
+        self.assertEqual(check_sentence("והפעולה ngănה על ידיעת המשטרה.", {1.0}, set()), "another script: ă")
+        for fine in ("מוקד ה-GSOC דיווח על תקלה (M2).", "דיווח בSOC על מתקפה.", "מערכת SCADA של חברת החשמל נותקה, פי 2 ×."):
+            self.assertIsNone(check_sentence(fine, {1.0, 2.0}, {"M2"}), fine)
 
     def test_mostly_bad_answer_raises_so_the_backend_falls_back(self):
         with self.assertRaises(BriefingUnavailable):
@@ -196,6 +200,7 @@ class Procedures(unittest.TestCase):
         self.assertEqual(advice["checks"]["sentences"], 4)
         self.assertEqual(advice["checks"]["replaced_or_dropped"], ["generic: בעיה קריטית", "generic: אנשים נמצאים בסכנת חיים"])
         self.assertTrue(GENERIC.search("יש סיכון לנפגעים"))
+        self.assertTrue(LEAK.search("FACTS.chosen מונע אירוע רב נפגעים"))      # the prompt's words never reach the screen
         self.assertIsNone(GENERIC.search("8 פצועים בשכונה ו׳ מפונים לסורוקה"))
 
         def stubborn(messages, schema):

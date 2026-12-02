@@ -49,6 +49,8 @@ STEP_SECTIONS = ("צעדים מומלצים", "בדיקות והמלצות מו�
 # what a formal title never has: exclamation marks, calls to share, slang of a post
 INFORMAL = re.compile(r"!|תפיצו|שתפו|תשתפו|דחוף ביותר|חובה לשתף")
 PRIORITY_ORDER = {"critical": 0, "high": 1, "normal": 2}
+# the prompt's own words, never part of a sentence for the commander ("FACTS.chosen מונע ...")
+LEAK = re.compile(r"\b(?:FACTS|PROCEDURES|RESOURCE_TYPES|task_id|suggested_tasks|forward_to|why_first_by_the_rule)\b")
 # what says nothing: a sentence of the model that only says this is asked again (see _explain_chosen)
 GENERIC = re.compile(r"בעיה קריטית|מצב קריטי|יש דחיפות|דחיפות מיידית|טיפול מיידי|אנשים (?:נמצאים )?בסכנת חיים|"
                      r"נמצאים בסכנת חיים|קריטי ביותר|חשוב מאוד|סיכון לנפגעים")
@@ -172,7 +174,7 @@ You get FACTS (JSON from the live state) and PROCEDURES (draft playbooks with id
 
 Return JSON:
 - why: one Hebrew sentence, under 25 words, from FACTS: who is at risk, how many (a number from FACTS when it has
-  one), where, and what FACTS.chosen prevents. Concrete, like a line in the duty officer's log. Never generic
+  one), where, and what the chosen action prevents. Concrete, like a line in the duty officer's log. Never generic
   phrases such as "אנשים נמצאים בסכנת חיים" or "בעיה קריטית". Correct Hebrew agreement in gender and number
   (שתי נפילות, המערכת נותקה, הפצועים פונו).
 - procedure: the id of the procedure FACTS.chosen follows (one of PROCEDURES).
@@ -403,6 +405,8 @@ class _Checks:
     def problem(self, text) -> Optional[str]:
         self.sentences += 1
         reason = check_sentence(text, self.allowed, self.ids)
+        if reason is None and LEAK.search(text):
+            reason = "prompt words: {}".format(LEAK.search(text).group())
         if reason is None and GENERIC.search(text):
             reason = "generic: {}".format(GENERIC.search(text).group())
         if reason:
