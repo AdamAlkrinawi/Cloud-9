@@ -35,6 +35,7 @@ const UNIT_BLUE = '#1d4ed8'
 const CLOSED = new Set(['resolved', 'false_alarm'])
 export const LEVELS = ['critical', 'high', 'medium', 'low']
 const TOP_LABELS = 3            // only the most critical incidents carry a name on the map (and the open one)
+const MERGE_M = 150             // reports of one incident this close together are one marker on the map
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))
 const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -61,6 +62,19 @@ function tipFor(e, lvl) {
     + (doubt.length ? `<div class="tip__doubt">? ${esc(doubt.join(' · '))}</div>` : '')
     + `<span>${e.raw?.manual ? 'דיווח ידני · ' : ''}${esc(SOURCE[e.source] || e.source)} · ${clock(e.timestamp)}${e.location?.area ? ` · ${esc(e.location.area)}` : ''} · ${esc(e.id)}</span>`
     + (e.incident_id ? '<small>לחיצה: פתיחת האירוע</small>' : '') + '</div>'
+}
+
+// A marker that stands for several reports of one incident at one place: the incident, how dangerous, and the reports
+function spotTip(state, spot, lvl) {
+  const e = spot.lead
+  if (spot.events.length === 1) return tipFor(e, lvl)
+  const inc = (state.incidents || []).find((i) => i.id === e.incident_id)
+  const list = spot.events.slice(0, 4).map((x) => `<li>${esc(x.title)}<span> · ${esc(SOURCE[x.source] || x.source)} ${clock(x.timestamp)}</span></li>`).join('')
+  return `<div class="tip" dir="rtl"><b>${esc(inc ? incidentTitle(state, inc) : e.title)}</b>`
+    + `<div>${LEVEL_HE[lvl]} · ציון סיכון <b class="num">${Math.round(e.risk?.score ?? 0)}</b>/100</div>`
+    + `<div class="tip__many">${spot.events.length} דיווחים על אותו אירוע באותו מקום: ה-ML חיבר אותם לאירוע אחד</div>`
+    + `<ul class="tip__list">${list}</ul>${spot.events.length > 4 ? `<span>ועוד ${spot.events.length - 4} דיווחים</span>` : ''}`
+    + '<small>לחיצה: פתיחת האירוע</small></div>'
 }
 
 // A unit in words: what it is doing now, where to, and for which task
@@ -277,13 +291,34 @@ export default function MapCanvas({
         if (at && ![...named.values()].includes(i)) named.set(at.id, i)
       })
 
-    // ---- pins: important reports big with their risk ring, the rest small dots; closed reports leave the map
+    // ---- one marker per incident and place: reports the ML joined into one incident, within MERGE_M of each other,
+    // are one pin (the most dangerous report's) with ×N for how many reports it stands for. Closed reports leave the map.
+    const spotOf = new Map()
+    const spots = []
+    const byIncident = new Map()
+    events.filter((x) => x.location && !CLOSED.has(x.status))
+      .sort((a, b) => (b.risk?.score || 0) - (a.risk?.score || 0))
+      .forEach((e) => {
+        const key = e.incident_id || e.id
+        const mine = byIncident.get(key) || []
+        let spot = mine.find((x) => km(x.at, e.location) * 1000 <= MERGE_M)
+        if (!spot) {
+          spot = { lead: e, at: e.location, events: [], incident: key }
+          mine.push(spot); spots.push(spot); byIncident.set(key, mine)
+        }
+        spot.events.push(e)
+        spotOf.set(e.id, spot)
+      })
+    spots.forEach((x) => { x.key = `${x.incident}|${[...x.events].sort((a, b) => (a.timestamp < b.timestamp ? -1 : 1))[0].id}` })
+    const namedSpot = new Map([...named].map(([id, inc]) => [spotOf.get(id)?.key, inc]))
+
+    // ---- pins: important reports big with their risk ring, the rest small dots
     const seen = new Set()
-    const located = events.filter((e) => e.location)
-    located.forEach((e) => {
-      seen.add(e.id)
+    spots.forEach((spot) => {
+      const e = spot.lead
       const lvl = eventLevel(e)
-      let pin = pins.current.get(e.id)
+      seen.add(spot.key)
+      let pin = pins.current.get(spot.key)
       if (!pin) {
         const icon = L.divIcon({
           className: 'pin-anchor', iconSize: [0, 0],
@@ -291,51 +326,57 @@ export default function MapCanvas({
             + '<svg class="pin__gauge" viewBox="0 0 40 40" aria-hidden="true"><circle class="pin__track" cx="20" cy="20" r="17"/>'
             + '<circle class="pin__arc" cx="20" cy="20" r="17" pathLength="100" stroke-dasharray="0 100"/></svg>'
             + `<b class="pin__dot">${svgIcon(categoryIcon(e.category), 13)}</b>`
-            + '<span class="pin__score num"></span><span class="pin__tag" dir="rtl"></span></div>',
+            + '<span class="pin__count num" dir="ltr"></span><span class="pin__score num"></span><span class="pin__tag" dir="rtl"></span></div>',
         })
         const m = L.marker([e.location.lat, e.location.lng], { icon, riseOnHover: true, keyboard: true })
         m.bindTooltip('', { direction: 'top', offset: [0, -14], className: 'map-tip', opacity: 1 })
-        m.on('click', () => pick.current?.(e.id))
+        const made = { m, tip: null, lat: e.location.lat, lng: e.location.lng, lead: e.id, cat: e.category }
+        m.on('click', () => pick.current?.(made.lead))
         m.addTo(g.pins)
-        pin = { m, tip: null, lat: e.location.lat, lng: e.location.lng }
-        pins.current.set(e.id, pin)
+        pin = made
+        pins.current.set(spot.key, pin)
       }
+      pin.lead = e.id
       const root = pin.m.getElement()?.firstChild
+      const inFocus = !!focus && spot.events.some((x) => focus.has(x.id))
       if (root) {
+        if (pin.cat !== e.category) { root.querySelector('.pin__dot').innerHTML = svgIcon(categoryIcon(e.category), 13); pin.cat = e.category }
         Object.keys(LEVEL_HE).forEach((k) => root.classList.toggle(`pin--${k}`, k === lvl))
-        root.classList.toggle('is-focus', !!focus?.has(e.id))
-        root.classList.toggle('is-dim', (!!focus && !focus.has(e.id)) || CLOSED.has(e.status))
-        root.classList.toggle('is-lead', !!lead && lead.id === e.id)
-        root.classList.toggle('is-unverified', (e.confidence?.flags || []).length > 0)
-        root.classList.toggle('is-handled', handled.has(e.id))
+        root.classList.toggle('is-focus', inFocus)
+        root.classList.toggle('is-dim', !!focus && !inFocus)
+        root.classList.toggle('is-lead', !!lead && spot.events.some((x) => x.id === lead.id))
+        root.classList.toggle('is-unverified', spot.events.every((x) => (x.confidence?.flags || []).length > 0))
+        root.classList.toggle('is-handled', spot.events.some((x) => handled.has(x.id)))
         root.classList.toggle('is-filtered', !levels.includes(lvl))
-        const tier = named.has(e.id) ? 1 : lvl === 'critical' || lvl === 'high' || focus?.has(e.id) ? 2 : 3
+        const tier = namedSpot.has(spot.key) ? 1 : lvl === 'critical' || lvl === 'high' || inFocus ? 2 : 3
         ;[1, 2, 3].forEach((t) => root.classList.toggle(`pin--t${t}`, t === tier))
-        root.classList.toggle('is-gone', CLOSED.has(e.status))
         const score = Math.round(e.risk?.score ?? 0)
         const arc = root.querySelector('.pin__arc')
         if (arc && arc.getAttribute('stroke-dasharray') !== `${score} 100`) arc.setAttribute('stroke-dasharray', `${score} 100`)
-        const inc = named.get(e.id)
+        const count = spot.events.length > 1 ? `×${spot.events.length}` : ''
+        const countEl = root.querySelector('.pin__count')
+        if (countEl.textContent !== count) countEl.textContent = count
+        const inc = namedSpot.get(spot.key)
         const tag = inc ? `${short(incidentTitle(state, inc), 28)}${incident && inc.id === incident.id ? ` · סיכון ${score}/100` : ''}` : ''
         const tagEl = root.querySelector('.pin__tag')
         if (tagEl.textContent !== tag) tagEl.textContent = tag
       }
-      const z = (named.has(e.id) ? 6000 : 0) + (focus?.has(e.id) ? 4000 : 0) + LEVEL_RANK[lvl] * 1000 + Math.round(e.risk?.score || 0)
+      const z = (namedSpot.has(spot.key) ? 6000 : 0) + (inFocus ? 4000 : 0) + LEVEL_RANK[lvl] * 1000 + Math.round(e.risk?.score || 0)
       pin.m.setZIndexOffset(z)
-      const tip = tipFor(e, lvl)
+      const tip = spotTip(state, spot, lvl)
       if (pin.tip !== tip) { pin.m.setTooltipContent(tip); pin.tip = tip }
       if (pin.lat !== e.location.lat || pin.lng !== e.location.lng) {
         pin.m.setLatLng([e.location.lat, e.location.lng]); pin.lat = e.location.lat; pin.lng = e.location.lng
       }
     })
-    for (const [id, pin] of pins.current) if (!seen.has(id)) { g.pins.removeLayer(pin.m); pins.current.delete(id) }
+    for (const [key, pin] of pins.current) if (!seen.has(key)) { g.pins.removeLayer(pin.m); pins.current.delete(key) }
 
-    // ---- a report just arrived: it bursts
+    // ---- a report just arrived: its marker bursts
     if (fresh && fresh.key !== lastFresh.current) {
       lastFresh.current = fresh.key
       if (!reducedMotion()) {
         fresh.ids.forEach((id) => {
-          const root = pins.current.get(id)?.m.getElement()?.firstChild
+          const root = pins.current.get(spotOf.get(id)?.key)?.m.getElement()?.firstChild
           if (!root) return
           root.classList.remove('is-new'); void root.offsetWidth; root.classList.add('is-new')
           setTimeout(() => root.classList.remove('is-new'), 3700)
@@ -469,9 +510,14 @@ export default function MapCanvas({
 
     // ---- what the ML connected in this incident: a line per linked pair of reports, with the model's probability
     g.links.clearLayers()
-    ;(incident?.links || []).forEach((l) => {
-      const a = byId[l.a]?.location, b = byId[l.b]?.location
-      if (!a || !b) return
+    const drawn = new Set()
+    ;[...(incident?.links || [])].sort((x, y) => y.score - x.score).forEach((l) => {
+      const sa = spotOf.get(l.a), sb = spotOf.get(l.b)
+      if (!sa || !sb || sa === sb) return                 // merged into one marker: no line
+      const pair = [sa.key, sb.key].sort().join('~')
+      if (drawn.has(pair)) return                         // one line per pair of markers: the strongest link
+      drawn.add(pair)
+      const a = sa.at, b = sb.at
       const ev = l.evidence || {}
       const facts = [ev.metres != null ? `${ev.metres < 1000 ? `${ev.metres} מ׳` : `${(ev.metres / 1000).toFixed(1)} ק״מ`}` : null,
         ev.minutes != null ? `הפרש ${Math.round(ev.minutes)} דק׳` : null].filter(Boolean).join(' · ')
@@ -688,6 +734,8 @@ function MapKey({ onClose }) {
       <ul>
         <li><span className="k"><i className="k-pin k-pin--critical" /><i className="k-pin k-pin--high" /><i className="k-dot" /></span>
           <p>דיווח מהשטח. <b>הצבע</b>: רמת הסכנה (אדום קריטי, כתום גבוה). <b>נקודה קטנה</b>: בינוני או נמוך. דיווח שנסגר יורד מהמפה.</p></li>
+        <li><span className="k"><i className="k-pin k-pin--critical"><em className="k-count">×4</em></i></span>
+          <p><b>×4</b>: כמה דיווחים על אותו אירוע, באותו מקום. ה-ML חיבר אותם, ולכן הם נעץ אחד. הרשימה: במעבר עכבר.</p></li>
         <li><span className="k"><i className="k-name">שם</i></span>
           <p>שם ליד דיווח: רק שלושת האירועים הקריטיים ביותר והאירוע הפתוח. כל השאר: במעבר עכבר.</p></li>
         <li><span className="k"><i className="k-gauge" style={{ '--v': '82%' }}><i className="k-pin k-pin--critical" /></i><i className="k-gauge" style={{ '--v': '36%' }}><i className="k-pin k-pin--medium" /></i></span>
