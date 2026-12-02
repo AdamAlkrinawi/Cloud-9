@@ -3,6 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useMapData } from '../hooks'
 import { FORECAST_TOP, ForecastLayer, forecastItems } from '../map/forecastLayer'
+import { shortName } from '../map/forecast'
 import { Glider, ahead } from '../map/smooth'
 import { VectorCity, vectorShapes } from '../map/vectorCity'
 import {
@@ -33,6 +34,7 @@ const HEX = { critical: '#dc2626', high: '#ea7a0c', medium: '#64748b', low: '#94
 const UNIT_BLUE = '#1d4ed8'
 const CLOSED = new Set(['resolved', 'false_alarm'])
 export const LEVELS = ['critical', 'high', 'medium', 'low']
+const TOP_LABELS = 3            // only the most critical incidents carry a name on the map (and the open one)
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))
 const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -263,8 +265,19 @@ export default function MapCanvas({
     const handled = new Set((state.tasks || []).filter((t) => t.status === 'in_progress' && t.field?.phase === 'on_scene')
       .flatMap((t) => (state.incidents.find((i) => i.event_ids.some((x) => t.event_ids.includes(x)))?.event_ids || t.event_ids)))
     const lead = incident ? byId[incident.lead_event_id] : null
+    // the most critical open incidents carry their name on the map, on their most dangerous report with a place
+    const named = new Map()
+    ;(state.incidents || [])
+      .filter((i) => (i.score || 0) >= 75 && i.event_ids.some((id) => byId[id] && !CLOSED.has(byId[id].status)))
+      .sort((a, b) => b.score - a.score).slice(0, TOP_LABELS)
+      .concat(incident ? [incident] : [])
+      .forEach((i) => {
+        const at = i.event_ids.map((id) => byId[id]).filter((e) => e?.location && !CLOSED.has(e.status))
+          .sort((a, b) => (b.risk?.score || 0) - (a.risk?.score || 0))[0]
+        if (at && ![...named.values()].includes(i)) named.set(at.id, i)
+      })
 
-    // ---- pins
+    // ---- pins: important reports big with their risk ring, the rest small dots; closed reports leave the map
     const seen = new Set()
     const located = events.filter((e) => e.location)
     located.forEach((e) => {
@@ -274,7 +287,10 @@ export default function MapCanvas({
       if (!pin) {
         const icon = L.divIcon({
           className: 'pin-anchor', iconSize: [0, 0],
-          html: `<div class="pin"><i class="pin__ring"></i><b class="pin__dot">${svgIcon(categoryIcon(e.category), 13)}</b>`
+          html: `<div class="pin"><i class="pin__ring"></i>`
+            + '<svg class="pin__gauge" viewBox="0 0 40 40" aria-hidden="true"><circle class="pin__track" cx="20" cy="20" r="17"/>'
+            + '<circle class="pin__arc" cx="20" cy="20" r="17" pathLength="100" stroke-dasharray="0 100"/></svg>'
+            + `<b class="pin__dot">${svgIcon(categoryIcon(e.category), 13)}</b>`
             + '<span class="pin__score num"></span><span class="pin__tag" dir="rtl"></span></div>',
         })
         const m = L.marker([e.location.lat, e.location.lng], { icon, riseOnHover: true, keyboard: true })
@@ -293,12 +309,18 @@ export default function MapCanvas({
         root.classList.toggle('is-unverified', (e.confidence?.flags || []).length > 0)
         root.classList.toggle('is-handled', handled.has(e.id))
         root.classList.toggle('is-filtered', !levels.includes(lvl))
-        const score = String(Math.round(e.risk?.score ?? 0))
-        const scoreEl = root.querySelector('.pin__score')
-        if (scoreEl && scoreEl.textContent !== score) scoreEl.textContent = score
-        if (lead && lead.id === e.id) root.querySelector('.pin__tag').textContent = short(incidentTitle(state, incident))
+        const tier = named.has(e.id) ? 1 : lvl === 'critical' || lvl === 'high' || focus?.has(e.id) ? 2 : 3
+        ;[1, 2, 3].forEach((t) => root.classList.toggle(`pin--t${t}`, t === tier))
+        root.classList.toggle('is-gone', CLOSED.has(e.status))
+        const score = Math.round(e.risk?.score ?? 0)
+        const arc = root.querySelector('.pin__arc')
+        if (arc && arc.getAttribute('stroke-dasharray') !== `${score} 100`) arc.setAttribute('stroke-dasharray', `${score} 100`)
+        const inc = named.get(e.id)
+        const tag = inc ? `${short(incidentTitle(state, inc), 28)}${incident && inc.id === incident.id ? ` · סיכון ${score}/100` : ''}` : ''
+        const tagEl = root.querySelector('.pin__tag')
+        if (tagEl.textContent !== tag) tagEl.textContent = tag
       }
-      const z = (focus?.has(e.id) ? 4000 : 0) + LEVEL_RANK[lvl] * 1000 + Math.round(e.risk?.score || 0)
+      const z = (named.has(e.id) ? 6000 : 0) + (focus?.has(e.id) ? 4000 : 0) + LEVEL_RANK[lvl] * 1000 + Math.round(e.risk?.score || 0)
       pin.m.setZIndexOffset(z)
       const tip = tipFor(e, lvl)
       if (pin.tip !== tip) { pin.m.setTooltipContent(tip); pin.tip = tip }
@@ -387,7 +409,9 @@ export default function MapCanvas({
     // the radius inside which a physical report counts the site (ML: services[].zone_m, near_sites). A click shows
     // what fails if the site is hit (services[].if_down: the whole city, half of it, some neighbourhoods).
     const areaAt = Object.fromEntries((state.city?.areas || []).map((a) => [a.name, a]))
-    const siteKey = (state.services || []).map((s) => `${s.id}:${s.status}`).join('|')
+    // a site's zone is drawn only where it matters: the site is hit, or a report of the open incident is near it
+    const nearFocus = new Set(focus ? events.filter((e) => focus.has(e.id)).flatMap((e) => (e.near_sites || []).map((n) => n.service_id)) : [])
+    const siteKey = (state.services || []).map((s) => `${s.id}:${s.status}`).join('|') + `#${[...nearFocus].join(',')}`
     if (g.sites.__key !== siteKey) {
       g.sites.__key = siteKey
       g.sites.clearLayers()
@@ -396,10 +420,13 @@ export default function MapCanvas({
         const w = s.if_down
         const tone = s.status === 'down' ? HEX.critical : s.status === 'degraded' || s.status === 'at_risk' ? HEX.high : '#9fb4d9'
         const big = w.scope === 'city' || w.scope === 'half'
-        L.circle([s.location.lat, s.location.lng], {
-          radius: s.zone_m || 400, color: tone, weight: big ? 1.4 : 1, opacity: big ? 0.6 : 0.4, dashArray: '8 6 2 6',
-          fill: true, fillColor: tone, fillOpacity: big ? 0.04 : 0.025, interactive: false, className: 'site-zone',
-        }).addTo(g.sites)
+        const quiet = s.status === 'ok' && !nearFocus.has(s.id)
+        if (!quiet) {
+          L.circle([s.location.lat, s.location.lng], {
+            radius: s.zone_m || 400, color: tone, weight: big ? 1.4 : 1, opacity: big ? 0.6 : 0.4, dashArray: '8 6 2 6',
+            fill: true, fillColor: tone, fillOpacity: big ? 0.04 : 0.025, interactive: false, className: 'site-zone',
+          }).addTo(g.sites)
+        }
         const chain = w.services.filter((h) => h.service_id !== s.id).slice(0, 6)
           .map((h) => `<li>${esc(h.name)} · ${h.within_minutes ? `בעוד ${h.within_minutes} דק׳` : 'מיד'}${h.level < 0.8 ? ' (חלקית)' : ''}</li>`).join('')
         const where = w.areas.includes('כל העיר') ? 'כל העיר' : w.areas.slice(0, 7).join(', ')
@@ -411,7 +438,7 @@ export default function MapCanvas({
           + `<small>הדמיה על גרף התלויות, בלי AI. אזור מקווקו: ${s.zone_m || 400} מ׳ סביב האתר</small></div>`
         const m = L.marker([s.location.lat, s.location.lng], {
           keyboard: true, zIndexOffset: 3000, title: s.name,
-          icon: L.divIcon({ className: 'svc-anchor', iconSize: [0, 0], html: `<div class="site site--${big ? 'big' : 'small'}${s.status !== 'ok' ? ` site--${s.status}` : ''}"><span class="site__box">${svgIcon(serviceIcon(s.id), 13)}</span></div>` }),
+          icon: L.divIcon({ className: 'svc-anchor', iconSize: [0, 0], html: `<div class="site site--${big ? 'big' : 'small'}${s.status !== 'ok' ? ` site--${s.status}` : ''}${quiet ? ' site--quiet' : ''}"><span class="site__box">${svgIcon(serviceIcon(s.id), 13)}</span></div>` }),
         })
         m.bindPopup(html, { className: 'map-tip site-pop', closeButton: true, autoPanPadding: [40, 40], maxWidth: 320 })
         m.on('popupopen', () => {
@@ -471,11 +498,11 @@ export default function MapCanvas({
         const f = fc[s.id]
         const hit = (s.event_ids || []).some((x) => focus.has(x))
         const when = hit ? 'נפגע' : etaText(f)
-        const name = hit || !labelled.has(s.id) ? `<span class="svc__name" dir="rtl">${esc(s.name)} · <b>${esc(when)}</b></span>` : ''
         L.marker([s.location.lat, s.location.lng], {
-          interactive: false, keyboard: false, zIndexOffset: 8000,
-          icon: L.divIcon({ className: 'svc-anchor', iconSize: [0, 0], html: `<div class="svc"><span class="svc__box">${svgIcon(serviceIcon(s.id), 14)}</span>${name}</div>` }),
-        }).addTo(g.services)
+          keyboard: false, zIndexOffset: 8000, riseOnHover: true,
+          icon: L.divIcon({ className: 'svc-anchor', iconSize: [0, 0], html: `<div class="svc svc--${hit ? 'hit' : 'next'}${labelled.has(s.id) && !hit ? ' svc--fc' : ''}"><span class="svc__box">${svgIcon(serviceIcon(s.id), 14)}</span></div>` }),
+        }).bindTooltip(`<div class="tip" dir="rtl"><b>${esc(s.name)}</b><div>${esc(when)}</div><span>${hit ? 'דיווח של האירוע הפתוח פוגע בו' : 'תחזית ה-ML: דרך שרשרת התלויות'}</span></div>`,
+          { direction: 'top', offset: [0, -14], className: 'map-tip', opacity: 1 }).addTo(g.services)
       })
     }
   }, [state, incident, unitId, unitFocus?.id, fresh, mapData, ready, levels, forecastOn]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -559,7 +586,11 @@ export default function MapCanvas({
     </button>
   )
   // the incident on the card is bright on the map; everything else is faded. Say so, so the fading is not a mystery.
-  const focusTitle = incident && events.some((e) => e.location && !incident.event_ids.includes(e.id)) ? incidentTitle(state, incident) : null
+  const focusTitle = incident ? incidentTitle(state, incident) : null
+  const focusIds = new Set(incident?.event_ids || [])
+  const hitNow = (state.services || []).filter((s) => (s.event_ids || []).some((x) => focusIds.has(x)) && s.status !== 'ok')
+  const nextUp = (state.forecast || []).filter((f) => f.event_ids.some((x) => focusIds.has(x)) && !hitNow.some((s) => s.id === f.service_id))
+    .sort((a, b) => a.within_minutes - b.within_minutes)
   const unplacedChip = unplaced.length > 0 && (
     <div className="mapchip glass">
       <span title="דיווחים בלי מיקום על המפה (למשל מתקפת סייבר על מערכת): לחיצה פותחת אותם">{unplaced.length === 1 ? 'דיווח אחד' : `${unplaced.length} דיווחים`} בלי מיקום:</span>
@@ -609,10 +640,20 @@ export default function MapCanvas({
         {keyOpen && <MapKey onClose={() => setKeyOpen(false)} />}
         <div className="map__chips">
           {focusTitle && (
-            <span className="mapchip glass mapfocus" title="הדיווחים, היחידות והשירותים של האירוע הפתוח מודגשים; כל השאר מעומעם">
-              <i aria-hidden="true" /> מודגש: <b>{short(focusTitle, 40)}</b>
-            </span>
+            <div className="mapcard glass" title="הדיווחים, היחידות והשירותים של האירוע הפתוח מודגשים; כל השאר מעומעם">
+              <span className="mapcard__k"><i aria-hidden="true" /> האירוע הפתוח</span>
+              <b className="mapcard__t">{short(focusTitle, 46)}</b>
+              {hitNow.length > 0 && (
+                <span className="mapcard__row"><i className="mapcard__dot mapcard__dot--hit" aria-hidden="true" />
+                  <span>פוגע עכשיו: {hitNow.slice(0, 3).map((s) => shortName(s.name)).join(' · ')}{hitNow.length > 3 ? ` ועוד ${hitNow.length - 3}` : ''}</span></span>
+              )}
+              {nextUp.length > 0 && (
+                <span className="mapcard__row"><i className="mapcard__dot mapcard__dot--next" aria-hidden="true" />
+                  <span>צפוי לפי ה-ML: {nextUp.slice(0, 2).map((f) => `${shortName(f.service_name)} ${etaText(f)}`).join(' · ')}{nextUp.length > 2 ? ` ועוד ${nextUp.length - 2}` : ''}</span></span>
+              )}
+            </div>
           )}
+          <div className="map__chiprow">
           {fullMap && legend}
           {fullMap && keyButton}
           {fullMap && <button type="button" className="mapchip glass" onClick={fitCity}>כל העיר</button>}
@@ -626,6 +667,7 @@ export default function MapCanvas({
           )}
           {fullMap && unplacedChip}
           {tilesFailed && <div className="mapchip glass">אין חיבור לשרת המפות: מפה מקומית</div>}
+          </div>
         </div>
       </div>
     </div>
@@ -644,8 +686,12 @@ function MapKey({ onClose }) {
       </header>
       <h4>דיווחים</h4>
       <ul>
-        <li><span className="k"><i className="k-pin k-pin--critical"><em>82</em></i><i className="k-pin k-pin--high" /><i className="k-pin k-pin--medium" /></span>
-          <p>דיווח מהשטח. <b>הצבע</b>: רמת הסכנה (אדום קריטי, כתום גבוה, אפור בינוני או נמוך). <b>המספר</b>: ציון הסיכון שה-ML נתן, מ-0 עד 100.</p></li>
+        <li><span className="k"><i className="k-pin k-pin--critical" /><i className="k-pin k-pin--high" /><i className="k-dot" /></span>
+          <p>דיווח מהשטח. <b>הצבע</b>: רמת הסכנה (אדום קריטי, כתום גבוה). <b>נקודה קטנה</b>: בינוני או נמוך. דיווח שנסגר יורד מהמפה.</p></li>
+        <li><span className="k"><i className="k-name">שם</i></span>
+          <p>שם ליד דיווח: רק שלושת האירועים הקריטיים ביותר והאירוע הפתוח. כל השאר: במעבר עכבר.</p></li>
+        <li><span className="k"><i className="k-gauge" style={{ '--v': '82%' }}><i className="k-pin k-pin--critical" /></i><i className="k-gauge" style={{ '--v': '36%' }}><i className="k-pin k-pin--medium" /></i></span>
+          <p><b>הטבעת</b> סביב הדיווח: ציון הסיכון שה-ML נתן לו. טבעת מלאה = 100, חצי טבעת = 50. המספר עצמו: במעבר עכבר.</p></li>
         <li><span className="k"><i className="k-pin k-pin--high k-pin--q" /></span><p>הבדיקות סימנו ספק: לא מאומת, חשד למידע כוזב, או ניסיון להטעות את ה-AI.</p></li>
         <li><span className="k"><i className="k-pin k-pin--high k-pin--ok" /></span><p>יש יחידה במקום שעובדת על האירוע.</p></li>
         <li><span className="k"><i className="k-pin k-pin--focus" /><i className="k-pin k-pin--dim" /></span><p>מודגש: האירוע הפתוח בכרטיס. מעומעם: כל השאר, או אירוע שנסגר.</p></li>
@@ -659,7 +705,8 @@ function MapKey({ onClose }) {
       </ul>
       <h4>תשתיות ותחזית</h4>
       <ul>
-        <li><span className="k"><i className="k-site" /></span><p>אתר קריטי (חשמל, מים, בריאות, תקשורת) והאזור הרגיש סביבו. לחיצה: מה ייפול אם ייפגע.</p></li>
+        <li><span className="k"><i className="k-site" /></span><p>אתר קריטי (חשמל, מים, בריאות, תקשורת). אפור: תקין. האזור הרגיש סביבו מופיע רק כשהוא נפגע או קרוב לאירוע הפתוח. לחיצה: מה ייפול אם ייפגע.</p></li>
+        <li><span className="k"><i className="k-card">האירוע הפתוח</i></span><p>הכרטיס בפינה: האירוע הפתוח, מה הוא פוגע עכשיו ומה ה-ML צופה שייפול בגללו.</p></li>
         <li><span className="k"><i className="k-fc" /><i className="k-ml">ML</i></span><p>תחזית ה-ML: שירות שצפוי להיפגע, בעוד כמה דקות ובאיזו ודאות. החץ המקווקו: מה מפיל מה.</p></li>
         <li><span className="k"><i className="k-line k-line--near" /></span><p>דיווח באירוע הפתוח קרוב לאתר קריטי, והמרחק אליו.</p></li>
       </ul>

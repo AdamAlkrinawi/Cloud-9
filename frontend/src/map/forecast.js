@@ -34,8 +34,8 @@ export function whyText(f, names) {
 // its hover: the same numbers and why.
 export function pillHtml(f, names) {
   const name = f.service_name || names[f.service_id] || f.service_id
-  const when = f.already_likely || f.within_minutes <= 0 ? 'כבר' : `בעוד ~${Math.round(f.within_minutes)} דק׳`
-  const sure = f.confidence != null ? `${Math.round(f.confidence * 100)}%` : ''
+  const when = f.already_likely || f.within_minutes <= 0 ? 'כבר נפגע' : `בעוד ~${Math.round(f.within_minutes)} דק׳`
+  const sure = f.confidence != null ? `ודאות ${Math.round(f.confidence * 100)}%` : ''
   return `<div class="fc-pill${f.already_likely ? ' is-now' : ''}" dir="rtl">`
     + '<i class="fc-pill__ml">ML</i>'
     + `<span class="fc-pill__name">${esc(name)}</span>`

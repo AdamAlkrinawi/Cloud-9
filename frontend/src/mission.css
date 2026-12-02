@@ -1399,3 +1399,66 @@ body { background: var(--bg); }
   .futures__panes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .futures__delta { grid-column: 1 / -1; grid-row: 2; grid-auto-flow: column; }
 }
+
+/* ================================================================== v10: the risk score as a ring
+   A bare number on a pin read like a count. The ML risk score is now a ring around the pin that fills up to the score
+   (full = 100), in the pin's colour; the number with its meaning is in the hover and on the open incident's label. */
+.pin__score { display: none !important; }
+.pin__gauge { position: absolute; width: calc(var(--s) + 14px); height: calc(var(--s) + 14px); left: calc((var(--s) + 14px) / -2);
+  top: calc((var(--s) + 14px) / -2); transform: rotate(-90deg); overflow: visible; pointer-events: none; }
+.pin__track { fill: none; stroke: rgba(255, 255, 255, 0.92); stroke-width: 4.5; }
+.pin__arc { fill: none; stroke: var(--c); stroke-width: 4.5; stroke-linecap: round; }
+.pin__gauge { filter: drop-shadow(0 0 0.6px rgba(15, 23, 42, 0.85)); }
+.pin.is-focus .pin__dot { box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(15, 23, 42, 0.45); }
+.pin.is-focus .pin__track { stroke: #0f172a; }
+.pin.is-dim .pin__gauge { opacity: 0.6; }
+.pin.is-lead .pin__tag { top: calc(var(--s) / 2 + 10px); }
+.k-gauge { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: conic-gradient(var(--pin-crit) 0 var(--v), #ffffff var(--v) 100%); box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.5); }
+.k-gauge + .k-gauge { background: conic-gradient(var(--pin-med) 0 var(--v), #ffffff var(--v) 100%); }
+.k-gauge .k-pin { width: 13px; height: 13px; }
+
+/* ================================================================== v11: a map you read at a glance
+   Importance first. Critical and high reports are full pins with their risk ring; medium and low are small dots;
+   closed reports leave the map. Only the three most critical incidents and the open one carry a name. Critical
+   sites are quiet grey until hit; the open incident's damage is said once, in the card, not in labels all over the
+   map. Nothing pulses forever: a new report bursts three times, then it is still. */
+.pin.is-gone { display: none; }
+.pin.pin--t3 { --s: 12px; }
+.pin.pin--t3 .pin__dot svg, .pin.pin--t3 .pin__gauge, .pin.pin--t3 .pin__ring { display: none; }
+.pin.pin--t3 .pin__dot { border-width: 1.5px; }
+.pin.pin--t3.is-unverified .pin__dot::after, .pin.pin--t3.is-handled .pin__dot::before { display: none; }
+.pin .pin__tag, .pin.is-lead .pin__tag { display: none; }
+.pin.pin--t1 .pin__tag:not(:empty) { display: block; top: calc(var(--s) / 2 + 10px); bottom: auto; max-width: none; font-size: 12px; font-weight: 600;
+  padding: 2px 8px; border-radius: 6px; background: #0f172a; color: #fff; border: 1px solid rgba(255, 255, 255, 0.75); }
+.pin.pin--t1.is-focus .pin__tag:not(:empty) { background: #fff; color: #0f172a; border-color: #0f172a; }
+.pin.pin--critical .pin__ring { animation: none; opacity: 0; }
+.pin.is-new .pin__ring { animation: burst 1.2s ease-out 3; }
+.pin.pin--critical:not(.is-dim) .pin__dot { box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.6), 0 2px 6px rgba(15, 23, 42, 0.35); }
+.fc-ring { animation: none; }
+/* critical sites: quiet until something happens to them */
+.site--quiet .site__box { opacity: 0.6; filter: grayscale(1); transform: scale(0.85); }
+/* the open incident's services: a mark, no label (the card says it) */
+.svc--hit .svc__box { border-color: #dc2626; color: #dc2626; }
+.svc--next .svc__box { border-style: dashed; border-color: #d97706; color: #b45309; }
+/* the card: the open incident, what it hits now, what the ML expects next */
+.mc:not(.is-fullmap) .map__chips { align-items: flex-end; }
+.mapcard { display: grid; gap: 2px; max-width: min(460px, 60vw); padding: 8px 12px; border-radius: 8px; font-size: var(--fs-s); color: var(--text-2); }
+.mapcard__k { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--text-3); }
+.mapcard__k i { width: 8px; height: 8px; border-radius: 50%; background: #0f172a; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #0f172a; }
+.mapcard__t { font-size: var(--fs-m); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mapcard__row { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mapcard__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.mapcard__dot--hit { background: #dc2626; }
+.mapcard__dot--next { border: 1.5px dashed #d97706; }
+/* the key's new marks */
+.k-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--pin-med); border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.6); }
+.k-name, .k-card { font-style: normal; font-size: 9.5px; font-weight: 600; padding: 1px 5px; border-radius: 5px; white-space: nowrap; }
+.k-name { color: #fff; background: #0f172a; }
+.k-card { color: var(--text-2); background: var(--panel); border: 1px solid var(--line-2); }
+/* the card above, the map's buttons in a row under it */
+.map__chips, .mc:not(.is-fullmap) .map__chips { flex-direction: column; align-items: flex-start; gap: 6px; max-width: calc(100% - 20px); }
+.map__chiprow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mapcard { max-width: min(520px, 100%); }
+.mapcard__row { align-items: flex-start; white-space: normal; line-height: 1.4; }
+.mapcard__row .mapcard__dot { margin-top: 5px; }
