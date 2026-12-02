@@ -303,13 +303,17 @@ async def post_task(body: TaskCreate):
     _check_task(body.priority, None)
     data = body.model_dump()
     if body.suggestion_id:
-        # what the AI recommended for this incident when the commander decided (measured, never enforced)
+        # what the console recommended for this incident when the commander decided (the life-first rule, explained
+        # by the AI), and what the AI picked by itself: measured, never enforced
         state = store.state()
-        picks = assistant.status(state).get("picks", {})
+        status = assistant.status(state)
+        picks, choices = status.get("picks", {}), status.get("ai_choices", {})
         suggestion = next((s for s in state["suggested_tasks"] if s["id"] == body.suggestion_id), None)
         incident = next((e["incident_id"] for e in state["events"] if suggestion and e["id"] in suggestion["event_ids"]), None)
         if incident in picks:
-            data["ai_pick"] = {"suggestion_id": picks[incident], "followed": picks[incident] == body.suggestion_id}
+            own = (choices.get(incident) or {}).get("suggestion_id")
+            data["ai_pick"] = {"suggestion_id": picks[incident], "followed": picks[incident] == body.suggestion_id,
+                               "ai_own": own, "took_ai_own": own is not None and own == body.suggestion_id}
     try:
         task = store.create_task(data)
     except KeyError as error:
@@ -383,7 +387,8 @@ _EVAL_CACHE: Dict[str, Any] = {"mtime": None, "summary": None}
 
 def _evaluation() -> Optional[dict]:
     """The offline test of the language model (python3 -m ai.eval_advice writes ai/eval_results.json), summarised
-    for the screen: how often its first recommendation was the "life first" one, its unsafe mistakes, invented
+    for the screen: the console's first action against "life first" (chosen by that rule: a regression check),
+    `ai_own`: how often the model's own blind pick was the life-first task, its would-be unsafe picks, its invented
     numbers or ids, the distinct mistakes and the policy questions a person has to decide. None if never run."""
     try:
         mtime = _EVAL_FILE.stat().st_mtime
@@ -397,6 +402,14 @@ def _evaluation() -> Optional[dict]:
         return None
     acc = d.get("first_action_accuracy") or {}
     checks = d.get("checks") or {}
+    own = d.get("ai_own_choice") or {}
+    own_seen, own_mistakes = set(), []
+    for m in own.get("mistakes") or []:
+        key = (m.get("scenario"), m.get("incident_id"), m.get("pick"))
+        if key not in own_seen:
+            own_seen.add(key)
+            own_mistakes.append(dict({k: m.get(k) for k in ("scenario", "incident", "kind", "gold_task", "pick_task")},
+                                     reason=(m.get("reason") or "")[:160]))
     seen, mistakes = set(), []
     for m in d.get("mistakes") or []:
         key = (m.get("scenario"), m.get("incident_id"), m.get("pick"))
@@ -414,6 +427,10 @@ def _evaluation() -> Optional[dict]:
         "sentences_checked": checks.get("sentences_checked"),
         "runs_disagree": (d.get("runs_disagree") or {}).get("incidents"), "seconds": d.get("seconds"),
         "mistakes": mistakes[:6], "open_questions": [q.get("question") for q in d.get("open_questions") or []],
+        # the model's own blind pick where there was a real choice (shown as agreement or disagreement, never applied)
+        "ai_own": {"with_a_choice": own.get("with_a_choice"), "unsafe": own.get("unsafe"),
+                   "unsafe_chances": own.get("unsafe_chances"), "agrees": own.get("agrees_with_the_rule"),
+                   "named_none": own.get("named_none"), "mistakes": own_mistakes[:6]} if own else None,
         "field": {k: {x: (field.get(k) or {}).get(x) for x in ("messages", "applied", "applied_right", "applied_wrong", "by_agreement")}
                   for k in ("easy", "hard") if field.get(k)},
     }

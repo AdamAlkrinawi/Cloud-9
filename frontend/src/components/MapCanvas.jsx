@@ -445,17 +445,18 @@ export default function MapCanvas({
       else map.flyToBounds(b, { ...opts, duration: 0.9 })
     }, 80)
     return () => clearTimeout(t)
-  }, [incident?.id, unitId, wide, flyKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [incident?.id, unitId, wide, flyKey, drawerOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const unplaced = events.filter((e) => !e.location)
   const counts = Object.fromEntries(LEVELS.map((l) => [l, events.filter((e) => e.location && !CLOSED.has(e.status) && eventLevel(e) === l).length]))
   const legend = (
     <div className="legend glass" role="group" aria-label="מקרא וסינון לפי חומרה">
+      <span className="legend__title" title="הנקודות על המפה: דיווחים, לפי החומרה של כל דיווח">דיווחים</span>
       {LEVELS.map((l) => (
         <button type="button" key={l} className={`legend__item${levels.includes(l) ? '' : ' is-off'}`}
           aria-pressed={levels.includes(l)} onClick={() => onToggleLevel?.(l)} disabled={!onToggleLevel}
           title={levels.includes(l) ? `הסתרת דיווחים ברמה ${LEVEL_HE[l]}` : `הצגת דיווחים ברמה ${LEVEL_HE[l]}`}>
-          <i className={`dot dot--${l}`} /> {LEVEL_HE[l]} <span className="num">{counts[l]}</span>
+          <i className={`dot dot--${l}`} /> {LEVEL_HE[l]}{counts[l] > 0 && <> <span className="num">{counts[l]}</span></>}
         </button>
       ))}
       <span className="legend__sep" aria-hidden="true" />
@@ -482,7 +483,6 @@ export default function MapCanvas({
         <header className="maphead">
           <span className="maphead__icon" aria-hidden="true"><Icon name="map" size={16} /></span>
           <h2 className="maphead__title">מפה מבצעית</h2>
-          <span className="maphead__live"><i />חי</span>
           {legend}
           <span className="grow" />
           {unplacedChip}

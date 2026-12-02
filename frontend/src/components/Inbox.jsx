@@ -6,6 +6,8 @@ import {
 import { Spinner } from './icons'
 
 const PRIO = { critical: 0, high: 1, normal: 2 }
+// life first (life_rank), as the state lists suggested_tasks: the first one is the system's recommendation
+const lifeOrder = (a, b) => (a.life_rank ?? 99) - (b.life_rank ?? 99) || (PRIO[a.priority] ?? 3) - (PRIO[b.priority] ?? 3)
 
 // What is waiting for the commander, in one place: reports not forwarded yet (with what the AI suggests), radio
 // messages the AI could not place, what was forwarded and is waiting for the body that got it; where every unit
@@ -21,11 +23,11 @@ export default function Inbox({ state, current, clockOffset, onOpenIncident, onP
   const inField = state.tasks.filter((t) => isOpenTask(t) && t.field)
   const forecast = [...(state.forecast || [])].sort((a, b) => a.within_minutes - b.within_minutes)
   const count = toClassify.length + decisions.length + noUnit.length
-  // on half a screen the map is small: the list opens on demand
+  // docked in the operations column it is always open; only on a phone-sized screen it opens on demand
   const [opened, setOpen] = useState(false)
-  const [wide, setWide] = useState(() => window.matchMedia?.('(min-width: 1181px)').matches ?? true)
+  const [wide, setWide] = useState(() => window.matchMedia?.('(min-width: 761px)').matches ?? true)
   useEffect(() => {
-    const m = window.matchMedia?.('(min-width: 1181px)')
+    const m = window.matchMedia?.('(min-width: 761px)')
     if (!m) return undefined
     const f = () => setWide(m.matches)
     m.addEventListener('change', f)
@@ -121,12 +123,13 @@ export default function Inbox({ state, current, clockOffset, onOpenIncident, onP
   )
 }
 
-// An incident whose reports nobody forwarded yet: what the AI suggests (its pick for the incident, else the most
-// urgent prepared task), to whom, and how long the report has waited. One click forwards it.
+// An incident whose reports nobody forwarded yet: the recommended task (life first), to whom, and how long the report
+// has waited; marked when the local AI, choosing by itself, would start with another task. One click forwards it.
 function ForwardRow({ inc, state, byId, pending, current, onOpen, toast }) {
   const lvl = incidentLevel(inc, byId)
-  const aiPick = pending.find((s) => s.id === state.assistant?.picks?.[inc.id])
-  const pick = aiPick || [...pending].sort((a, b) => (PRIO[a.priority] ?? 3) - (PRIO[b.priority] ?? 3))[0]
+  const pick = [...pending].sort(lifeOrder)[0]
+  const own = state.assistant?.ai_choices?.[inc.id]
+  const aiDiffers = own && own.agrees === false
   const first = inc.event_ids.map((id) => byId[id]?.timestamp).filter(Boolean).sort()[0]
   const waited = minutesSince(state, first)
   const [busy, setBusy] = useState(false)
@@ -146,9 +149,10 @@ function ForwardRow({ inc, state, byId, pending, current, onOpen, toast }) {
         <span className="inrow__main">
           <span className="inrow__title">{inc.label}</span>
           <span className="inrow__sub">
-            {aiPick ? 'ה-AI מציע' : 'מוכן'}: {pick.agency ? `ל${pick.agency.name}` : pick.title}
+            מומלץ: {pick.agency ? `ל${pick.agency.name}` : pick.title}
             {waited != null && waited > 0 ? ` · ממתין ${waited} דק׳` : ''}
           </span>
+          {aiDiffers && <span className="inrow__ai" title={`ה-AI היה מתחיל ב: ${own.title}${own.reason ? ` · ${own.reason}` : ''}`}>ה-AI חולק</span>}
         </span>
       </button>
       <button type="button" className="btn btn--sm" disabled={busy} onClick={forward} title={`${pick.title} → ${pick.agency?.name || ''}`}>

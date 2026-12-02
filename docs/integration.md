@@ -136,6 +136,8 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
     "id": "hotline-backup:svc-hotline",
     "title": "העברת המוקד לקווים חלופיים", "priority": "critical",
     "event_ids": ["E3"], "reason": "מוקד עירוני: מושבת",
+    "life_rank": 13, "life_kind": "lifeline",
+    "life_why": "התושבים לא מגיעים למוקד: מי שבסכנה לא יכול לבקש עזרה.",
     "suggested_resource_id": "res-backup-hotline",
     "suggested_resource_name": "מוקד חלופי (קווי טלפון רגילים)",
     "resource_type": "backup_facility",
@@ -151,7 +153,7 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
     "created_at": "2026-12-03T10:23:00+02:00"
   }],
   "resources": [{ "id": "res-generator-d", "type": "generator", "name": "גנרטור נייד", "status": "available" }],
-  "city": { "name": "עיר הדגמה", "center": { "lat": 31.252, "lng": 34.791 }, "population": 210000, "map": null },
+  "city": { "name": "באר שבע", "center": { "lat": 31.252, "lng": 34.791 }, "population": 210000, "map": null },
   "timeline": [{
     "seq": 4, "time": "2026-12-03T10:19:00+02:00", "type": "forecast",
     "text": "תחזית: מוקד עירוני: כנראה כבר נפגע, בלי שהתקבל דיווח ...",
@@ -163,7 +165,10 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
     "pending_suggestions": 7,
     "unverified_event_ids": ["E7"]
   },
-  "assistant": { "enabled": true, "model": "gemma4:latest", "writing": "briefing", "last_seconds": 25.3 }
+  "assistant": { "enabled": true, "model": "gemma4:e2b", "writing": "briefing", "last_seconds": 2.1,
+                 "picks": { "INC-E1": "hotline-backup:svc-hotline" },
+                 "ai_choices": { "INC-E1": { "suggestion_id": "contain-cyber:INC-E1", "title": "...",
+                                             "agrees": false, "reason": "..." } } }
 }
 ```
 
@@ -184,17 +189,18 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
 | `confidence.flags` | `unverified`, `needs_verification`, `suspected_disinformation`, `suspected_prompt_injection` (הטקסט נותן הוראות למודל; הוודאות יורדת ל-0.1 והטקסט לא נשלח למודל), `suspected_flooding` (4 עותקים ומעלה של אותו דיווח ממקורות חלשים) |
 | `duplicate_of` | דיווחים על אותו דבר (אותו סוג, אותו מקום, דקות זה מזה). עותקים נספרים פעם אחת ב"תקרית מתרחבת": עשר שיחות על אותו בניין הן דיווח אחד. |
 | `city` | העיר של התרחיש: `name`, `center`, `population`, ו-`map` (נתיב למפה אמיתית ב-`frontend/public`, או `null`) |
-| `assistant` | מה עושה ה-AI עכשיו: `enabled`, `model`, `writing` (`briefing`, `advice:<incident>` או `null`), `last_seconds`, ו-`picks`: לכל תקרית שה-AI כבר כתב לה המלצה (על העובדות הנוכחיות שלה), המשימה המוכנה שהוא ממליץ עליה (`suggestion_id`). כך המסוף אומר "ה-AI מציע להעביר ל..." על דיווח שעוד לא הועבר |
+| `assistant` | מה עושה ה-AI עכשיו: `enabled`, `model`, `writing` (`briefing`, `advice:<incident>` או `null`), `last_seconds`; ולכל תקרית שכבר נכתבה לה המלצה (על העובדות הנוכחיות שלה): `picks`, המשימה הראשונה המומלצת (`suggestion_id`, נבחרה לפי "חיי אדם קודם"), ו-`ai_choices`, המשימה שה-AI בחר בעצמו, בלי לראות את בחירת הכלל (`{suggestion_id, title, agrees, reason}`, רק כשהייתה בחירה אמיתית). כך המסוף אומר מה להעביר קודם, ואיפה ה-AI היה מתחיל אחרת (מוצג, לא מוחל) |
 | `services[].kind`, `serves` | מהתרחיש: סוג האתר (`power`, `water`, `health`, `comms`, `control`, `transport`) והשכונות שהוא מספק (`["*"]` = כל העיר, `[]` = אף אחת ישירות, כמו מערכת בקרה) |
 | `services[].if_down` | לאתר קריטי (חשמל, מים, בריאות, תקשורת, עם מיקום): מה קורה בשעה הקרובה אם הוא נופל עכשיו. `scope`: `city` (75% מהתושבים ומעלה), `half` (35% ומעלה), `areas`, `none`; `residents` (בשכונות שהשירות שלהן נופל, כל אחת פעם אחת); `areas`; `services[]` (כל שירות שהנפילה מגיעה אליו: `within_minutes`, `level`, `chain`). אותה הדמיה כמו התחזית, בלי AI |
 | `dependencies` | התלויות בין השירותים כמו בתרחיש: `from`, `to`, `impact`, `delay_min`, `backup_min`, `note`. גרף התלויות מציג אותן כשמעמידים את העכבר על חץ |
 | `services[].zone_m` | רדיוס האזור הרגיש סביב אתר קריטי (400 מ׳). במפה: קו מקווקו |
 | `events[].near_sites` | אתרים קריטיים שדיווח פיזי (קטגוריה `emergency` או `security`) קרוב אליהם ולא מזכיר אותם: `service_id`, `name`, `kind`, `metres`, `weight` (1 עד 150 מ׳, 0.5 ב-400 מ׳), `residents`, `scope`. הציון לוקח את קריטיות האתר ואת התושבים שתלויים בו לפי המשקל, וההסבר אומר את זה ("122 מ׳ מתחנת המשנה הצפונית: אם ייפגע..."). חוקי `site-check-power` ו-`site-check-water` מציעים בדיקת האתר מול חברת החשמל או תאגיד המים |
 | `continuity` | רציפות תפקודית: `services` (`ok`, `at_risk`, `degraded`, `down`, `total`), `without_power`, `without_water` (תושבים, לפי השכונות), `next` (השירות הבא שהתחזית צופה שייפגע, ובעוד כמה דקות) |
-| `models.llm` | מודל השפה המקומי, נמדד מאז ההפעלה: `model`, `outputs`, `sentences_checked`, `sentences_rejected` (מספר או מזהה שלא במצב), `outputs_rejected` (תשובה שלא שימשה), `median_seconds`, ו-`evaluation`: הבדיקה הלא-מקוונת מ-`ai/eval_results.json` (`python3 -m ai.eval_advice`), או `null` |
+| `models.llm` | מודל השפה המקומי, נמדד מאז ההפעלה: `model`, `outputs`, `sentences_checked`, `sentences_rejected` (מספר או מזהה שלא במצב), `outputs_rejected` (תשובה שלא שימשה), `own_choice` (`agree`, `disagree`: הבחירה העיוורת של ה-AI מול הכלל), `median_seconds`, ו-`evaluation`: הבדיקה הלא-מקוונת מ-`ai/eval_results.json` (`python3 -m ai.eval_advice`), או `null`. ב-`evaluation`: `accuracy` בודק שהפעולה הראשונה במסוף היא של "חיי אדם קודם" (נבחרת לפי הכלל, בדיקת רגרסיה), ו-`ai_own` מודד את ה-AI עצמו: `with_a_choice` (כמה פעמים הבחירה העיוורת שלו הייתה המשימה של הכלל), `unsafe`, `unsafe_chances`, `agrees`, `named_none`, `mistakes` |
 | `models.link.live`, `models.danger.live` | עכשיו: כמה זוגות נבדקו וחוברו, ו-`close_calls` (החלטות שקרובות לסף, לבדוק פעמיים); כמה דיווחים התאימו לסוג קריאת 911 |
-| `quality` | נספר מאז תחילת התרחיש: `radio` (הודעות לפי רמת הסכמה, כמה הוחלו לבד, כמה הגיעו למפקד, כמה פעמים המפקד תיקן את הניחוש של ה-AI) ו-`commander` (`followed_ai`, `chose_other`: האם ההעברה הייתה ההמלצה של ה-AI) |
-| `tasks[].ai_pick` | מה ה-AI המליץ באירוע ברגע ההחלטה, ו-`followed` (נמדד, לא נאכף), או `null` |
+| `quality` | נספר מאז תחילת התרחיש: `radio` (הודעות לפי רמת הסכמה, כמה הוחלו לבד, כמה הגיעו למפקד, כמה פעמים המפקד תיקן את הניחוש של ה-AI) ו-`commander` (`followed_ai`, `chose_other`: האם ההעברה הייתה ההמלצה, כלומר המשימה של "חיי אדם קודם" שה-AI הסביר; `ai_disagreed`: החלטות שבהן הבחירה העיוורת של ה-AI הייתה אחרת; `took_ai_own`: מתוכן, כמה פעמים המפקד בחר בדרך של ה-AI) |
+| `tasks[].ai_pick` | ההמלצה באירוע ברגע ההחלטה (`suggestion_id`) ו-`followed`; `ai_own`, הבחירה העיוורת של ה-AI (או `null`), ו-`took_ai_own` (נמדד, לא נאכף), או `null` |
+| `suggested_tasks[].life_rank`, `life_kind`, `life_why` | הסדר "חיי אדם קודם" מ-`backend/playbook.json`: `life_rank` (1 = קודם), `life_kind` (`life` = אנשים בסכנה עכשיו, `lifeline` = שירות שמחזיק אנשים בחיים, `other`), `life_why` (הנימוק, מוצג למפקד). הרשימה ממוינת לפי `life_rank`, אחר כך עדיפות, אחר כך ציון הסיכון. הפעולה הראשונה בתקרית היא ההצעה שלה עם ה-`life_rank` הנמוך ביותר |
 | `city.areas` | השכונות ומספר התושבים בכל אחת: הערכה לפי שטח הבניינים למגורים במפת OpenStreetMap (`data/maps/area_population.py`) |
 | `agencies` | הגורמים שאפשר להעביר אליהם דיווח (`backend/agencies.json`): `id`, `name`, `desk`, `resource_types` (סוגי היחידות שלהם) |
 | `tasks[].forward` | `null` למשימה שהמפקד שלח אליה יחידה בעצמו. למשימה שהועברה: `agency_id`, `agency`, `sent_at`, `ack` (`null` עד שהגורם עונה; אחר כך `time`, `unit_id` או `null` אם הדיווח בתור, `text`) |
@@ -265,7 +271,7 @@ ws.onmessage = (msg) => {
 | מה צפוי לקרות | `forecast[]` לפי `within_minutes`: השירות, מתי, `chain` (דרך אילו שירותים), `confidence` |
 | תחקיר | `GET /debrief` (או `?incident_id=` לאירוע אחד): `counts`, `incidents[]` (`first_report`, `forwarded_to`, `minutes_to_forward`, `minutes_to_answer`, `minutes_to_arrival`, `open` = לא הועבר), `forecast[]` (מתי נכנס לתחזית, מתי דווח, `lead_minutes`), `lessons[]`. מציר הזמן, מהדיווחים ומהמשימות בלבד, בלי AI (`backend/debrief.py`) |
 | תדריך ה-AI | `GET /briefing`. לקרוא שוב אחרי כל הודעה ב-`/live`. `headline` היא שורת הסיכום: המצב בכמה מילים, ו"מומלץ קודם (Q1): ..." שהיא אותה המלצה שה-AI נתן לתקרית הדחופה ביותר; `pending: true` = המודל עוד כותב, מוצג בינתיים תדריך הגיבוי. |
-| מה עושים בתקרית | `GET /incidents/{id}/advice`: מה לעשות עכשיו. `options[0]` היא ההמלצה (`title`, `why`, `steps`, `procedure`, `resource_type`, ו-`suggestion_id`: המשימה מ-`suggested_tasks` שמבצעת אותה, או `null`); `options[1]` אם יש, החלופה (גם ב-`alternative`); `caution`; `conflicts` (משימה בתקרית שלא נשארה לה יחידה פנויה). אישור: עם `suggestion_id`, `POST /tasks` עם `suggestion_id`; בלי, `POST /tasks` עם `title`. השרת כותב מראש את ההמלצות לתקריות הדחופות, אז בדרך כלל התשובה מיידית; אחרת כמה שניות. |
+| מה עושים בתקרית | `GET /incidents/{id}/advice`: מה לעשות עכשיו. `options[0]` היא ההמלצה (`title`, `why`, `steps`, `procedure`, `resource_type`, ו-`suggestion_id`: המשימה מ-`suggested_tasks` שמבצעת אותה, או `null`). כשיש לתקרית משימות מוכנות, `options[0]` היא זו שהכלל "חיי אדם קודם" בחר (`chosen_by: "life_first"`, והנימוק שלו ב-`life_why`); ה-AI רק מסביר אותה (`why`). `ai_choice`: המשימה שה-AI בחר בעצמו לפני שראה את בחירת הכלל (`{suggestion_id, title, agrees, reason}`, או `null` כשהייתה רק משימה אחת): מוצגת, לא מוחלת. `source: "ai"` = ה-AI כתב ונבדק; `"procedures"` = הנימוק של הכלל וצעדי הנוהל, בלי מילים של ה-AI (המודל כבוי, או שההסבר שלו לא עבר את הבדיקה). בלי משימות מוכנות, `chosen_by: "model"`: ה-AI ממליץ מהנהלים; `options[1]` אם יש, החלופה (גם ב-`alternative`); `caution`; `conflicts` (משימה בתקרית שלא נשארה לה יחידה פנויה). אישור: עם `suggestion_id`, `POST /tasks` עם `suggestion_id`; בלי, `POST /tasks` עם `title`. השרת כותב מראש את ההמלצות לתקריות הדחופות, אז בדרך כלל התשובה מיידית; אחרת כמה שניות. |
 | שאלה לעוזר | `POST /ask` עם `{"question": "..."}` (עד 300 תווים). תשובה: `answer`, `event_ids`, `procedures`, `source` (`ai`, או `none` כשאין מודל או שהתשובה לא עברה את הבדיקה). 5 עד 30 שניות. |
 | יחידות על המפה | `resources[]` בבסיס; יחידה עם משימה פתוחה: לפי `tasks[].field` (על `route`, בהתקדמות `trip` לפי `server_ms`), `phase` לצבע ולמילה |
 | אישור הגעה | `summary.arrivals_to_confirm` → חלון קופץ, `POST /tasks/{id}/arrival` |
@@ -306,7 +312,7 @@ fetch("http://localhost:8000/scenario/reset", { method: "POST" });
 | קובץ | מה עושה |
 |---|---|
 | `ai/briefing.py` | `build_briefing(state)`: הקוד בונה את השלד מה-state (סדר, מזהים, מספרים), המודל המקומי רק מנסח מחדש את המשפטים |
-| `ai/advice.py` | `build_advice(state, incident_id)`: שליפת נהלים לתקרית מהמאגר, והמודל אומר מה לעשות עכשיו: פעולה אחת, למה, 2-3 צעדים מהנוהל, המשימה המוכנה שמבצעת אותה, וחלופה. תשובה קצרה בכוונה, כדי שמודל קטן יענה בכמה שניות |
+| `ai/advice.py` | `build_advice(state, incident_id)`: שליפת נהלים לתקרית מהמאגר. הפעולה הראשונה היא המשימה המוכנה הראשונה לפי "חיי אדם קודם" (`life_rank`), בלי מודל. כשיש בחירה אמיתית, המודל קודם בוחר בעצמו בלי לראות את בחירת הכלל (`ai_choice`, מוצג למפקד, לא מוחל), ואז מסביר למה הפעולה שנבחרה קודמת ולפי איזה נוהל. 2-3 צעדים מהנוהל, וחלופה (המשימה הבאה). שתי תשובות קצרות, כשנייה כל אחת עם מודל קטן. נמדד ב-`ai/eval_advice.py`: לבד, ה-AI בחר את המשימה של הכלל ב-10 וב-14 מ-24 בחירות אמיתיות (שתי הרצות של הבדיקה), ולכן הוא לא בוחר |
 | `ai/ask.py` | `answer(state, question)`: שאלה חופשית של המפקד, תשובה מה-state ומהמאגר. תשובה שלא עוברת את בדיקת המספרים והמזהים לא מוצגת |
 | `ai/knowledge.py` | מאגר הנהלים: `ai/knowledge_base/playbooks/*.md` מפוצלים לקטעים ונשמרים ב-SQLite עם אינדקס טקסט מלא (FTS5). `python3 -m ai.knowledge "בניין קרס"` מראה מה נשלף |
 
@@ -369,7 +375,7 @@ curl -X POST http://localhost:8000/events -H "Content-Type: application/json" -d
 - כל קובץ JSON ב-`data/scenarios/` עם `scenario_id` מופיע ב-`GET /scenarios` (`scenario_id`, `title`, `events` = כמה דיווחים כתובים בו, `driven_by`, `active`). `driven_by: "simulator"` אומר שאין בו דיווחים כתובים: הסימולטור כותב אותם, ולכן "הפעלה" במסוף פותחת את הסימולטור.
 - `POST /scenario/start?scenario_id=<id>` מאפס, עובר לתרחיש הזה ומזרים את האירועים שלו לפי ה-`timestamp`. בלי `scenario_id`, התרחיש הפעיל רץ שוב.
 - `POST /scenario/reset?scenario_id=<id>` עובר לעיר של התרחיש (שירותים, משאבים) בלי לשלוח אירועים, ו-`GET /scenarios/<id>` מחזיר את הקובץ כולו. כך עובד הסימולטור התלת-ממדי: הוא שולח את האירועים בעצמו, בקצב של ההדמיה.
-- התרחישים: `scenario-1020` (חמישה דיווחים בבת אחת, כולל מתקפת כופרה שה-SOC זיהה; "עיר הדגמה") `scenario-quake` (רעידת אדמה בבאר שבע האמיתית: 13 דיווחים ב-4 דקות שהופכים ל-9 תקריות, כולל קריסה במכללת סמי שמעון) ו-`scenario-missiles` (מטח טילים על באר שבע עם טילים מתפצלים וכיפת ברזל; `"driven_by": "simulator"` ו-`"events": []`: אין דיווחים כתובים מראש, הסימולטור התלת-ממדי כותב כל דיווח ממה שקרה בו: איפה נפל כל טיל או תת-חימוש, מה נפגע ומה יורט. הפרמטרים של ההדמיה בסעיף `attack` של הקובץ, והמוצר לא קורא אותו).
+- התרחישים: `scenario-1020` (חמישה דיווחים בבת אחת, כולל מתקפת כופרה שה-SOC זיהה, במרכז באר שבע ובשכונה ד׳) `scenario-quake` (רעידת אדמה בבאר שבע האמיתית: 13 דיווחים ב-4 דקות שהופכים ל-9 תקריות, כולל קריסה במכללת סמי שמעון) ו-`scenario-missiles` (מטח טילים על באר שבע עם טילים מתפצלים וכיפת ברזל; `"driven_by": "simulator"` ו-`"events": []`: אין דיווחים כתובים מראש, הסימולטור התלת-ממדי כותב כל דיווח ממה שקרה בו: איפה נפל כל טיל או תת-חימוש, מה נפגע ומה יורט. הפרמטרים של ההדמיה בסעיף `attack` של הקובץ, והמוצר לא קורא אותו).
 - **מפה אמיתית:** תרחיש יכול לכתוב `"map": "maps/beersheva.json"`. ה-state מחזיר אותו ב-`city.map`, ולוח הבקרה והסימולטור מציירים את העיר האמיתית מתחת לאירועים. הקובץ נוצר מ-OpenStreetMap עם `python3 data/maps/fetch_beersheva.py` (מוריד כ-9MB, כותב כ-1.4MB; `--offline` בונה מחדש מההורדה האחרונה). יחידות: דצימטרים מזרחה (x) וצפונה (y) ממרכז העיר. רישיון ODbL: כל מסך שמציג את המפה כותב "© OpenStreetMap contributors".
 - `raw.osm_building` באירוע (אופציונלי, בתוך `raw` של הסכמה) מצביע על הבניין האמיתי שהדיווח עליו; המפה צובעת אותו, והסימולטור מפיל אותו.
 - תרחיש חדש צריך את אותו מבנה כמו `scenario-1020.json`: `scenario_id`, `city`, `services`, `dependencies`, `resources`, `events`.
@@ -401,4 +407,4 @@ cd frontend && npm run build
 
 - **איזה מודל שפה.** ממומש עם מודל מקומי קטן (`gemma4:e2b` ב-Ollama, D9, D13). אפשר להחליף מודל במשתנה סביבה; זה משפיע רק על `ai/`.
 - **אישור התוכן עם מומחה התוכן.** משקלות הציון, מספרי הקשתות וחוקי ה-playbook הם הערכה. מודל הקישור אומן על תרחישים מדומים, כי אין דאטה אמיתי מתויג.
-- **משימות מה-AI.** ההצעות הקבועות באות מה-playbook (`suggested_tasks`). ההמלצה של ה-AI לתקרית מצביעה על אחת מהן (`suggestion_id`) כשהיא מתאימה, ואז האישור הוא של המשימה המוכנה עם היחידה שלה. המלצה בלי `suggestion_id` נכנסת כמשימה ידנית (`POST /tasks` עם `title`).
+- **משימות מה-AI.** ההצעות הקבועות באות מה-playbook (`suggested_tasks`), והפעולה הראשונה בתקרית נבחרת מהן לפי "חיי אדם קודם" (`life_rank`, D20); ה-AI מסביר אותה ואומר מה הוא היה בוחר. רק בתקרית בלי משימה מוכנה ההמלצה היא של ה-AI, בלי `suggestion_id`, ונכנסת כמשימה ידנית (`POST /tasks` עם `title`). את הסדר צריך לאשר עם מומחה התוכן: ארבע שאלות פתוחות ב-`OPEN_QUESTIONS` של `ai/eval_advice.py`.

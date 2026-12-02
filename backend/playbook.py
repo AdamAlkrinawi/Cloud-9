@@ -107,7 +107,9 @@ def suggest(state: dict, resources: Dict[str, dict], tasks: List[dict], what_if=
                 })
 
     found = [f for f in found if f["id"] not in handled]
-    found.sort(key=lambda f: (PRIORITY_ORDER.get(f["rule"].get("priority", "normal"), 2),
+    # life first (playbook.json life_rank), then priority, then the ML's risk score. In this order units are given
+    # out, so the most life-critical task gets the nearest free unit; and the first one is the incident's first action.
+    found.sort(key=lambda f: (f["rule"].get("life_rank", 99), PRIORITY_ORDER.get(f["rule"].get("priority", "normal"), 2),
                               -f["lead"]["risk"]["score"]))
 
     taken: set = set()
@@ -141,6 +143,8 @@ def suggest(state: dict, resources: Dict[str, dict], tasks: List[dict], what_if=
             "action": rule.get("action"),
             "impact": None,
             "agency_id": rule.get("agency"),       # the store turns it into `agency` (who the report goes to)
+            # life first: 1 = most life-critical; life / lifeline (a service that keeps people alive) / other; and why
+            "life_rank": rule.get("life_rank", 99), "life_kind": rule.get("life_kind"), "life_why": rule.get("life_why"),
         }
         if rule.get("action") and what_if:
             result = what_if([rule["action"]])

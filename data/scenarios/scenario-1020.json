@@ -2,7 +2,7 @@
   "scenario_id": "scenario-1020",
   "title": "10:20 — חמישה דיווחים בבת אחת",
   "description": "תרחיש הדגמה בעיר בדויה. הקואורדינטות הן להצגה על מפה בלבד. חמשת הדיווחים הראשונים (E1–E5) מבוססים על התרחיש בהגדרת האתגר; E6–E7 הם הרחבות שלנו.",
-  "city": { "name": "עיר הדגמה", "center": { "lat": 31.252, "lng": 34.791 }, "population": 210000 },
+  "city": { "name": "באר שבע", "center": { "lat": 31.252, "lng": 34.791 }, "population": 210000 },
 
   "services": [
     { "id": "svc-hotline", "name": "מוקד עירוני", "criticality": 5, "population_served": 210000, "location": { "lat": 31.251, "lng": 34.788, "area": "מרכז" } },

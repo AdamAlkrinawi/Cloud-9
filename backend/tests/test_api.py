@@ -352,7 +352,9 @@ class Api(unittest.TestCase):
         self.assertEqual(rules["mass-casualty:INC-Q9"], "res-mda-2")      # the team next to Soroka
         self.assertEqual(rules["generator-pump-d:svc-water-pump-d"], "res-generator-d")   # forecast only
         self.assertEqual(rules["hotline-backup:svc-hotline"], "res-backup-hotline")
-        self.assertIsNone(rules["quake-public-guidance:INC-Q1"])          # the spokesperson is taken
+        # life first: the one spokesperson gives the aftershock guidance (people's safety); the fake post waits
+        self.assertEqual(rules["quake-public-guidance:INC-Q1"], "res-spokesperson")
+        self.assertIsNone(next(v for k, v in rules.items() if k.startswith("deny-fake:")))
         self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
 
     def test_missile_city_turns_a_salvo_into_tasks_per_site(self):
@@ -555,6 +557,30 @@ class BackgroundAssistant(unittest.TestCase):
         module.DEBOUNCE_S = 0.05
         asyncio.run(scenario())
         self.assertEqual(announced, ["briefing"])
+
+    def test_the_ais_blind_pick_is_kept_when_its_explanation_failed(self):
+        from backend.store import Store
+        store = Store()
+        store.reset("scenario-1020")
+        for event in sorted(store.scenario["events"], key=lambda e: e["timestamp"]):
+            store.add_event(event)
+        state = store.state()
+        choice = {"suggestion_id": "contain-cyber:INC-E1", "title": "בידוד", "agrees": False, "reason": ""}
+
+        async def announce(reason):
+            pass
+
+        async def scenario():
+            assistant = Assistant(lambda: state, announce, enabled=True)
+            failed = {"source": "procedures", "error": "the recommendation failed the checks: number not in the state",
+                      "options": [{"suggestion_id": "hotline-backup:svc-hotline"}], "ai_choice": choice}
+            assistant._load = lambda module, name: (lambda s, i: failed) if module == "ai.advice" else None
+            await assistant.advise("INC-E1", state)
+            status = assistant.status(state)
+            self.assertEqual(status["ai_choices"], {"INC-E1": choice})      # the inbox can say "the AI disagrees"
+            self.assertEqual(status["picks"], {})                           # a fallback is not cached as advice
+            self.assertEqual(assistant.quality()["own_choice"], {"agree": 0, "disagree": 1})
+        asyncio.run(scenario())
 
 
 if __name__ == "__main__":

@@ -146,11 +146,22 @@ def plain(text: str) -> str:
     return re.sub(r"\s{2,}", " ", text).strip()
 
 
+_NEGATIONS = {"אין", "ללא", "בלי", "לא", "אינם", "אינה", "אינו"}
+
+
 def _terms(text: str) -> List[str]:
-    """Query words: no stop words, no digits, Hebrew prefixes stripped as an extra variant."""
+    """Query words: no stop words, no digits, Hebrew prefixes stripped as an extra variant. The word after a
+    negation is not searched for: "אין נפגעים" (no casualties) must not bring the mass-casualty procedure."""
     out: List[str] = []
+    negated = False
     for word in re.findall(r"[\w֐-׿׳״\"]+", text or ""):
         word = word.strip("׳״\"").lower()
+        if negated:
+            negated = False
+            continue
+        if word in _NEGATIONS:
+            negated = True
+            continue
         if len(word) < 3 or word in _STOP or word.isdigit():
             continue
         variants = [word]

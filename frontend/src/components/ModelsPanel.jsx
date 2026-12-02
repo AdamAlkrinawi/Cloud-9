@@ -1,25 +1,30 @@
+import { useEffect, useState } from 'react'
+import { get } from '../api'
 import { num, pct } from '../util'
 import { Icon } from './icons'
 
 // How far to trust each model, on one panel: what it is, how it was tested, and what it got wrong since the
-// scenario started. Measured, not claimed: the numbers come from the model files (state.models), the offline
-// tests (ai/eval_results.json) and live counts (state.models.llm, state.quality). In wartime a wrong recommendation
+// scenario started. Measured, not claimed: every number comes from the model files (state.models), the offline
+// tests (ai/eval_results.json, summarised in state.models.llm.evaluation), live counts (state.models.llm,
+// state.quality) and the debrief (GET /debrief). What was never measured says so. In wartime a wrong recommendation
 // sends a team to A when it is needed at B, so the panel shows the misses, not only the scores.
 export default function ModelsPanel({ state, onClose, onPick }) {
   const m = state.models || {}
   const llm = m.llm || {}
   const ev = llm.evaluation || null
+  const own = ev?.ai_own || null                   // the AI's own blind pick, where there was a real choice
+  const ownLive = llm.own_choice || null           // since the server started: agreed / disagreed with the rule
   const link = m.link || {}
   const danger = m.danger || null
   const radio = state.quality?.radio || {}
   const boss = state.quality?.commander || {}
   const t = link.test || {}
   const base = link.test_rules_baseline || {}
-  const acc = ev?.accuracy || null                 // {right, of, rate}: the first recommendation was the "life first" one
-  const choice = ev?.with_a_choice || null         // the same, only where there was more than one prepared task
   const field = ev?.field || null
   const hardAi = field?.hard?.by_agreement?.ai_only
+  const forecast = useForecastCheck(state)
 
+  const ownMistakes = own?.mistakes || []
   return (
     <section className="models glass" aria-label="המודלים ומה הם טועים">
       <header className="models__head">
@@ -28,25 +33,34 @@ export default function ModelsPanel({ state, onClose, onPick }) {
       </header>
       <div className="models__grid">
         <Model title="מודל שפה מקומי" tag={llm.model ? `${llm.model} · Ollama, על המחשב, בלי אינטרנט` : 'כבוי'}
-          what="מנסח את ההמלצה לכל אירוע, את שורת הסיכום ותשובות לשאלות. כל מספר ומזהה שהוא כותב נבדק מול המצב."
-          tested={acc
-            ? <>{ev.incidents} אירועים × {ev.runs} ריצות ({ev.date?.slice(0, 10)}): ההמלצה הראשונה לפי "חיי אדם קודם" נכונה
-              ב-<b>{acc.right} מתוך {acc.of} ({pct(acc.rate)})</b>{choice ? <>; כשהייתה בחירה אמיתית: {choice.right} מתוך {choice.of} ({pct(choice.rate)})</> : null}.
-              {' '}טעויות מסוכנות (משימה שאינה הצלת חיים כשהייתה כזו): <b>{ev.unsafe_mistakes}{ev.unsafe_chances != null ? ` מתוך ${ev.unsafe_chances} הזדמנויות` : ''}</b>.
-              {' '}מספרים או מזהים מומצאים: {pct(ev.invented_rate)} מתוך {ev.sentences_checked} משפטים.
-              {' '}{ev.runs_disagree === 0 ? 'אותה תשובה בכל הריצות.' : `תשובות שונות בין ריצות ב-${ev.runs_disagree} אירועים.`}</>
-            : 'הבדיקה עוד לא הורצה (python3 -m ai.eval_advice).'}
-          extra={ev?.mistakes?.length > 0 && (
+          what={'לא הוא בוחר את הפעולה הראשונה: היא נבחרת לפי כלל "חיי אדם קודם". הוא מסביר אותה, אומר במה היה מתחיל בעצמו (בחר בלי לראות את הכלל), כותב את שורת הסיכום ועונה לשאלות. כל מספר ומזהה שהוא כותב נבדק מול המצב.'}
+          tested={!ev ? 'הבדיקה עוד לא הורצה (python3 -m ai.eval_advice).'
+            : own?.with_a_choice ? (
+              <>{ev.incidents} אירועים × {ev.runs} ריצות ({ev.date?.slice(0, 10)}): כשבחר בעצמו, בחר את המשימה של "חיי אדם קודם"
+                ב-<b>{own.with_a_choice.right} מתוך {own.with_a_choice.of} בחירות אמיתיות ({pct(own.with_a_choice.rate)})</b>.
+                {' '}טעויות מסוכנות (משימה שאינה הצלת חיים כשהייתה כזו): <b>{own.unsafe ?? 0}{own.unsafe_chances != null ? ` מתוך ${own.unsafe_chances} הזדמנויות` : ''}</b>.
+                {own.named_none ? ` לא ציין משימה תקפה ${own.named_none} פעמים.` : ''}
+                {' '}מספרים או מזהים מומצאים: {pct(ev.invented_rate)} מתוך {ev.sentences_checked} משפטים.
+                {' '}{ev.runs_disagree === 0 ? 'אותה תשובה בכל הריצות.' : ev.runs_disagree != null ? `תשובות שונות בין ריצות ב-${ev.runs_disagree} אירועים.` : ''}</>
+            ) : ev.accuracy ? (
+              <>{ev.incidents} אירועים × {ev.runs} ריצות ({ev.date?.slice(0, 10)}), לפני שהבחירה עברה לכלל: ההמלצה הראשונה שלו הייתה זו של "חיי אדם קודם"
+                ב-<b>{ev.accuracy.right} מתוך {ev.accuracy.of} ({pct(ev.accuracy.rate)})</b>. מספרים או מזהים מומצאים: {pct(ev.invented_rate)}.</>
+            ) : 'אין בבדיקה האחרונה מדידה של הבחירה שלו.'}
+          extra={(ownMistakes.length > 0 || ev?.open_questions?.length > 0) && (
             <details className="models__more">
-              <summary>הטעויות ({ev.mistakes.length}) ושאלות שצריך להכריע</summary>
-              <ul>{ev.mistakes.map((x, i) => (
-                <li key={i}>{x.incident}: {x.pick_task ? <>בחר "{x.pick_task}"</> : <>כתב "{x.said}" (אף משימה מוכנה)</>} במקום "{x.gold_task}"</li>
-              ))}</ul>
-              {ev.open_questions?.length > 0 && <ul className="models__q">{ev.open_questions.map((q, i) => <li key={i}>{q}</li>)}</ul>}
+              <summary>{ownMistakes.length ? `איפה בחר אחרת (${ownMistakes.length}) ` : ''}ושאלות שצריך להכריע</summary>
+              {ownMistakes.length > 0 && (
+                <ul>{ownMistakes.map((x, i) => (
+                  <li key={i}>{x.incident}: {x.pick_task ? <>היה מתחיל ב"{x.pick_task}"</> : <>לא ציין משימה</>} במקום "{x.gold_task}"{x.reason ? ` · ${x.reason}` : ''}</li>
+                ))}</ul>
+              )}
+              {ev?.open_questions?.length > 0 && <ul className="models__q">{ev.open_questions.map((q, i) => <li key={i}>{q}</li>)}</ul>}
             </details>
           )}
           live={[`${num(llm.outputs || 0)} תשובות נבדקו`, `${num(llm.sentences_rejected || 0)} משפטים נפסלו (מספר או מזהה שלא במצב)`,
-            `${num(llm.outputs_rejected || 0)} תשובות לא שימשו: הוצגו המשימה המוכנה והנוהל`, llm.median_seconds != null ? `חציון ${llm.median_seconds} ש׳` : null]} />
+            `${num(llm.outputs_rejected || 0)} תשובות לא שימשו: הוצגו הנימוק של הכלל והנוהל`,
+            ownLive && ownLive.agree + ownLive.disagree > 0 ? `בחר כמו הכלל ב-${ownLive.agree} אירועים, אחרת ב-${ownLive.disagree}` : null,
+            llm.median_seconds != null ? `חציון ${llm.median_seconds} ש׳` : null]} />
         <Model title="קישור דיווחים לאירוע" tag={link.model === 'logistic regression' ? `רגרסיה לוגיסטית · ${link.features} מאפיינים · סף ${pct(link.threshold)}` : 'כללים'}
           what="מחליט אילו דיווחים מתארים את אותו אירוע. החשבון של כל זוג מוצג ב'מה מחובר ולמה'."
           tested={t.f1 != null ? <>תרחישים שלא ראה: דיוק {pct(t.precision)}, כיסוי {pct(t.recall)}, <b>{pct(t.exact_match)}</b> קובצו בדיוק (כללים שנכתבו ביד: {pct(base.exact_match)})</> : null}
@@ -65,21 +79,43 @@ export default function ModelsPanel({ state, onClose, onPick }) {
         )}
         <Model title="מה צפוי לקרות (תגובת שרשרת)" tag="הדמיה על גרף התלויות, לא מודל נלמד"
           what="לכל תלות: כמה חזק הנזק עובר, אחרי כמה דקות, וכמה זמן מחזיק גיבוי. מכאן גם 'אם האתר נפגע' על המפה."
-          tested="על תרחישים מדומים: כל השירותים שאפשר היה לצפות הוזהרו לפני הדיווח (חציון 7.5 דק׳ מראש); המספרים לכל תלות הם הערכה" />
+          tested="אין לה בדיקה אופליין: המספרים לכל תלות הם הערכה של הצוות, לא נלמדו. מה שנמדד הוא הריצה הזאת, כאן למטה."
+          live={[forecast == null ? null
+            : forecast.warned === 0 ? 'עוד לא נכנס שירות לתחזית'
+              : `${forecast.warned} שירותים נכנסו לתחזית; ${forecast.confirmed === 1 ? 'אחד מהם דווח' : `${forecast.confirmed} מהם דווחו`} אחר כך כפגוע${forecast.confirmed === 1 ? '' : 'ים'}${forecast.avgLead != null ? `, ${forecast.confirmed === 1 ? '' : 'בממוצע '}${forecast.avgLead} דק׳ אחרי האזהרה` : ''}`]} />
         <Model title="סיווג הודעות קשר" tag="מודל השפה + כללים"
           what='"בדרך" מוחל לבד רק כשהמודל והכללים מסכימים; כל השאר מגיע אליך.'
           tested={field?.easy
             ? <>{(field.easy.messages || 0) + (field.hard?.messages || 0)} הודעות: מה שהוחל לבד נכון ב-<b>{(field.easy.applied_right || 0) + (field.hard?.applied_right || 0)} מתוך {(field.easy.applied || 0) + (field.hard?.applied || 0)}</b>, טעויות שהוחלו: {(field.easy.applied_wrong || 0) + (field.hard?.applied_wrong || 0)}{hardAi ? <>; כשרק המודל הבין (קשות), צדק ב-{hardAi.right} מתוך {hardAi.messages}, ולכן זה מגיע אליך</> : null}</>
-            : 'נבדק על 118 הודעות: מה שהוחל לבד היה נכון תמיד; כשרק המודל הבין, צדק ב-9 מ-11'}
+            : 'הבדיקה עוד לא הורצה (python3 -m ai.eval_field).'}
           live={[`${num(radio.messages || 0)} הודעות`, `${num(radio.auto_applied || 0)} הוחלו לבד`, `${num(radio.to_commander || 0)} הגיעו אליך`,
             radio.commander_checked_ai_guess ? `תיקנת את ה-AI ב-${radio.commander_corrected_ai} מתוך ${radio.commander_checked_ai_guess}` : null]} />
-        <Model title="אתה מול ה-AI" tag="נמדד בכל העברה"
-          what="מה ה-AI המליץ באירוע כשהחלטת, ומה בחרת. נמדד, לא נאכף."
-          live={[boss.decisions ? `${boss.followed_ai} מ-${boss.decisions} החלטות לפי ההמלצה, ${boss.chose_other} אחרת` : 'עוד לא היו החלטות']} />
+        <Model title="אתה מול ההמלצה" tag="נמדד בכל העברה"
+          what="מה הומלץ באירוע כשהחלטת, ומה בחרת; וכשה-AI בחר אחרת מהכלל, אם לקחת את הבחירה שלו. נמדד, לא נאכף."
+          live={[boss.decisions ? `${boss.followed_ai} מ-${boss.decisions} החלטות לפי ההמלצה, ${boss.chose_other} אחרת` : 'עוד לא היו החלטות',
+            boss.ai_disagreed ? `ב-${boss.ai_disagreed} מהן ה-AI בחר אחרת; לקחת את הבחירה שלו ${boss.took_ai_own || 0} פעמים` : null]} />
       </div>
-      <p className="models__rule">ה-AI לא מחליט: הוא מנסח ומדרג. כל מספר ומזהה נבדק מול המצב, וכלום לא יוצא בלי אישור שלך.</p>
+      <p className="models__rule">הפעולה הראשונה נבחרת לפי כלל &quot;חיי אדם קודם&quot;, לא על ידי ה-AI. ה-AI מסביר ואומר אם היה בוחר אחרת; כל מספר ומזהה שהוא כותב נבדק מול המצב, וכלום לא יוצא בלי אישור שלך.</p>
     </section>
   )
+}
+
+// The forecast against what happened in this run, from the debrief (GET /debrief, backend/debrief.py): how many
+// services the forecast warned about, how many a report then confirmed, and how long after the warning.
+function useForecastCheck(state) {
+  const [rows, setRows] = useState(null)
+  const key = state.timeline?.length || 0
+  useEffect(() => {
+    let alive = true
+    get('/debrief').then((d) => { if (alive) setRows(d.forecast || []) }).catch(() => { if (alive) setRows(null) })
+    return () => { alive = false }
+  }, [key])
+  if (!rows) return null
+  const hits = rows.filter((f) => f.lead_minutes != null)
+  return {
+    warned: rows.length, confirmed: hits.length,
+    avgLead: hits.length ? Math.round((hits.reduce((a, f) => a + f.lead_minutes, 0) / hits.length) * 10) / 10 : null,
+  }
 }
 
 function Model({ title, tag, what, tested, live = [], extra }) {

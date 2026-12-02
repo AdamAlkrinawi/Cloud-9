@@ -3,7 +3,8 @@
 Computed from the state alone (the timeline, the reports, the tasks), with no AI, so every number in it can be
 checked: for each serious incident, minutes from its first report to forwarding, to the body's answer and to the
 unit's arrival; for each service the forecast warned about, how long before a report confirmed it; what was never
-forwarded; and how often the commander took the AI's recommendation. GET /debrief, or GET /debrief?incident_id=...
+forwarded; how often the commander took the recommendation (life first, explained by the AI), and where the AI's
+own blind pick differed. GET /debrief, or GET /debrief?incident_id=...
 for one incident (one attack).
 """
 from __future__ import annotations
@@ -34,10 +35,12 @@ def build_debrief(state: dict, incident_id: Optional[str] = None) -> dict:
     level = lambda inc: (events.get(inc["lead_event_id"], {}).get("risk") or {}).get("level", "low")
 
     rows: List[dict] = []
+    decided: List[dict] = []                 # the tasks of these incidents (one task can serve two incidents)
     for inc in incidents:
         ids = set(inc["event_ids"])
         first = min((_t(events[i]["timestamp"]) for i in ids if i in events), default=None)
         mine = [t for t in tasks if ids & set(t.get("event_ids") or [])]
+        decided += [t for t in mine if t not in decided]
         sent = min((_t((t.get("forward") or {}).get("sent_at") or t.get("created_at")) for t in mine), default=None)
         acks = [t["forward"]["ack"] for t in mine if (t.get("forward") or {}).get("ack")]
         ack = min((_t(a.get("time")) for a in acks if a.get("time")), default=None)
@@ -92,7 +95,13 @@ def build_debrief(state: dict, incident_id: Optional[str] = None) -> dict:
             len(unconfirmed), ", ".join(f["name"] for f in unconfirmed[:3])))
     taken = [r["followed_ai"] for r in rows if r["followed_ai"][1]]
     if taken:
-        lessons.append("ההחלטות שלך לפי המלצת ה-AI: {} מתוך {}.".format(sum(a for a, _ in taken), sum(b for _, b in taken)))
+        lessons.append("ההחלטות שלך לפי ההמלצה (חיי אדם קודם): {} מתוך {}.".format(
+            sum(a for a, _ in taken), sum(b for _, b in taken)))
+    split = [t["ai_pick"] for t in decided
+             if (t.get("ai_pick") or {}).get("ai_own") and t["ai_pick"]["ai_own"] != t["ai_pick"]["suggestion_id"]]
+    if split:
+        lessons.append("ה-AI היה מתחיל אחרת ב-{} מההחלטות; בחרת בדרך שלו ב-{}.".format(
+            len(split), sum(1 for p in split if p.get("took_ai_own"))))
 
     reports = [events[i] for inc in incidents for i in inc["event_ids"] if i in events]
     times = sorted(_t(e["timestamp"]) for e in reports if _t(e["timestamp"]))
