@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { post } from '../api'
 import { useElapsed } from '../hooks'
+import AiText, { RefButton, resolveRef } from './AiText'
 import { Icon, Spinner } from './icons'
 
 const QUICK = ['מה הכי דחוף עכשיו?', 'אילו כוחות עדיין פנויים?', 'מה צפוי לקרות בחצי השעה הקרובה?']
@@ -8,7 +9,8 @@ const QUICK = ['מה הכי דחוף עכשיו?', 'אילו כוחות עדיי
 // One line from the local AI about the whole picture (GET /briefing headline), and a place to ask it.
 // The question box opens and closes with "שאלה"; Escape, the X or a click outside closes it. The answers stay.
 // docked: the same, as the "עוזר AI" view of the side dock: the summary on top, the questions under it, always open.
-export default function Copilot({ state, briefing, error, openSignal = 0, onOpenChange, docked = false }) {
+// onOpen(eventId, what the AI said): a report or incident id in the AI's text is a button that goes there.
+export default function Copilot({ state, briefing, error, openSignal = 0, onOpenChange, docked = false, onOpen = null }) {
   const [open, setOpen] = useState(false)
   // the navigation's "AI assistant" opens the same question box
   useEffect(() => { if (openSignal) setOpen(true) }, [openSignal])
@@ -68,10 +70,17 @@ export default function Copilot({ state, briefing, error, openSignal = 0, onOpen
               <span className="qa__q">{m.question}</span>
               {m.answer === undefined
                 ? <span className="qa__a is-none"><Spinner /> בודק את תמונת המצב… {elapsed} ש׳</span>
-                : <span className={`qa__a${m.source === 'ai' ? '' : ' is-none'}`}>{m.answer || 'אין תשובה.'}</span>}
+                : <span className={`qa__a${m.source === 'ai' ? '' : ' is-none'}`}>
+                  {m.source === 'ai' ? <AiText text={m.answer} state={state} onOpen={onOpen} /> : m.answer || 'אין תשובה.'}
+                </span>}
               {(m.event_ids?.length > 0 || m.procedures?.length > 0) && (
                 <span className="qa__src">
-                  {m.event_ids?.length > 0 && <>דיווחים: <span className="num">{m.event_ids.join(', ')}</span></>}
+                  {m.event_ids?.length > 0 && <>דיווחים: {onOpen
+                    ? m.event_ids.map((id) => {
+                      const ref = resolveRef(state, id)
+                      return ref ? <RefButton key={id} token={id} onClick={() => onOpen(ref.eventId, m.answer)} /> : <span key={id} className="num">{id} </span>
+                    })
+                    : <span className="num">{m.event_ids.join(', ')}</span>}</>}
                   {m.event_ids?.length > 0 && m.procedures?.length > 0 && ' · '}
                   {m.procedures?.length > 0 && <>נוהל: {m.procedures.map((p) => p.title).join(', ')}</>}
                 </span>
@@ -94,7 +103,7 @@ export default function Copilot({ state, briefing, error, openSignal = 0, onOpen
       <div className="copilot copilot--docked">
         <div className="copilot__summary">
           <span className="copilot__mark" aria-hidden="true">AI</span>
-          <span className="copilot__sumtext"><small>סיכום התמונה</small>{text}</span>
+          <span className="copilot__sumtext"><small>סיכום התמונה</small><span><AiText text={text} state={state} onOpen={briefing?.headline === text ? onOpen : null} /></span></span>
           {status}
         </div>
         {qa}

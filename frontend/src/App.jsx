@@ -83,6 +83,7 @@ export default function App() {
   const toggleDock = (key) => setDock((cur) => (cur === key ? null : key))
   const [opsCollapsed, setOpsCollapsed] = useState(false)   // "מה מחכה לך" folded to a strip: the map gets the room
   const [dismissed, setDismissed] = useState([])            // arrival pop-ups closed for now (still in the inbox)
+  const [aiNote, setAiNote] = useState(null)                // what the AI said about the incident a click took you to
   const [models, setModels] = useState(false)        // the models and how far to trust them, over the map
   const [debrief, setDebrief] = useState(false)      // the debrief of the run (תחקיר), over the map
   const [compare, setCompare] = useState(null)       // A (the card) against B: B's incident id, '' = the next most urgent
@@ -171,7 +172,7 @@ export default function App() {
     setState(s)
     if (s.server_ms) setClockOffset(s.server_ms - Date.now())
     if (msg.reason === 'reset') {
-      setSelected(null); setFollow(true); setSheet(null)
+      setSelected(null); setFollow(true); setSheet(null); setAiNote(null)
       drawerClosedByUser.current = false; setDrawerOpen(false)   // a new world: the card opens again with its first incident
       loadScenarios() // the 3D simulator may have switched the city
       return
@@ -276,6 +277,13 @@ export default function App() {
     else if (DOCK[key]) { setFullMap(false); toggleDock(key) }
   }
   const openGraph = () => { setFullMap(false); toggleDock('graph') }
+  // an id in the AI's text: go to that incident (map and card) and keep what the AI said about it in a pop-up
+  const openFromAi = (eventId, text) => {
+    const incidentId = state.events.find((e) => e.id === eventId)?.incident_id
+    if (!incidentId) return
+    setFullMap(false); setSelected(incidentId); setFollow(false); setDrawer(true); setFlyKey((n) => n + 1)
+    setAiNote({ incidentId, eventId, text })
+  }
   const waiting = waitingCount(state)
 
   // manual report: open the form (a half-filled draft survives picking a place on the map), submit through
@@ -345,7 +353,7 @@ export default function App() {
           {dock === 'graph' && <DependencyGraph state={state} focus={inc} onPick={openEvent} onClose={() => setDock(null)} />}
           {dock === 'infra' && <InfraPanel state={state} onClose={() => setDock(null)} onOpenEvent={openEvent} />}
           {dock === 'units' && <UnitsPanel state={state} onOpen={openEvent} />}
-          {dock === 'ai' && <Copilot state={state} briefing={briefing} error={briefingError} docked />}
+          {dock === 'ai' && <Copilot state={state} briefing={briefing} error={briefingError} docked onOpen={openFromAi} />}
         </Dock>
       )}
 
@@ -418,6 +426,20 @@ export default function App() {
       </section>
       {/* pop-ups at the side of the map: each one can be moved and closed */}
       <SideStack>
+        {aiNote && (() => {
+          const target = state.incidents.find((i) => i.id === aiNote.incidentId)
+          return (
+            <Floating title="ה-AI אמר" icon="spark" tone="ai" onClose={() => setAiNote(null)}>
+              <p className="float__quote">{aiNote.text}</p>
+              {target && <p className="float__meta">על: <b>{target.label}</b> · <bdi className="num">{aiNote.eventId}</bdi></p>}
+              {target && inc?.id !== target.id && (
+                <div className="float__actions">
+                  <button type="button" className="btn btn--sm" onClick={() => openFromAi(aiNote.eventId, aiNote.text)}>חזרה לאירוע</button>
+                </div>
+              )}
+            </Floating>
+          )
+        })()}
         {toasts.map((t) => (
           <Floating key={t.id} title={TOAST_TITLE[t.tone] || 'עדכון'} tone={t.tone} icon={t.tone === 'critical' ? 'alert' : 'info'}
             onClose={() => dismissToast(t.id)}>
