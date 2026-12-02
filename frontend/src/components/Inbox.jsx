@@ -187,8 +187,8 @@ function ClassifyRow({ report, state, toast }) {
             </select>
           </label>
           <div className="classify__actions">
-            <button type="button" className={`btn btn--sm${aiPhase === 'en_route' ? ' btn--go' : ''}`} disabled={busy || !taskId} onClick={() => send('en_route')}>בדרך</button>
-            <button type="button" className={`btn btn--sm${aiPhase === 'arrived' ? ' btn--go' : ''}`} disabled={busy || !taskId} onClick={() => send('arrived')}>הגיעה</button>
+            <button type="button" className={`btn btn--sm${aiPhase === 'en_route' ? ' btn--hint' : ''}`} disabled={busy || !taskId} onClick={() => send('en_route')}>בדרך</button>
+            <button type="button" className={`btn btn--sm${aiPhase === 'arrived' ? ' btn--hint' : ''}`} disabled={busy || !taskId} onClick={() => send('arrived')}>הגיעה</button>
             <button type="button" className="btn btn--sm btn--quiet" disabled={busy} onClick={() => send('ignore')}>ראיתי</button>
           </div>
         </>

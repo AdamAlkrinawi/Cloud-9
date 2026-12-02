@@ -36,7 +36,7 @@ export default function ArrivalPrompt({ state, onPick, toast, dismissed = [], on
           )}
           <p className="arrival__how">{said ? `${howClassified(said) || 'סווג כ"הגענו"'}. ` : ''}נחשבת במקום רק אחרי האישור שלך.</p>
           <div className="arrival__actions">
-            <button type="button" className="btn btn--go btn--sm" disabled={busy === task.id} onClick={() => answer(task, unit, true)}>
+            <button type="button" className="btn btn--sm" disabled={busy === task.id} onClick={() => answer(task, unit, true)}>
               {busy === task.id ? <Spinner /> : <Icon name="check" size={15} />} כן, במקום
             </button>
             <button type="button" className="btn btn--sm" disabled={busy === task.id} onClick={() => answer(task, unit, false)}>עוד לא</button>

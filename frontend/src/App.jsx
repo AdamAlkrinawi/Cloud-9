@@ -360,14 +360,8 @@ export default function App() {
           <DemoBar state={state} scenarios={scenarios} scenarioId={scenarioId} setScenarioId={setScenarioId} simDriven={simDriven} speed={speed} setSpeed={setSpeed}
             status={status} onStart={start} onReset={reset} onSitrep={() => setSitrep(true)} toast={toast} />
         )}
-        {/* where and when, one quiet line: continuity (when its view is closed), the city, the latest information, now */}
+        {/* where and when, one quiet line: the city, the latest information, now */}
         <div className="hud__status">
-          {(!dock || fullMap) && state.continuity?.services && (
-            <button type="button" className="hudtext hudtext--btn" onClick={openGraph} title="רציפות תפקודית: כמה משירותי העיר עובדים. לחיצה: גרף התלויות">
-              <i className={`cchip__dot${state.continuity.services.down ? ' is-bad' : state.continuity.services.at_risk ? ' is-risk' : ''}`} />
-              רציפות <b className="num">{state.continuity.services.ok}/{state.continuity.services.total}</b>
-            </button>
-          )}
           {state.city?.name && <span className="hudtext hudtext--city" title="העיר שעל המפה">{state.city.name}</span>}
           <span className="hudtext" title="שעת המידע האחרון שהתקבל (דיווח, קשר או מיקום של יחידה), בשעון העולם">
             <small>דיווח אחרון</small><WorldClock state={state} />
@@ -425,7 +419,7 @@ export default function App() {
           onMapPick={(loc) => setReportDraft((d) => ({ ...d, location: loc }))}
           graphOpen={dock === 'graph'} onGraph={openGraph} unitFocus={unitFocus} serviceFocus={serviceFocus} />
         {fullMap && !picking && (
-          <button type="button" className="btn btn--go newreport newreport--float" onClick={startReport} disabled={conn === 'fixture'}
+          <button type="button" className="btn newreport newreport--float" onClick={startReport} disabled={conn === 'fixture'}
             title="דיווח ידני של המפעיל">
             <Icon name="radio" size={16} />+ דיווח חדש
           </button>
@@ -494,7 +488,7 @@ export default function App() {
           <Floating title="חשד חדש" tone="critical" icon="alert" onClose={() => setNewcomer(null)}>
             <p className="float__text"><b>{incidentTitle(state, newcomerInc)}</b> · ציון <span className="num">{Math.round(newcomerInc.score)}</span></p>
             <div className="float__actions">
-              <button type="button" className="btn btn--sm btn--go" onClick={() => { setSelected(newcomerInc.id); setFollow(false); setNewcomer(null); setDrawer(true) }}>פתיחה</button>
+              <button type="button" className="btn btn--sm" onClick={() => { setSelected(newcomerInc.id); setFollow(false); setNewcomer(null); setDrawer(true) }}>פתיחה</button>
               <button type="button" className="btn btn--sm" onClick={() => { setCompare(newcomerInc.id); setModels(false) }}>השוואה לאירוע הפתוח</button>
             </div>
           </Floating>

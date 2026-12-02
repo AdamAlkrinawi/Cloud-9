@@ -1307,3 +1307,29 @@ body { background: var(--bg); }
   .mc.has-dock.has-drawer .maphead__title { display: none; }
 }
 .drawer__back b { background: rgba(255, 255, 255, 0.08); color: var(--text-2); }
+
+/* ================================================================== v8: blue only where it matters
+   Blue marks the actions that commit something: forwarding a report (the card's main button), sending a manual
+   report and confirming its place, starting the scenario. Links, selections, AI marks, icons, tabs and toggles are
+   neutral. On the map blue still means "our units" (the map's key says so). */
+:root {
+  --accent: #d6dae1; --accent-soft: rgba(255, 255, 255, 0.07); --accent-line: rgba(255, 255, 255, 0.22);
+  --act: #4f7cff; --act-hover: #6a8fff;
+}
+.mc .btn--go { background: var(--act); border-color: var(--act); color: #fff; }
+.mc .btn--go:hover:not(:disabled) { background: var(--act-hover); border-color: var(--act-hover); }
+.btn--hint { border-color: var(--text-3); color: var(--text); }
+:focus-visible { outline-color: var(--text-2); }
+.maphead__icon, .liveclock__icon, .rloc__at svg, .unitline__part--accent b, .rec__whoby, .mc .step--k-ai .step__kind { color: var(--text-2); }
+.mc .step--k-ai .step__body { background: rgba(255, 255, 255, 0.03); border-color: var(--line-2); }
+.mc .choice__ai, .choice__ai, .rec__by--ai { background: transparent; border-color: var(--line-2); color: var(--text-2); }
+.rmodal__icon, .pickbar__icon, .dock__icon, .dock--ai .dock__icon { background: rgba(255, 255, 255, 0.05); color: var(--text-2); }
+.maphead .map__full { border-color: var(--line-2); background: transparent; color: var(--text-2); }
+.maphead .map__full:hover { background: var(--hover); color: var(--text); }
+.map__full[aria-pressed="true"] { background: var(--sel); border-color: var(--sel-line); color: var(--text); }
+.copilot__ask.is-on { background: var(--sel); border-color: var(--sel-line); }
+.copilot__form input:focus { border-color: var(--text-3); box-shadow: none; }
+.choice.is-on { background: var(--sel); box-shadow: inset -2px 0 0 var(--text-2); }
+.choice.is-on .choice__radio { border-color: var(--text); background: radial-gradient(circle, var(--text) 0 4px, transparent 5px); }
+.row.is-current, .fmc.is-current { background: var(--sel); box-shadow: inset 0 0 0 1px var(--sel-line); }
+.mapchip.is-on, .modelchip:hover, .modelchip[aria-pressed="true"], .card__cmp:hover, .compare__cell.is-win, .compare__verdict { border-color: var(--sel-line); }
