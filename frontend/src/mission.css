@@ -1416,3 +1416,45 @@ body { background: var(--bg); }
 .copilot--docked .copilot__log { flex: none; overflow: visible; padding-bottom: 8px; }
 .copilot--docked .copilot__form { flex: none; margin-top: 0; border-top: 1px solid var(--line); background: var(--panel); }
 .copilot__form .btn { gap: 6px; }
+
+/* ================================================================== v12: the map is live, and the ML is on it
+   A new report drops onto the map, its risk ring fills, and for a few seconds the ML says what it did with it: the
+   score, and the incident it joined (with the link model's confidence) or "a new incident"; when it joined reports
+   elsewhere, the link draws itself between them. The feed in the corner keeps the last things the ML did, the
+   forecast's new expectations included. Everything shown is the state's own output, as it arrives. */
+.pin.is-new .pin__dot { animation: pin-drop 0.7s cubic-bezier(0.2, 1.5, 0.4, 1); }
+.pin.is-new .pin__arc { animation: arc-in 1.1s ease-out; }
+@keyframes pin-drop { 0% { transform: translateY(-28px) scale(0.4); opacity: 0; } 60% { transform: translateY(2px) scale(1.08); opacity: 1; } 100% { transform: none; } }
+@keyframes arc-in { from { stroke-dasharray: 0 100; } }
+.mlcall { position: absolute; left: 22px; top: -26px; display: grid; gap: 1px; min-width: 150px; max-width: 250px; padding: 6px 9px 6px 8px;
+  border-radius: 8px; background: rgba(15, 23, 42, 0.95); color: #e5e7eb; font-size: 11.5px; line-height: 1.35; white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.45); border-inline-start: 3px solid #94a3b8; pointer-events: none;
+  animation: mlcall 5s ease-out forwards; }
+.mlcall span { overflow: hidden; text-overflow: ellipsis; }
+.mlcall b { color: #fff; }
+.mlcall i { position: absolute; top: -8px; inset-inline-end: 8px; font-style: normal; font-size: 9.5px; font-weight: 800; padding: 0 5px;
+  border-radius: 5px; background: #fff; color: #0f172a; letter-spacing: 0.04em; }
+.mlcall--critical { border-inline-start-color: #dc2626; }
+.mlcall--high { border-inline-start-color: #ea7a0c; }
+@keyframes mlcall { 0% { opacity: 0; transform: translateY(6px); } 6% { opacity: 1; transform: none; } 88% { opacity: 1; } 100% { opacity: 0; } }
+.leaflet-interactive.mldraw, path.mldraw { animation: mlflow 0.9s linear infinite, mlfade 5s ease-out forwards; }
+@keyframes mlflow { to { stroke-dashoffset: -24; } }
+@keyframes mlfade { 0% { opacity: 0; } 8% { opacity: 0.9; } 85% { opacity: 0.9; } 100% { opacity: 0; } }
+.mlfeed { position: absolute; z-index: 700; top: 10px; inset-inline-start: 10px; width: min(400px, calc(100% - 80px)); padding: 6px 8px 7px;
+  border-radius: 8px; font-size: 12px; color: var(--text-2); }
+.mlfeed__h { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em; color: var(--text-3); margin-bottom: 3px; }
+.mlfeed__h i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18); }
+.mlfeed__h .iconbtn { margin-inline-start: auto; width: 20px; height: 20px; }
+.mlfeed ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.mlfeed__row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: baseline; padding-inline-start: 7px;
+  border-inline-start: 2px solid var(--line-2); animation: feedin 0.35s ease-out; }
+.mlfeed__row span:last-child { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mlfeed__row .num { color: var(--text-3); font-size: 11px; }
+.mlfeed__row--critical { border-inline-start-color: #dc2626; }
+.mlfeed__row--high { border-inline-start-color: #ea7a0c; }
+.mlfeed__row--forecast { border-inline-start: 2px dashed #d97706; }
+@keyframes feedin { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .pin.is-new .pin__dot, .pin.is-new .pin__arc, .mlfeed__row { animation: none; }
+  .mlcall { animation: mlcall 5s step-end forwards; }
+}

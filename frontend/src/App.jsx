@@ -187,9 +187,7 @@ export default function App() {
     if (msg.reason === 'briefing') { setBriefingTick((t) => t + 1); return }
     if (msg.reason.startsWith('event:')) {
       const id = msg.reason.slice(6)
-      setFresh({ key: ++freshKey.current, ids: [id] })
-      const ev = s.events.find((e) => e.id === id)
-      if (ev && eventLevel(ev) === 'critical') toast(`דיווח קריטי: ${ev.title}`, 'critical')
+      setFresh({ key: ++freshKey.current, ids: [id] })      // the map shows it arriving, and the ML feed says what the ML did
     } else if (msg.reason === 'scenario:loaded') {
       setFresh({ key: ++freshKey.current, ids: s.events.map((e) => e.id) })
     } else if (msg.reason.startsWith('field:')) {
