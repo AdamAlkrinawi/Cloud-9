@@ -3,6 +3,7 @@ import asyncio
 import json
 import os
 import unittest
+from pathlib import Path
 
 os.environ["CLOUD9_AI"] = "off"     # no language model in tests: the fallback paths are tested here
 os.environ["CLOUD9_RADIO_SIM"] = "off"   # no simulated radio: the tests send the messages themselves
@@ -13,6 +14,7 @@ from backend.assistant import Assistant, state_key
 from backend.main import app, store
 
 EVENTS = {e["id"]: e for e in store.scenario["events"]}
+SALVO_FILE = Path(__file__).parents[2] / "ml" / "tests" / "missile_salvo.json"
 
 
 class Api(unittest.TestCase):
@@ -216,6 +218,8 @@ class Api(unittest.TestCase):
         scenarios = self.client.get("/scenarios").json()
         self.assertIn("scenario-1020", [s["scenario_id"] for s in scenarios])
         self.assertTrue(next(s for s in scenarios if s["scenario_id"] == "scenario-1020")["active"])
+        missiles = next(s for s in scenarios if s["scenario_id"] == "scenario-missiles")
+        self.assertEqual((missiles["driven_by"], missiles["events"]), ("simulator", 0))   # the console opens the simulator
         ok = self.client.post("/scenario/start", params={"speed": 0, "scenario_id": "scenario-1020"})
         self.assertEqual(ok.status_code, 200)
         self.assertEqual(self.client.post("/scenario/start", params={"scenario_id": "nope"}).status_code, 404)
@@ -263,6 +267,33 @@ class Api(unittest.TestCase):
         self.assertEqual(rules["generator-pump-d:svc-water-pump-d"], "res-generator-d")   # forecast only
         self.assertEqual(rules["hotline-backup:svc-hotline"], "res-backup-hotline")
         self.assertIsNone(rules["quake-public-guidance:INC-Q1"])          # the spokesperson is taken
+        self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
+
+    def test_missile_city_turns_a_salvo_into_tasks_per_site(self):
+        scenario = self.client.get("/scenarios/scenario-missiles").json()
+        self.assertEqual((scenario["driven_by"], scenario["events"]), ("simulator", []))   # the simulator writes them
+        self.client.post("/scenario/reset", params={"scenario_id": "scenario-missiles"})
+        salvo = json.loads(SALVO_FILE.read_text(encoding="utf-8"))["events"]
+        for event in salvo:                                     # as the 3D simulator sends them
+            self.assertEqual(self.client.post("/events", json=event).status_code, 201)
+        state = self.client.get("/state").json()
+        incident = {e["id"]: e["incident_id"] for e in state["events"]}
+        rules = {s["id"]: s["suggested_resource_id"] for s in state["suggested_tasks"]}
+        # the alert: people go into the protected space; nobody is sent to evacuate the city
+        self.assertEqual(rules["shelter-guidance:" + incident["M1"]], "res-spokesperson")
+        self.assertNotIn("evacuate:" + incident["M1"], rules)
+        # a submunition that did not explode: close the street and call the sapper, not a general evacuation
+        self.assertIn(rules["uxo-sapper:" + incident["M8"]], ("res-police-1", "res-police-2", "res-mgb-1"))
+        self.assertNotIn("evacuate:" + incident["M8"], rules)
+        # each impact site gets its own forces
+        self.assertEqual(rules["rescue-collapse:" + incident["M4"]], "res-rescue-hfc")
+        self.assertEqual(rules["fire-gas:" + incident["M5"]], "res-fire-1")
+        for site in ("M4", "M5"):
+            self.assertIn("impact-perimeter:" + incident[site], rules)
+            self.assertIn("mass-casualty:" + incident[site], rules)
+        self.assertEqual(rules["debris-check:" + incident["M7"]][:9], "res-field")
+        # a fall in open ground with nobody hurt asks for nothing ("אין נפגעים" is not a casualty report)
+        self.assertFalse([r for r in rules if r.endswith(":" + incident["M10"])])
         self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
 
     def test_a_sent_unit_drives_reports_and_waits_for_the_commander_at_the_scene(self):

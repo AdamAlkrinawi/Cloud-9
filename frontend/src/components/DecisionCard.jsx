@@ -345,6 +345,7 @@ function TaskLine({ t, state, toast, clockOffset }) {
 
 function EmptyCard({ state, onStart }) {
   const quake = state.scenario_id === 'scenario-quake'
+  const missiles = state.scenario_id === 'scenario-missiles'
   return (
     <section className="card glass" aria-label="ממתין לדיווחים">
       <div className="card__empty">
@@ -359,7 +360,7 @@ function EmptyCard({ state, onStart }) {
         </ol>
         {onStart ? (
           <>
-            <button type="button" className="btn btn--go btn--big" onClick={onStart}><Icon name="play" filled /> {quake ? 'הפעלת רעידת האדמה בבאר שבע' : 'הפעלת התרחיש'}</button>
+            <button type="button" className="btn btn--go btn--big" onClick={onStart}><Icon name="play" filled /> {missiles ? 'פתיחת הסימולטור: מטח טילים על באר שבע' : quake ? 'הפעלת רעידת האדמה בבאר שבע' : 'הפעלת התרחיש'}</button>
             <p className="tiny">או פתחו את הסימולטור התלת-ממדי: הדיווחים שלו יופיעו כאן בזמן אמת.</p>
           </>
         ) : <p className="tiny">הדיווחים מהשטח יופיעו כאן ברגע שהם נכנסים.</p>}

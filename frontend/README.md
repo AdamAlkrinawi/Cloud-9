@@ -1,18 +1,14 @@
-# frontend — מסוף הפיקוד והסימולטור התלת-ממדי
+# frontend: מסוף הפיקוד, ה-Dashboard והסימולטור התלת-ממדי
 
 הממשק מחובר לשרת היחיד של הצוות (`backend/`) לפי [docs/integration.md](../docs/integration.md): הוא קורא את `WS /live` ומצייר את ה-`state` כמו שהוא. הוא לא מחשב ציונים, קיבוצים או תחזיות.
 
-## הרצה
+שלושה עמודים באותו פרויקט (אותו `npm run dev`):
 
-```bash
-# טרמינל 1, מתיקיית השורש: השרת
-./dev.sh
-
-# טרמינל 2: הממשק
-cd frontend
-npm install        # בפעם הראשונה
-npm run dev        # http://localhost:5173 (המסוף), http://localhost:5173/simulator.html (הסימולטור)
-```
+| כתובת | מה | קוד |
+|---|---|---|
+| http://localhost:5173 | **מסוף הפיקוד** (המוצר): מפה אמיתית, כרטיס החלטה, המלצת ה-AI, יחידות בשטח | `src/main.jsx`, `src/App.jsx`, `src/components/*.jsx` |
+| http://localhost:5173/dashboard.html | **ה-Dashboard** של צוות הפרונט: מפת COP, רשימה מדורגת, תדריך, וניטור סייבר חי | `src/main.tsx`, `src/pages/`, `src/components/*.tsx`, `src/cyber/` |
+| http://localhost:5173/simulator.html | **הסימולטור התלת-ממדי** (העולם המדומה, לא חלק מהמוצר): שולח דיווחים לשרת | `simulator.html`, `src/simulator/` |
 
 - כל רכיב במסך חייב לענות על אחת מ-7 השאלות (ראו README הראשי). לא Dashboard של גרפים.
 - ממשק בעברית, מימין לשמאל.
@@ -21,7 +17,7 @@ npm run dev        # http://localhost:5173 (המסוף), http://localhost:5173/s
 
 ## הרצה
 
-צריך שני טרמינלים: אחד לשרת (`backend/`) ואחד ל-Dashboard. נדרשים Python 3.9+ ו-Node.js 18+.
+צריך שני טרמינלים: אחד לשרת (`backend/`) ואחד לממשק. נדרשים Python 3.9+ ו-Node.js 18+.
 
 ### 1. השרת (טרמינל ראשון, מתיקיית השורש של הריפו)
 
@@ -41,7 +37,7 @@ python -m venv .venv                                     # בפעם הראשונ
 
 השרת עולה על http://localhost:8000 (תיעוד ה-API: http://localhost:8000/docs).
 
-### 2. ה-Dashboard (טרמינל שני)
+### 2. הממשק (טרמינל שני)
 
 ```bash
 cd frontend
@@ -49,11 +45,11 @@ npm install        # בפעם הראשונה בלבד
 npm run dev
 ```
 
-פותחים בדפדפן: **http://localhost:5173**
+פותחים בדפדפן: **http://localhost:5173** (מסוף הפיקוד), **http://localhost:5173/dashboard.html** (ה-Dashboard), **http://localhost:5173/simulator.html** (הסימולטור)
 
 ### 3. טעינת תרחיש ההדגמה
 
-בראש המסך:
+בראש ה-Dashboard:
 
 | כפתור | מה הוא עושה |
 |---|---|
@@ -65,14 +61,14 @@ npm run dev
 
 ### הערות
 
-- ה-Dashboard מתחבר ישירות ל-`ws://localhost:8000/live` ול-REST של אותו שרת (CORS פתוח). אין צורך בשרת נוסף.
+- כל העמודים מתחברים ישירות ל-`ws://localhost:8000/live` ול-REST של אותו שרת (CORS פתוח). אין צורך בשרת נוסף.
 - אם בראש המסך מופיע "אין חיבור לשרת": השרת לא רץ, או רץ על פורט אחר.
 - שרת אחד לכל הצוות ברשת: מפעילים אותו עם `./dev.sh --lan` (ב-Windows: מוסיפים `--host 0.0.0.0` לפקודת ה-uvicorn), ובשאר המחשבים:
   - macOS / Linux: `VITE_API_URL=http://<IP>:8000 npm run dev`
   - Windows (PowerShell): `$env:VITE_API_URL="http://<IP>:8000"; npm run dev`
 - בדיקת טיפוסים ו-build לפני Pull Request: `npm run build`
 
-## מבנה
+## מבנה ה-Dashboard (`dashboard.html`)
 
 | קובץ | מסך / תפקיד |
 |---|---|
@@ -88,7 +84,7 @@ npm run dev
 
 ## ניטור סייבר חי (סימולציה בצד הלקוח)
 
-מסך נוסף, בכפתור **ניטור סייבר חי** בראש המסך. מדגים איך מערכת ניטור מזהה מתקפה בזמן שהיא מתרחשת. **הכול מדומה ורץ בדפדפן בלבד:** אין סריקה או תקיפה של רשת אמיתית, וכתובות ה-IP הן מטווחי תיעוד (RFC 5737).
+מסך נוסף ב-Dashboard, בכפתור **ניטור סייבר חי** בראש המסך. מדגים איך מערכת ניטור מזהה מתקפה בזמן שהיא מתרחשת. **הכול מדומה ורץ בדפדפן בלבד:** אין סריקה או תקיפה של רשת אמיתית, וכתובות ה-IP הן מטווחי תיעוד (RFC 5737).
 
 - 4 סוגי מתקפה: Brute Force, DDoS, Ransomware, Data Exfiltration.
 - טלמטריה מדומה כל שנייה: תעבורה נכנסת/יוצאת, ניסיונות התחברות כושלים, מעבד, שינויי קבצים.

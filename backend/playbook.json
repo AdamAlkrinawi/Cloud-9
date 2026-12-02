@@ -2,10 +2,52 @@
   "_comment": "Which task to suggest in which situation. A rule fires on an event category (optionally with min_severity and keywords that must appear in the report) or on a service status (at_risk = only forecast so far). Edit freely; the content expert should review it.",
   "rules": [
     {
+      "id": "shelter-guidance",
+      "when": {
+        "category": "security",
+        "keywords": [
+          "שיגור",
+          "אזעק",
+          "צבע אדום",
+          "טילים",
+          "רקטות"
+        ]
+      },
+      "title": "הנחיה לציבור: להיכנס למרחב המוגן ולהישאר בו עד הודעה",
+      "resource_type": "communications",
+      "priority": "critical"
+    },
+    {
+      "id": "uxo-sapper",
+      "when": {
+        "category": "security",
+        "keywords": [
+          "לא התפוצץ",
+          "תת-חימוש",
+          "תת חימוש",
+          "פצצון"
+        ]
+      },
+      "title": "סגירת האזור והזמנת חבלן: תת-חימוש שלא התפוצץ ({place})",
+      "resource_type": "security_patrol",
+      "priority": "critical"
+    },
+    {
       "id": "evacuate",
       "when": {
         "category": "security",
-        "min_severity": 4
+        "min_severity": 4,
+        "not_keywords": [
+          "שיגור",
+          "אזעק",
+          "צבע אדום",
+          "טילים",
+          "רקטות",
+          "לא התפוצץ",
+          "תת-חימוש",
+          "תת חימוש",
+          "פצצון"
+        ]
       },
       "title": "הפעלת צוותי שטח ופינוי האזור ({place})",
       "resource_type": "security_patrol",
@@ -50,11 +92,32 @@
           "נפגעים",
           "מיון",
           "אר״ן"
+        ],
+        "not_keywords": [
+          "אין נפגעים",
+          "ללא נפגעים",
+          "אין פצועים",
+          "ללא פצועים"
         ]
       },
       "title": "תיאום פיזור הפצועים בין בתי החולים מול מד״א ({place})",
       "resource_type": "ambulance",
       "priority": "critical"
+    },
+    {
+      "id": "impact-perimeter",
+      "when": {
+        "category": "emergency",
+        "keywords": [
+          "פגיעת טיל",
+          "פגיעת רקטה",
+          "פגיעה ישירה",
+          "נפילת טיל"
+        ]
+      },
+      "title": "סגירת זירת הפגיעה, הרחקת סקרנים ופינוי ציר לכוחות ההצלה ({place})",
+      "resource_type": "security_patrol",
+      "priority": "high"
     },
     {
       "id": "hotline-backup",
@@ -169,6 +232,19 @@
       "title": "בדיקת רכיבי הרשת בשטח ({place})",
       "resource_type": "field_team",
       "priority": "high"
+    },
+    {
+      "id": "debris-check",
+      "when": {
+        "category": "emergency",
+        "keywords": [
+          "רסיסי יירוט",
+          "רסיסים"
+        ]
+      },
+      "title": "בדיקת נזקי רסיסים ופינוי אחרי אישור המשטרה ({place})",
+      "resource_type": "field_team",
+      "priority": "normal"
     }
   ]
 }

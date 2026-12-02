@@ -1,7 +1,7 @@
 // The one team server (backend/). Contract: docs/integration.md
-// Override: VITE_API=http://192.168.1.20:8000 npm run dev   (or ?api=http://... in the URL)
+// Override: VITE_API_URL=http://192.168.1.20:8000 npm run dev   (or ?api=http://... in the URL)
 const fromQuery = new URLSearchParams(location.search).get('api')
-export const API = (fromQuery || import.meta.env.VITE_API || `http://${location.hostname || 'localhost'}:8000`).replace(/\/$/, '')
+export const API = (fromQuery || import.meta.env.VITE_API_URL || import.meta.env.VITE_API || `http://${location.hostname || 'localhost'}:8000`).replace(/\/$/, '')
 
 // ?state=<file> shows a saved state, frozen (App.jsx): no action may reach a live server from it
 const VIEW_ONLY = new URLSearchParams(location.search).has('state')

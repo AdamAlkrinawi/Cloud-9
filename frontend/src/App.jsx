@@ -141,7 +141,10 @@ export default function App() {
   }
   const rank = { index: inc ? ranked.findIndex((i) => i.id === inc.id) : -1, total: ranked.length }
   const step = (d) => { const n = ranked[rank.index + d]; if (n) { setSelected(n.id); setFollow(false) } }
+  const simDriven = scenarios.find((s) => s.scenario_id === scenarioId)?.driven_by === 'simulator'
   const start = async () => {
+    // the missile salvo has no written reports: the 3D simulator writes them from what happens in it
+    if (simDriven) { window.open('/simulator.html', 'cloud9-simulator'); return }
     try { await post(`/scenario/start?speed=${speed}${scenarioId ? `&scenario_id=${encodeURIComponent(scenarioId)}` : ''}`) } catch (e) { toast(e.message, 'warn') }
   }
   const reset = async () => { try { await post('/scenario/reset') } catch (e) { toast(e.message, 'warn') } }
@@ -162,7 +165,7 @@ export default function App() {
         </div>
         <Copilot state={state} briefing={briefing} error={briefingError} />
         {demo && (
-          <DemoBar state={state} scenarios={scenarios} scenarioId={scenarioId} setScenarioId={setScenarioId} speed={speed} setSpeed={setSpeed}
+          <DemoBar state={state} scenarios={scenarios} scenarioId={scenarioId} setScenarioId={setScenarioId} simDriven={simDriven} speed={speed} setSpeed={setSpeed}
             status={status} onStart={start} onReset={reset} onSitrep={() => setSitrep(true)} toast={toast} />
         )}
       </header>

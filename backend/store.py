@@ -51,7 +51,8 @@ def list_scenarios() -> List[dict]:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             out.append({"scenario_id": data["scenario_id"], "title": data.get("title"),
-                        "events": len(data.get("events", [])), "file": str(path), "_data": data})
+                        "events": len(data.get("events", [])), "driven_by": data.get("driven_by"),
+                        "file": str(path), "_data": data})
         except (ValueError, KeyError):
             continue        # not a scenario file; ignore it
     return out

@@ -5,15 +5,19 @@ import react from '@vitejs/plugin-react'
 
 const page = (name) => fileURLToPath(new URL(name, import.meta.url))
 
-// The UI talks to the one team server (backend/, port 8000). Override with VITE_API=http://<ip>:8000
-// Two pages: the dashboard (index.html) and the 3D earthquake simulator (simulator.html), which
-// sends its reports to the same server with POST /events.
+// Three pages, all talking to the one team server (backend/, port 8000, open CORS):
+//   index.html      the command console (src/main.jsx)
+//   dashboard.html  the COP dashboard and the live cyber monitor (src/main.tsx)
+//   simulator.html  the 3D simulator of the city (three.js); it sends its reports with POST /events
+// Another server: VITE_API_URL=http://<ip>:8000 npm run dev
 const input = { main: page('index.html') }
-if (existsSync(page('simulator.html'))) input.simulator = page('simulator.html')
+for (const name of ['dashboard', 'simulator']) {
+  if (existsSync(page(`${name}.html`))) input[name] = page(`${name}.html`)
+}
 
 export default defineConfig({
   plugins: [react()],
   server: { port: 5173, host: true },
-  // three.js alone is ~700 kB (the simulator page only; the dashboard bundle stays ~290 kB)
+  // three.js alone is ~700 kB (the simulator page only; the console bundle stays ~290 kB)
   build: { rollupOptions: { input }, chunkSizeWarningLimit: 900 },
 })

@@ -22,7 +22,7 @@ Read [docs/integration.md](docs/integration.md) before writing any code. It is t
 | `ml/` | ml | grouping (trained link model + rule fallback), scoring, danger learned from real 911 calls (`ml/triage/`), cascade forecast, what-if, evaluation (`ml/eval/`), training (`ml/train.py`, `ml/triage/train.py`); runs on the standard library only. How it works and what is learned from what: `ml/HOW_IT_WORKS.md` |
 | `ai/` | ai | `briefing.py` (briefing by the local model), `advice.py` (options per incident), `knowledge.py` + `knowledge_base/` (procedures database, SQLite full-text) |
 | `frontend/` | frontend | React command console (`index.html`, reads `WS /live`: full-screen map, one decision card, the pipeline rail) and the 3D earthquake simulator (`simulator.html`, three.js, sends `POST /events`) |
-| `data/` | data | event schema, demo scenarios (`scenario-1020`, `scenario-quake`), cyber-attack pages (`simulations/`), the real Beer Sheva map builder (`maps/fetch_beersheva.py`, OpenStreetMap, ODbL: always show "© OpenStreetMap contributors") |
+| `data/` | data | event schema, demo scenarios (`scenario-1020`, `scenario-quake`, `scenario-missiles`: its reports are written by the 3D simulator from what happens in it), cyber-attack pages (`simulations/`), the real Beer Sheva map builder (`maps/fetch_beersheva.py`, OpenStreetMap, ODbL: always show "© OpenStreetMap contributors") |
 | `docs/` | everyone | `integration.md` (the contract), `examples/` (real API responses), `decisions.md`, `event-schema.md` |
 
 ## Run
