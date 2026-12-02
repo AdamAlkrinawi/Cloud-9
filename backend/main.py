@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 
 from .assistant import Assistant
 from .briefing import build_fallback
+from .debrief import build_debrief
 from .field import FieldDesk, RadioSim
 from .store import ROOT, TASK_PRIORITIES, TASK_STATUSES, Store, list_scenarios, load_event_schema
 from .world import DEFAULT_SPEED, WorldClock
@@ -315,6 +316,15 @@ async def post_task(body: TaskCreate):
         raise HTTPException(404, str(error.args[0]))
     await live.broadcast("task:{}".format(task["id"]))
     return task
+
+
+@app.get("/debrief", summary="The debrief of the run (or of one incident): what happened when, how fast we responded")
+def get_debrief(incident_id: Optional[str] = None):
+    """From the timeline, the reports and the tasks only, no AI: every number can be checked (backend/debrief.py)."""
+    state = current_state()
+    if incident_id and incident_id not in {i["id"] for i in state["incidents"]}:
+        raise HTTPException(404, "unknown incident: {}".format(incident_id))
+    return build_debrief(state, incident_id)
 
 
 @app.post("/tasks/{task_id}/acknowledge", summary="The body a report was forwarded to answers (which unit goes)")

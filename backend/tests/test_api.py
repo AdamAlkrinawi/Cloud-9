@@ -280,6 +280,26 @@ class Api(unittest.TestCase):
             self.assertLessEqual(soon[service_id], 60, service_id)
         self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
 
+    def test_the_debrief_times_the_response_from_the_timeline(self):
+        self.client.post("/scenario/reset", params={"scenario_id": "scenario-missiles"})
+        for event in json.loads(SALVO_FILE.read_text(encoding="utf-8"))["events"]:
+            self.client.post("/events", json=event)
+        state = self.client.get("/state").json()
+        collapse = next(s for s in state["suggested_tasks"] if s["id"].startswith("rescue-collapse:"))
+        task = self.client.post("/tasks", json={"suggestion_id": collapse["id"], "forward": True}).json()
+        self.client.post("/tasks/{}/acknowledge".format(task["id"]), json={
+            "unit_id": "res-rescue-hfc", "text": "פיקוד העורף: יוצאים", "timestamp": "2026-12-02T21:40:00+02:00"})
+        debrief = self.client.get("/debrief").json()
+        row = next(r for r in debrief["incidents"] if r["incident_id"] == collapse["id"].split(":")[1])
+        self.assertEqual(row["forwarded_to"], ["פיקוד העורף"])
+        self.assertEqual(row["minutes_to_answer"], 8.0)        # first call 21:32, the answer 21:40
+        self.assertGreater(debrief["counts"]["reports"], 10)
+        self.assertTrue(any("לא הועברו" in x for x in debrief["lessons"]))     # the other sites were never forwarded
+        one = self.client.get("/debrief", params={"incident_id": row["incident_id"]}).json()
+        self.assertEqual([r["incident_id"] for r in one["incidents"]], [row["incident_id"]])
+        self.assertEqual(self.client.get("/debrief", params={"incident_id": "nope"}).status_code, 404)
+        self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
+
     def test_scenarios_can_be_listed_and_chosen(self):
         scenarios = self.client.get("/scenarios").json()
         self.assertIn("scenario-1020", [s["scenario_id"] for s in scenarios])

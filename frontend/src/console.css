@@ -875,3 +875,23 @@ body { font-size: 14px; }
 .compare__verdict span { font-size: 13.5px; color: var(--text-2); }
 .compare__rule { margin: 8px 14px 0; font-size: 12.5px; color: var(--text-3); }
 .compare__empty { padding: 12px 14px; }
+
+/* ---------- the debrief ---------- */
+.debrief { position: absolute; z-index: 662; top: 12px; inset-inline: 12px; max-height: calc(100% - 64px); overflow: auto; border-radius: 10px; padding-bottom: 12px; }
+.debrief__head { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 1; }
+.debrief__head h3 { margin: 0; font-size: 16px; font-weight: 600; flex: 1; }
+.debrief__one { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); }
+.debrief__pad { padding: 12px 14px; }
+.debrief__body { padding: 10px 14px 0; display: grid; gap: 10px; }
+.debrief__body h4 { margin: 6px 0 0; font-size: 13px; color: var(--text-3); font-weight: 600; letter-spacing: 0.03em; }
+.debrief__counts { margin: 0; font-size: 14px; color: var(--text-2); }
+.debrief__lessons { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; font-size: 14.5px; }
+.debrief__table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.debrief__table th { text-align: start; font-weight: 500; color: var(--text-3); font-size: 12.5px; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.debrief__table td { padding: 6px; border-bottom: 1px solid var(--line); color: var(--text-2); vertical-align: top; }
+.debrief__table tr.is-serious td:first-child .linkish { font-weight: 600; }
+.debrief__table small { color: var(--text-3); }
+.debrief__slow { color: var(--high) !important; font-weight: 600; }
+.debrief__miss { color: var(--critical); font-weight: 600; }
+.debrief__note { margin: 4px 0 0; font-size: 12.5px; color: var(--text-3); }
+.modelchip:disabled { opacity: 0.45; cursor: default; }

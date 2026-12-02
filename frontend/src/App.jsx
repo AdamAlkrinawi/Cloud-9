@@ -5,6 +5,7 @@ import { clock, eventLevel, incidentLevel, rankedIncidents, thousands, worldCloc
 import ArrivalPrompt from './components/ArrivalPrompt'
 import Compare from './components/Compare'
 import Copilot from './components/Copilot'
+import Debrief from './components/Debrief'
 import DecisionCard from './components/DecisionCard'
 import DemoBar from './components/DemoBar'
 import DependencyGraph from './components/DependencyGraph'
@@ -54,6 +55,7 @@ export default function App() {
   const [sitrep, setSitrep] = useState(false)
   const [graph, setGraph] = useState(false)          // the dependency graph over the map
   const [models, setModels] = useState(false)        // the models and how far to trust them, over the map
+  const [debrief, setDebrief] = useState(false)      // the debrief of the run (תחקיר), over the map
   const [compare, setCompare] = useState(null)       // A (the card) against B: B's incident id, '' = the next most urgent
   const [newcomer, setNewcomer] = useState(null)     // a new urgent suspicion while you handle another incident
   const seenIncidents = useRef(null)
@@ -187,6 +189,8 @@ export default function App() {
           </button>
           <button type="button" className="iconbtn" onClick={() => setSitrep(true)} disabled={!state.events.length}
             title="דוח מצב לראש העיר (הדפסה או PDF)" aria-label="דוח מצב"><Icon name="doc" /></button>
+          <button type="button" className="modelchip" onClick={() => { setDebrief((v) => !v); setModels(false); setGraph(false); setCompare(null) }}
+            aria-pressed={debrief} disabled={!state.events.length} title="תחקיר: מה קרה מתי, וכמה מהר הגבנו">תחקיר</button>
         </div>
         <Copilot state={state} briefing={briefing} error={briefingError} />
         <Continuity state={state} onOpen={() => { setGraph(true); setModels(false) }} />
@@ -200,6 +204,7 @@ export default function App() {
         <MapCanvas state={state} incident={inc} unitId={unitId} fresh={fresh} wide={wide} onPick={pick} clockOffset={clockOffset}
           graphOpen={graph} onGraph={() => { setGraph((g) => !g); setModels(false) }} />
         {graph && <DependencyGraph state={state} focus={inc} onPick={pick} onClose={() => setGraph(false)} />}
+        {debrief && <Debrief state={state} incidentId={inc?.id} onPick={(id) => { setSelected(id); setFollow(false); setDebrief(false) }} onClose={() => setDebrief(false)} />}
         {models && <ModelsPanel state={state} onPick={(id) => { pick(id); setModels(false) }} onClose={() => setModels(false)} />}
         {compare !== null && inc && (
           <Compare state={state} a={inc}
