@@ -386,7 +386,7 @@ export class StateMarks {
       e.stopPropagation()
       this.onFollow?.(u.id)
     })
-    if (this.followed === r.id) el.classList.add('is-follow')
+    if (this.followed === r.id) { el.classList.add('is-follow'); chip.position.y = 14; stalk.visible = false }
     return u
   }
 
@@ -400,10 +400,15 @@ export class StateMarks {
     }
   }
 
-  // the unit the camera follows: its chip is marked
+  // the unit the camera follows: its chip is marked, and comes down to just over the vehicle, where the camera looks
   setFollowed(id) {
     this.followed = id || null
-    for (const u of this.units.values()) u.el.classList.toggle('is-follow', u.id === this.followed)
+    for (const u of this.units.values()) {
+      const on = u.id === this.followed
+      u.el.classList.toggle('is-follow', on)
+      u.chip.position.y = on ? 14 : UNIT_H
+      u.stalk.visible = !on
+    }
   }
 
   _moveUnit(u, p) {
