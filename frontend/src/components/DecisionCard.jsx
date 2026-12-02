@@ -150,10 +150,11 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
                 <p className="impact impact--site"><b>{near.metres} מ׳ מ{near.name}</b>: אם ייפגע, {SCOPE[near.scope] || near.scope} ({thousands(near.residents)} תושבים)</p>
               ) : null
             })()}
+            {/* one short line each; the chain itself is drawn on the map and in the dependency graph (hover: here too) */}
             {forecast.slice(0, 2).map((f) => (
-              <p key={f.service_id} className="impact" title={`ודאות ${pct(f.confidence)}: הוודאות של הדיווח שמתחיל את השרשרת, וקצת פחות בכל שלב בגרף התלויות`}>
-                צפוי: <b>{f.service_name}</b>, {etaText(f)}
-                {f.chain?.length > 1 && <span className="impact__chain"> · שרשרת: {f.chain.map((id) => serviceName[id] || id).join(' ← ')} · ודאות {pct(f.confidence)}</span>}
+              <p key={f.service_id} className="impact"
+                title={`${f.chain?.length > 1 ? `שרשרת: ${f.chain.map((id) => serviceName[id] || id).join(' ← ')}. ` : ''}ודאות ${pct(f.confidence)}: הוודאות של הדיווח שמתחיל את השרשרת, וקצת פחות בכל שלב`}>
+                צפוי: <b>{f.service_name}</b> · {etaText(f)} · ודאות {pct(f.confidence)}
               </p>
             ))}
             <details className="more">

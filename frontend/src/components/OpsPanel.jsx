@@ -1,5 +1,5 @@
 import { isFree, taskOfUnit } from '../util'
-import Inbox from './Inbox'
+import Inbox, { waitingCount } from './Inbox'
 import { Icon } from './icons'
 
 // the unit states the system has: free (resources[].status), assigned (a task, not yet sent), and the field phases
@@ -12,14 +12,25 @@ const UNIT_STATES = [
   { key: 'on_scene', he: 'בביצוע', tone: 'ok' },
 ]
 
-// The operations column: what waits for the commander (the inbox: reports to forward, radio messages, what was
-// forwarded, units on the way, what the ML expects next), and one line with the units by state. The incidents
-// themselves are on the map and behind "אירועים" in the status bar, so they are not listed here a second time.
-export default function OpsPanel({ state, current, clockOffset, toast, onOpenIncident, onPick, onOpenUnits }) {
+// The operations column: what waits for the commander (the inbox) and one line with the units by state. It folds
+// into a narrow strip (the map gets the room) and opens again from it; the strip keeps the count in sight.
+export default function OpsPanel({ state, current, toast, onOpenIncident, onPick, onOpenUnits, collapsed, onToggle }) {
+  if (collapsed) {
+    const n = waitingCount(state)
+    return (
+      <aside className="ops ops--min" aria-label="מה מחכה לך, מכווץ">
+        <button type="button" className={`ops__expand${n ? ' has-items' : ''}`} onClick={onToggle} title="פתיחת מה מחכה לך" aria-expanded="false">
+          <Icon name="chevron" size={16} />
+          {n > 0 && <span className="ops__expand-n num">{n}</span>}
+          <span className="ops__expand-label">מה מחכה לך</span>
+        </button>
+      </aside>
+    )
+  }
   return (
     <aside className="ops" aria-label="פעילות מבצעית">
       <div className="ops__inbox">
-        <Inbox state={state} current={current} clockOffset={clockOffset} onPick={onPick} toast={toast} onOpenIncident={onOpenIncident} />
+        <Inbox state={state} current={current} onPick={onPick} toast={toast} onOpenIncident={onOpenIncident} onCollapse={onToggle} />
       </div>
       <UnitLine state={state} onOpen={onOpenUnits} />
     </aside>
