@@ -63,7 +63,8 @@
         },
         "explanation": "ציון 94: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100. האירוע חלק מתקרית שמתרחבת. מאושש על ידי E4.",
         "real_data": null
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "E2",
@@ -103,7 +104,8 @@
         },
         "explanation": "ציון 83: בעיקר קריטיות השירות 80 וסכנת חיים וביטחון 80. מתקפה על שירות שתלויים בו: מוקד עירוני, מערכת הודעות לתושבים. האירוע חלק מתקרית שמתרחבת.",
         "real_data": null
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "E3",
@@ -149,7 +151,8 @@
         },
         "explanation": "ציון 77: בעיקר קריטיות השירות 100 ואוכלוסייה מושפעת 100. האירוע חלק מתקרית שמתרחבת.",
         "real_data": null
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "E7",
@@ -196,7 +199,8 @@
         },
         "explanation": "ציון 72: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 100. האירוע חלק מתקרית שמתרחבת. המידע לא מאומת.",
         "real_data": null
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "E6",
@@ -240,7 +244,8 @@
         },
         "explanation": "ציון 67: בעיקר קריטיות השירות 100 ואוכלוסייה מושפעת 68. צפויה פגיעה בשירות נוסף.",
         "real_data": null
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "E1",
@@ -287,7 +292,8 @@
         },
         "explanation": "ציון 64: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 84. האירוע חלק מתקרית שמתרחבת.",
         "real_data": null
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "E4",
@@ -337,7 +343,8 @@
         },
         "explanation": "ציון 55: בעיקר קריטיות השירות 60 ואוכלוסייה מושפעת 48. האירוע חלק מתקרית שמתרחבת. מאושש על ידי E5.",
         "real_data": null
-      }
+      },
+      "near_sites": []
     }
   ],
   "incidents": [
@@ -1109,7 +1116,9 @@
       ],
       "depends_on": [
         "svc-telephony"
-      ]
+      ],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-telephony",
@@ -1123,7 +1132,9 @@
       "event_ids": [
         "E2"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-comms-north",
@@ -1142,7 +1153,9 @@
       "event_ids": [
         "E1"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-cameras-north",
@@ -1163,7 +1176,9 @@
       ],
       "depends_on": [
         "svc-comms-north"
-      ]
+      ],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-power-sub-d",
@@ -1182,7 +1197,9 @@
       "event_ids": [
         "E6"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-water-pump-d",
@@ -1203,7 +1220,9 @@
       ],
       "depends_on": [
         "svc-power-sub-d"
-      ]
+      ],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-water-supply-d",
@@ -1222,7 +1241,9 @@
       "event_ids": [],
       "depends_on": [
         "svc-water-pump-d"
-      ]
+      ],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-traffic-center",
@@ -1241,7 +1262,9 @@
       "event_ids": [
         "E4"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-public-alerts",
@@ -1255,7 +1278,9 @@
       "event_ids": [],
       "depends_on": [
         "svc-hotline"
-      ]
+      ],
+      "if_down": null,
+      "zone_m": null
     }
   ],
   "forecast": [
@@ -1332,7 +1357,13 @@
         "f1": 0.9895,
         "exact_match": 0.9667
       },
-      "test_pair_auc": 0.9998
+      "test_pair_auc": 0.9998,
+      "live": {
+        "pairs": 21,
+        "linked": 6,
+        "close_calls": [],
+        "close_call_count": 0
+      }
     },
     "danger": {
       "what": "two logistic regressions on real SF 911 calls: P(5+ units) and P(final priority = emergency), from call type and initial priority",
@@ -1341,7 +1372,56 @@
       "train_calls": 778154,
       "test_calls": 178684,
       "auroc_emergency": 0.947,
-      "auroc_large": 0.851
+      "auroc_large": 0.851,
+      "live": {
+        "reports": 7,
+        "from_911_calls": 0
+      }
+    },
+    "llm": {
+      "model": null,
+      "local": true,
+      "enabled": false,
+      "outputs": 0,
+      "briefings": 0,
+      "advice": 0,
+      "answers": 0,
+      "sentences_checked": 0,
+      "sentences_rejected": 0,
+      "outputs_rejected": 0,
+      "median_seconds": null,
+      "evaluation": null
+    }
+  },
+  "continuity": {
+    "services": {
+      "ok": 2,
+      "at_risk": 1,
+      "degraded": 5,
+      "down": 1,
+      "total": 9
+    },
+    "without_power": 0,
+    "without_water": 0,
+    "next": {
+      "service_id": "svc-water-supply-d",
+      "name": "אספקת מים — שכונה ד׳",
+      "within_minutes": 29
+    }
+  },
+  "quality": {
+    "radio": {
+      "messages": 0,
+      "agreement": {},
+      "auto_applied": 0,
+      "to_commander": 0,
+      "commander_checked_ai_guess": 0,
+      "commander_corrected_ai": 0
+    },
+    "commander": {
+      "decisions": 0,
+      "followed_ai": 0,
+      "chose_other": 0
     }
   },
   "suggested_tasks": [
@@ -1481,7 +1561,8 @@
         "service_id": "svc-hotline"
       },
       "created_at": "2026-12-03T10:23:00+02:00",
-      "forward": null
+      "forward": null,
+      "ai_pick": null
     }
   ],
   "resources": [
@@ -1588,6 +1669,12 @@
       "id": "cyber",
       "name": "מערך הסייבר הלאומי",
       "desk": "מרכז הסייבר הלאומי (119)",
+      "resource_types": []
+    },
+    {
+      "id": "water",
+      "name": "תאגיד המים מי שבע",
+      "desk": "מוקד מי שבע",
       "resource_types": []
     },
     {
@@ -1808,10 +1895,10 @@
     }
   ],
   "field_reports": [],
-  "server_ms": 1796204586558,
+  "server_ms": 1796205858654,
   "clock": {
     "latest": "2026-12-03T10:23:00+02:00",
-    "server_ms": 1796204586558
+    "server_ms": 1796205858654
   },
   "summary": {
     "events": 7,

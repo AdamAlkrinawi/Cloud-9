@@ -55,7 +55,8 @@
           },
           "explanation": "ציון 84: בעיקר קריטיות השירות 80 וסכנת חיים וביטחון 80. מתקפה על שירות שתלויים בו: מוקד עירוני, מערכת הודעות לתושבים. צפויה פגיעה בשירות נוסף.",
           "real_data": null
-        }
+        },
+        "near_sites": []
       },
       {
         "id": "E1",
@@ -101,7 +102,8 @@
           },
           "explanation": "ציון 61: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 84. האירוע חלק מתקרית שמתרחבת.",
           "real_data": null
-        }
+        },
+        "near_sites": []
       }
     ],
     "incidents": [
@@ -212,7 +214,9 @@
         "event_ids": [],
         "depends_on": [
           "svc-telephony"
-        ]
+        ],
+        "if_down": null,
+        "zone_m": null
       },
       {
         "id": "svc-telephony",
@@ -226,7 +230,9 @@
         "event_ids": [
           "E2"
         ],
-        "depends_on": []
+        "depends_on": [],
+        "if_down": null,
+        "zone_m": null
       },
       {
         "id": "svc-comms-north",
@@ -245,7 +251,9 @@
         "event_ids": [
           "E1"
         ],
-        "depends_on": []
+        "depends_on": [],
+        "if_down": null,
+        "zone_m": null
       },
       {
         "id": "svc-cameras-north",
@@ -266,7 +274,9 @@
         ],
         "depends_on": [
           "svc-comms-north"
-        ]
+        ],
+        "if_down": null,
+        "zone_m": null
       },
       {
         "id": "svc-power-sub-d",
@@ -283,7 +293,9 @@
         "degradation_now": 0.0,
         "degradation_expected": 0.0,
         "event_ids": [],
-        "depends_on": []
+        "depends_on": [],
+        "if_down": null,
+        "zone_m": null
       },
       {
         "id": "svc-water-pump-d",
@@ -302,7 +314,9 @@
         "event_ids": [],
         "depends_on": [
           "svc-power-sub-d"
-        ]
+        ],
+        "if_down": null,
+        "zone_m": null
       },
       {
         "id": "svc-water-supply-d",
@@ -321,7 +335,9 @@
         "event_ids": [],
         "depends_on": [
           "svc-water-pump-d"
-        ]
+        ],
+        "if_down": null,
+        "zone_m": null
       },
       {
         "id": "svc-traffic-center",
@@ -338,7 +354,9 @@
         "degradation_now": 0.0,
         "degradation_expected": 0.0,
         "event_ids": [],
-        "depends_on": []
+        "depends_on": [],
+        "if_down": null,
+        "zone_m": null
       },
       {
         "id": "svc-public-alerts",
@@ -352,7 +370,9 @@
         "event_ids": [],
         "depends_on": [
           "svc-hotline"
-        ]
+        ],
+        "if_down": null,
+        "zone_m": null
       }
     ],
     "forecast": [
@@ -448,7 +468,13 @@
           "f1": 0.9895,
           "exact_match": 0.9667
         },
-        "test_pair_auc": 0.9998
+        "test_pair_auc": 0.9998,
+        "live": {
+          "pairs": 1,
+          "linked": 1,
+          "close_calls": [],
+          "close_call_count": 0
+        }
       },
       "danger": {
         "what": "two logistic regressions on real SF 911 calls: P(5+ units) and P(final priority = emergency), from call type and initial priority",
@@ -457,7 +483,52 @@
         "train_calls": 778154,
         "test_calls": 178684,
         "auroc_emergency": 0.947,
-        "auroc_large": 0.851
+        "auroc_large": 0.851,
+        "live": {
+          "reports": 2,
+          "from_911_calls": 0
+        }
+      },
+      "llm": {
+        "model": null,
+        "local": true,
+        "enabled": false,
+        "outputs": 0,
+        "briefings": 0,
+        "advice": 0,
+        "answers": 0,
+        "sentences_checked": 0,
+        "sentences_rejected": 0,
+        "outputs_rejected": 0,
+        "median_seconds": null,
+        "evaluation": null
+      }
+    },
+    "continuity": {
+      "services": {
+        "ok": 4,
+        "at_risk": 2,
+        "degraded": 2,
+        "down": 1,
+        "total": 9
+      },
+      "without_power": 0,
+      "without_water": 0,
+      "next": null
+    },
+    "quality": {
+      "radio": {
+        "messages": 0,
+        "agreement": {},
+        "auto_applied": 0,
+        "to_commander": 0,
+        "commander_checked_ai_guess": 0,
+        "commander_corrected_ai": 0
+      },
+      "commander": {
+        "decisions": 0,
+        "followed_ai": 0,
+        "chose_other": 0
       }
     },
     "suggested_tasks": [
@@ -633,6 +704,12 @@
         "resource_types": []
       },
       {
+        "id": "water",
+        "name": "תאגיד המים מי שבע",
+        "desk": "מוקד מי שבע",
+        "resource_types": []
+      },
+      {
         "id": "engineering",
         "name": "אגף ההנדסה בעירייה",
         "desk": "אגף ההנדסה",
@@ -719,10 +796,10 @@
       }
     ],
     "field_reports": [],
-    "server_ms": 1796204586481,
+    "server_ms": 1796205858555,
     "clock": {
       "latest": "2026-12-03T10:19:00+02:00",
-      "server_ms": 1796204586481
+      "server_ms": 1796205858555
     },
     "summary": {
       "events": 2,

@@ -9,7 +9,94 @@
       "lat": 31.2518,
       "lng": 34.7913
     },
-    "population": 215000
+    "population": 215000,
+    "areas": [
+      {
+        "name": "שכונה ו",
+        "population": 33300,
+        "lat": 31.26333,
+        "lng": 34.77954
+      },
+      {
+        "name": "שכונה ד",
+        "population": 23400,
+        "lat": 31.26458,
+        "lng": 34.79535
+      },
+      {
+        "name": "העיר העתיקה",
+        "population": 20000,
+        "lat": 31.24071,
+        "lng": 34.7888
+      },
+      {
+        "name": "שכונה ה",
+        "population": 19000,
+        "lat": 31.2525,
+        "lng": 34.77895
+      },
+      {
+        "name": "שכונה ג",
+        "population": 18500,
+        "lat": 31.25221,
+        "lng": 34.80781
+      },
+      {
+        "name": "רמות",
+        "population": 17200,
+        "lat": 31.27103,
+        "lng": 34.81146
+      },
+      {
+        "name": "שכונה ב",
+        "population": 16400,
+        "lat": 31.25531,
+        "lng": 34.79209
+      },
+      {
+        "name": "מרכז העיר",
+        "population": 14600,
+        "lat": 31.2457,
+        "lng": 34.7999
+      },
+      {
+        "name": "שכונה ט",
+        "population": 12100,
+        "lat": 31.24565,
+        "lng": 34.77453
+      },
+      {
+        "name": "שכונה א",
+        "population": 11900,
+        "lat": 31.24896,
+        "lng": 34.79
+      },
+      {
+        "name": "נווה זאב",
+        "population": 11800,
+        "lat": 31.23878,
+        "lng": 34.77313
+      },
+      {
+        "name": "שכונה דרום",
+        "population": 11600,
+        "lat": 31.23687,
+        "lng": 34.78389
+      },
+      {
+        "name": "רמות ד'",
+        "population": 5300,
+        "lat": 31.26517,
+        "lng": 34.80832
+      },
+      {
+        "name": "אזור התעשייה באר שבע",
+        "population": 0,
+        "lat": 31.24804,
+        "lng": 34.81767
+      }
+    ],
+    "areas_note": "תושבים בכל שכונה: הערכה לפי שטח הבניינים למגורים במפת OpenStreetMap (שטח x קומות), מחולק לשכונה הקרובה ומותאם לאוכלוסיית העיר. data/maps/area_population.py"
   },
   "map": "maps/beersheva.json",
   "attack": {
@@ -137,11 +224,29 @@
   },
   "services": [
     {
+      "id": "svc-power-main",
+      "name": "תחנת המיתוג הראשית (161 ק״ו)",
+      "criticality": 5,
+      "population_served": 215100,
+      "location": {
+        "lat": 31.2795,
+        "lng": 34.8052,
+        "area": "צפון-מזרח העיר"
+      },
+      "note": "מזינה את כל תחנות המשנה בעיר. המיקום להדגמה",
+      "kind": "power",
+      "serves": [
+        "*"
+      ]
+    },
+    {
       "id": "svc-power-scada",
       "name": "מערכת הבקרה של חברת החשמל — מחוז דרום",
       "criticality": 5,
       "population_served": 215000,
-      "note": "SCADA: השליטה מרחוק בתחנות המשנה. אין לה מיקום בעיר"
+      "note": "SCADA: השליטה מרחוק בתחנות המשנה. אין לה מיקום בעיר",
+      "kind": "control",
+      "serves": []
     },
     {
       "id": "svc-hotline",
@@ -152,19 +257,31 @@
         "lat": 31.24976,
         "lng": 34.79982,
         "area": "מרכז העיר"
-      }
+      },
+      "kind": "comms",
+      "serves": [
+        "*"
+      ]
     },
     {
       "id": "svc-cellular",
       "name": "רשת סלולרית — באר שבע",
       "criticality": 4,
-      "population_served": 215000
+      "population_served": 215000,
+      "kind": "comms",
+      "serves": [
+        "*"
+      ]
     },
     {
       "id": "svc-public-alerts",
       "name": "מערכת הודעות לתושבים",
       "criticality": 4,
-      "population_served": 215000
+      "population_served": 215000,
+      "kind": "comms",
+      "serves": [
+        "*"
+      ]
     },
     {
       "id": "svc-soroka",
@@ -175,7 +292,11 @@
         "lat": 31.25822,
         "lng": 34.80207,
         "area": "סורוקה"
-      }
+      },
+      "kind": "health",
+      "serves": [
+        "*"
+      ]
     },
     {
       "id": "svc-road-soroka",
@@ -186,51 +307,101 @@
         "lat": 31.25251,
         "lng": 34.79878,
         "area": "מרכז העיר"
-      }
+      },
+      "kind": "transport",
+      "serves": [
+        "מרכז העיר"
+      ]
     },
     {
       "id": "svc-power-sub-d",
       "name": "תחנת המשנה המזרחית (תה״ר באר שבע)",
       "criticality": 5,
-      "population_served": 30000,
+      "population_served": 41000,
       "location": {
         "lat": 31.25904,
         "lng": 34.81286,
         "area": "רמות"
-      }
+      },
+      "kind": "power",
+      "serves": [
+        "רמות",
+        "רמות ד'",
+        "שכונה ג",
+        "אזור התעשייה באר שבע"
+      ]
     },
     {
       "id": "svc-power-sub-n",
       "name": "תחנת המשנה הצפונית",
       "criticality": 5,
-      "population_served": 70000,
+      "population_served": 54400,
       "location": {
         "lat": 31.2671,
         "lng": 34.8008,
         "area": "שכונה ד"
-      }
+      },
+      "kind": "power",
+      "serves": [
+        "שכונה ד",
+        "שכונה ב",
+        "מרכז העיר"
+      ]
+    },
+    {
+      "id": "svc-power-sub-w",
+      "name": "תחנת המשנה המערבית",
+      "criticality": 5,
+      "population_served": 119700,
+      "location": {
+        "lat": 31.249,
+        "lng": 34.7705,
+        "area": "שכונה ט"
+      },
+      "kind": "power",
+      "serves": [
+        "שכונה ו",
+        "שכונה ה",
+        "שכונה ט",
+        "נווה זאב",
+        "שכונה א",
+        "העיר העתיקה",
+        "שכונה דרום"
+      ]
     },
     {
       "id": "svc-water-pump-d",
       "name": "תחנת שאיבה — רמות",
       "criticality": 5,
-      "population_served": 30000,
+      "population_served": 41000,
       "location": {
         "lat": 31.2626,
         "lng": 34.8112,
         "area": "רמות"
-      }
+      },
+      "kind": "water",
+      "serves": [
+        "רמות",
+        "רמות ד'",
+        "שכונה ג"
+      ]
     },
     {
       "id": "svc-water-supply-d",
       "name": "אספקת מים — רמות ושכונה ג׳",
       "criticality": 5,
-      "population_served": 30000,
+      "population_served": 41000,
       "location": {
         "lat": 31.26527,
         "lng": 34.80832,
         "area": "רמות"
-      }
+      },
+      "kind": "water",
+      "serves": [
+        "רמות",
+        "רמות ד'",
+        "שכונה ג"
+      ]
     }
   ],
   "dependencies": [
@@ -299,6 +470,27 @@
       "delay_min": 0,
       "backup_min": 40,
       "note": "צופרים ומערכת ההודעות על גיבוי של כ-40 דקות"
+    },
+    {
+      "from": "svc-power-main",
+      "to": "svc-power-sub-d",
+      "impact": 1.0,
+      "delay_min": 0,
+      "note": "התחנה הראשית מזינה את תחנת המשנה"
+    },
+    {
+      "from": "svc-power-main",
+      "to": "svc-power-sub-n",
+      "impact": 1.0,
+      "delay_min": 0,
+      "note": "התחנה הראשית מזינה את תחנת המשנה"
+    },
+    {
+      "from": "svc-power-main",
+      "to": "svc-power-sub-w",
+      "impact": 1.0,
+      "delay_min": 0,
+      "note": "התחנה הראשית מזינה את תחנת המשנה"
     }
   ],
   "resources": [

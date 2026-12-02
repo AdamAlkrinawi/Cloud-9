@@ -185,6 +185,16 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
 | `duplicate_of` | דיווחים על אותו דבר (אותו סוג, אותו מקום, דקות זה מזה). עותקים נספרים פעם אחת ב"תקרית מתרחבת": עשר שיחות על אותו בניין הן דיווח אחד. |
 | `city` | העיר של התרחיש: `name`, `center`, `population`, ו-`map` (נתיב למפה אמיתית ב-`frontend/public`, או `null`) |
 | `assistant` | מה עושה ה-AI עכשיו: `enabled`, `model`, `writing` (`briefing`, `advice:<incident>` או `null`), `last_seconds`, ו-`picks`: לכל תקרית שה-AI כבר כתב לה המלצה (על העובדות הנוכחיות שלה), המשימה המוכנה שהוא ממליץ עליה (`suggestion_id`). כך המסוף אומר "ה-AI מציע להעביר ל..." על דיווח שעוד לא הועבר |
+| `services[].kind`, `serves` | מהתרחיש: סוג האתר (`power`, `water`, `health`, `comms`, `control`, `transport`) והשכונות שהוא מספק (`["*"]` = כל העיר, `[]` = אף אחת ישירות, כמו מערכת בקרה) |
+| `services[].if_down` | לאתר קריטי (חשמל, מים, בריאות, תקשורת, עם מיקום): מה קורה בשעה הקרובה אם הוא נופל עכשיו. `scope`: `city` (75% מהתושבים ומעלה), `half` (35% ומעלה), `areas`, `none`; `residents` (בשכונות שהשירות שלהן נופל, כל אחת פעם אחת); `areas`; `services[]` (כל שירות שהנפילה מגיעה אליו: `within_minutes`, `level`, `chain`). אותה הדמיה כמו התחזית, בלי AI |
+| `services[].zone_m` | רדיוס האזור הרגיש סביב אתר קריטי (400 מ׳). במפה: קו מקווקו |
+| `events[].near_sites` | אתרים קריטיים שדיווח פיזי (קטגוריה `emergency` או `security`) קרוב אליהם ולא מזכיר אותם: `service_id`, `name`, `kind`, `metres`, `weight` (1 עד 150 מ׳, 0.5 ב-400 מ׳), `residents`, `scope`. הציון לוקח את קריטיות האתר ואת התושבים שתלויים בו לפי המשקל, וההסבר אומר את זה ("122 מ׳ מתחנת המשנה הצפונית: אם ייפגע..."). חוקי `site-check-power` ו-`site-check-water` מציעים בדיקת האתר מול חברת החשמל או תאגיד המים |
+| `continuity` | רציפות תפקודית: `services` (`ok`, `at_risk`, `degraded`, `down`, `total`), `without_power`, `without_water` (תושבים, לפי השכונות), `next` (השירות הבא שהתחזית צופה שייפגע, ובעוד כמה דקות) |
+| `models.llm` | מודל השפה המקומי, נמדד מאז ההפעלה: `model`, `outputs`, `sentences_checked`, `sentences_rejected` (מספר או מזהה שלא במצב), `outputs_rejected` (תשובה שלא שימשה), `median_seconds`, ו-`evaluation`: הבדיקה הלא-מקוונת מ-`ai/eval_results.json` (`python3 -m ai.eval_advice`), או `null` |
+| `models.link.live`, `models.danger.live` | עכשיו: כמה זוגות נבדקו וחוברו, ו-`close_calls` (החלטות שקרובות לסף, לבדוק פעמיים); כמה דיווחים התאימו לסוג קריאת 911 |
+| `quality` | נספר מאז תחילת התרחיש: `radio` (הודעות לפי רמת הסכמה, כמה הוחלו לבד, כמה הגיעו למפקד, כמה פעמים המפקד תיקן את הניחוש של ה-AI) ו-`commander` (`followed_ai`, `chose_other`: האם ההעברה הייתה ההמלצה של ה-AI) |
+| `tasks[].ai_pick` | מה ה-AI המליץ באירוע ברגע ההחלטה, ו-`followed` (נמדד, לא נאכף), או `null` |
+| `city.areas` | השכונות ומספר התושבים בכל אחת: הערכה לפי שטח הבניינים למגורים במפת OpenStreetMap (`data/maps/area_population.py`) |
 | `agencies` | הגורמים שאפשר להעביר אליהם דיווח (`backend/agencies.json`): `id`, `name`, `desk`, `resource_types` (סוגי היחידות שלהם) |
 | `tasks[].forward` | `null` למשימה שהמפקד שלח אליה יחידה בעצמו. למשימה שהועברה: `agency_id`, `agency`, `sent_at`, `ack` (`null` עד שהגורם עונה; אחר כך `time`, `unit_id` או `null` אם הדיווח בתור, `text`) |
 | `suggested_tasks[].agency` | למי הדיווח עובר: `{id, name}`, לפי `agency` בחוק או לפי סוג היחידה (`resource_type`) |

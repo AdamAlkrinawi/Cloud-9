@@ -97,6 +97,10 @@ class Assistant:
         self._wake: Optional[asyncio.Event] = None
         self._worker: Optional[asyncio.Task] = None
         self._running: Dict[str, asyncio.Future] = {}
+        # live measurement of the language model since the server started: every number and id it writes is
+        # checked against the state; a sentence that fails is dropped or replaced, an answer that fails is not used
+        self.metrics = {"briefings": 0, "advice": 0, "answers": 0, "sentences": 0, "rejected": 0,
+                        "rejected_outputs": 0, "seconds": []}
 
     # --- the ai package (owned by the AI team); missing = no model ---------------------
 
@@ -116,6 +120,28 @@ class Assistant:
 
     def model(self) -> Optional[str]:
         return getattr(__import__("ai.briefing", fromlist=["MODEL"]), "MODEL", None) if self.available() else None
+
+    def _count(self, kind: str, result: dict) -> None:
+        m = self.metrics
+        m[kind] += 1
+        checks = result.get("checks") or {}
+        m["sentences"] += int(checks.get("sentences") or 0)
+        m["rejected"] += len(checks.get("replaced") or checks.get("replaced_or_dropped") or []) + \
+            len(result.get("dropped_sentences") or [])
+        if result.get("source") not in (None, "ai"):
+            m["rejected_outputs"] += 1                  # its answer was not used: the system's own fell back in
+        if result.get("seconds") is not None:
+            m["seconds"] = (m["seconds"] + [result["seconds"]])[-200:]
+
+    def quality(self) -> dict:
+        """The language model, measured live (see `metrics`)."""
+        m = self.metrics
+        secs = sorted(m["seconds"])
+        return {"model": self.model(), "local": True, "enabled": self.available(),
+                "outputs": m["briefings"] + m["advice"] + m["answers"], "briefings": m["briefings"], "advice": m["advice"],
+                "answers": m["answers"], "sentences_checked": m["sentences"], "sentences_rejected": m["rejected"],
+                "outputs_rejected": m["rejected_outputs"],
+                "median_seconds": secs[len(secs) // 2] if secs else None}
 
     def status(self, state: Optional[dict] = None) -> dict:
         """Shown in the state as `assistant`: is the model on, what is it doing now, and `picks`: for each incident
@@ -180,8 +206,11 @@ class Assistant:
                         lambda: build(snapshot, first=first) if first is not None else build(snapshot))
                     _remember(self.briefings, key, briefing)
                     self.last_seconds = round(time.time() - started, 1)
+                    self._count("briefings", briefing)
                 except Exception as error:      # the model is down or wrote nonsense: fallback
                     _remember(self.failed, key, "{}: {}".format(type(error).__name__, error))
+                    if type(error).__name__ == "BriefingUnavailable":
+                        self.metrics["rejected_outputs"] += 1      # most of its sentences failed the checks
                 finally:
                     self.writing = None
                 await self.announce("briefing")
@@ -219,7 +248,9 @@ class Assistant:
                     "source": "none", "event_ids": [], "procedures": []}
         self.writing = "ask"
         try:
-            return await asyncio.to_thread(build, copy.deepcopy(self.get_state()), question)
+            result = await asyncio.to_thread(build, copy.deepcopy(self.get_state()), question)
+            self._count("answers", result)
+            return result
         finally:
             if self.writing == "ask":
                 self.writing = None
@@ -247,6 +278,7 @@ class Assistant:
         self.writing = "advice:{}".format(incident_id)
         try:
             result = await asyncio.to_thread(build, copy.deepcopy(state), incident_id)
+            self._count("advice", result)
             if result.get("source") == "ai":
                 _remember(self.advice, key, result)
             future.set_result(result)

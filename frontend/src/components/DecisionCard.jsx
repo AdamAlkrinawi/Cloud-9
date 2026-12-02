@@ -3,7 +3,7 @@ import { patch, post } from '../api'
 import { useAdvice, useElapsed } from '../hooks'
 import {
   COMPONENT, FLAG, LEVEL_HE, PHASE, PHASE_ORDER, PRIORITY, RESOURCE_TYPE, SOURCE, TASK_STATUS,
-  agencyForType, clock, distinctCount, etaText, howClassified, incidentLevel, isFree, isOpenTask, num, pct, positionAge, shortUnit,
+  SCOPE, agencyForType, clock, distinctCount, etaText, howClassified, incidentLevel, isFree, isOpenTask, num, pct, positionAge, shortUnit, thousands,
 } from '../util'
 import Connections from './Connections'
 import { Icon, Spinner } from './icons'
@@ -13,13 +13,15 @@ const PRIO = { critical: 0, high: 1, normal: 2 }
 // One incident, and its whole way through the system, top to bottom:
 // the report(s) -> the ML score -> what the local AI says -> your decision -> the unit in the field.
 // Each step lights up when it is done. Nothing is sent anywhere until you press "approve".
-export default function DecisionCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUnit, onStart, toast, clockOffset }) {
+export default function DecisionCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUnit, onStart, toast, clockOffset,
+  newcomer, onCompare, onSwitch, onDismissNew }) {
   if (!inc) return <EmptyCard state={state} onStart={onStart} />
   return <IncidentCard key={inc.id} state={state} inc={inc} rank={rank} follow={follow} onFollow={onFollow} onStep={onStep}
-    onPick={onPick} onUnit={onUnit} toast={toast} clockOffset={clockOffset} />
+    onPick={onPick} onUnit={onUnit} toast={toast} clockOffset={clockOffset}
+    newcomer={newcomer} onCompare={onCompare} onSwitch={onSwitch} onDismissNew={onDismissNew} />
 }
 
-function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUnit, toast, clockOffset }) {
+function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUnit, toast, clockOffset, newcomer, onCompare, onSwitch, onDismissNew }) {
   const byId = Object.fromEntries(state.events.map((e) => [e.id, e]))
   const evs = inc.event_ids.map((id) => byId[id]).filter(Boolean).sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp)))
   const lead = byId[inc.lead_event_id] || evs[0]
@@ -86,6 +88,9 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
             ? <span className="card__follow"><i /> הדחוף ביותר עכשיו</span>
             : <button type="button" className="card__back" onClick={onFollow}>חזרה לדחוף ביותר</button>}
           <span className="grow" />
+          {rank.total > 1 && onCompare && (
+            <button type="button" className="card__cmp" onClick={() => onCompare('')} title="להשוות לאירוע אחר: מה קודם (חיי אדם, תגובת שרשרת, זמן)">השוואה</button>
+          )}
           <span className="card__pos">{rank.index + 1} מתוך {rank.total}</span>
           <button type="button" className="iconbtn" onClick={() => onStep(-1)} disabled={rank.index <= 0} aria-label="האירוע הדחוף יותר"><Icon name="prev" /></button>
           <button type="button" className="iconbtn" onClick={() => onStep(1)} disabled={rank.index >= rank.total - 1} aria-label="האירוע הבא"><Icon name="next" /></button>
@@ -98,6 +103,17 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
           <span>{inc.id}</span>
         </div>
       </header>
+
+      {/* a new urgent suspicion while you handle this one: on the same screen, with a comparison */}
+      {newcomer && (
+        <div className="newcomer" role="status">
+          <span className="newcomer__dot" aria-hidden="true" />
+          <span className="newcomer__text">חשד חדש: <b>{newcomer.label}</b> · {Math.round(newcomer.score)}</span>
+          <button type="button" className="btn btn--sm" onClick={() => onCompare(newcomer.id)}>השוואה</button>
+          <button type="button" className="btn btn--sm btn--quiet" onClick={() => onSwitch(newcomer)}>מעבר</button>
+          <button type="button" className="iconbtn iconbtn--sm" onClick={onDismissNew} aria-label="סגירה"><Icon name="close" size={14} /></button>
+        </div>
+      )}
 
       <div className="card__body card__enter">
         <ol className="flow">
@@ -116,6 +132,13 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
               {parts.slice(0, 2).map(([k, v], i) => <span key={k}>{i ? ' · ' : ''}{COMPONENT[k] || k} <b className="num">{Math.round(v)}</b></span>)}
               {lead?.risk?.real_data && <> · נלמד מ-{num(lead.risk.real_data.similar_calls)} קריאות 911 אמיתיות</>}
             </p>
+            {(() => {
+              // a physical report close to a critical site: what that site carries (ML, distance; no AI)
+              const near = evs.flatMap((e) => e.near_sites || []).sort((a, b) => a.metres - b.metres)[0]
+              return near ? (
+                <p className="impact impact--site"><b>{near.metres} מ׳ מ{near.name}</b>: אם ייפגע, {SCOPE[near.scope] || near.scope} ({thousands(near.residents)} תושבים)</p>
+              ) : null
+            })()}
             {forecast.slice(0, 2).map((f) => (
               <p key={f.service_id} className="impact" title={`ודאות ${pct(f.confidence)}: הוודאות של הדיווח שמתחיל את השרשרת, וקצת פחות בכל שלב בגרף התלויות`}>
                 צפוי: <b>{f.service_name}</b>, {etaText(f)}

@@ -63,7 +63,8 @@
         },
         "explanation": "ציון 85: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100.",
         "real_data": null
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "Q6",
@@ -122,7 +123,8 @@
           "similar_calls": 14545,
           "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
         }
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "Q4",
@@ -184,7 +186,8 @@
           "similar_calls": 60,
           "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
         }
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "Q2",
@@ -247,7 +250,8 @@
           "similar_calls": 60,
           "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
         }
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "Q3",
@@ -310,7 +314,8 @@
           "similar_calls": 60,
           "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
         }
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "Q9",
@@ -355,7 +360,8 @@
         },
         "explanation": "ציון 82: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 80. האירוע חלק מתקרית שמתרחבת.",
         "real_data": null
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "Q13",
@@ -411,7 +417,8 @@
           "similar_calls": 60,
           "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
         }
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "Q7",
@@ -454,7 +461,8 @@
         },
         "explanation": "ציון 78: בעיקר קריטיות השירות 100 ואוכלוסייה מושפעת 74. צפויה פגיעה בשירות נוסף.",
         "real_data": null
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "Q8",
@@ -492,7 +500,8 @@
         },
         "explanation": "ציון 67: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 100. צפויה פגיעה בשירות נוסף.",
         "real_data": null
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "Q10",
@@ -537,7 +546,8 @@
         },
         "explanation": "ציון 66: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 90. האירוע חלק מתקרית שמתרחבת.",
         "real_data": null
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "Q11",
@@ -576,7 +586,8 @@
         },
         "explanation": "ציון 62: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 100. המידע לא מאומת.",
         "real_data": null
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "Q12",
@@ -618,7 +629,8 @@
         },
         "explanation": "ציון 51: בעיקר קריטיות השירות 60 וסכנת חיים וביטחון 60.",
         "real_data": null
-      }
+      },
+      "near_sites": []
     },
     {
       "id": "Q5",
@@ -679,7 +691,8 @@
           "similar_calls": 5168,
           "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
         }
-      }
+      },
+      "near_sites": []
     }
   ],
   "incidents": [
@@ -1846,7 +1859,9 @@
       "event_ids": [],
       "depends_on": [
         "svc-cellular"
-      ]
+      ],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-cellular",
@@ -1860,7 +1875,9 @@
       "event_ids": [
         "Q8"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-public-alerts",
@@ -1874,7 +1891,9 @@
       "event_ids": [],
       "depends_on": [
         "svc-hotline"
-      ]
+      ],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-soroka",
@@ -1895,7 +1914,9 @@
       ],
       "depends_on": [
         "svc-road-soroka"
-      ]
+      ],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-road-soroka",
@@ -1914,7 +1935,9 @@
       "event_ids": [
         "Q10"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-power-sub-d",
@@ -1933,7 +1956,9 @@
       "event_ids": [
         "Q7"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-water-pump-d",
@@ -1952,7 +1977,9 @@
       "event_ids": [],
       "depends_on": [
         "svc-power-sub-d"
-      ]
+      ],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-water-supply-d",
@@ -1971,7 +1998,9 @@
       "event_ids": [],
       "depends_on": [
         "svc-water-pump-d"
-      ]
+      ],
+      "if_down": null,
+      "zone_m": null
     }
   ],
   "forecast": [
@@ -2104,7 +2133,13 @@
         "f1": 0.9895,
         "exact_match": 0.9667
       },
-      "test_pair_auc": 0.9998
+      "test_pair_auc": 0.9998,
+      "live": {
+        "pairs": 78,
+        "linked": 5,
+        "close_calls": [],
+        "close_call_count": 0
+      }
     },
     "danger": {
       "what": "two logistic regressions on real SF 911 calls: P(5+ units) and P(final priority = emergency), from call type and initial priority",
@@ -2113,7 +2148,56 @@
       "train_calls": 778154,
       "test_calls": 178684,
       "auroc_emergency": 0.947,
-      "auroc_large": 0.851
+      "auroc_large": 0.851,
+      "live": {
+        "reports": 13,
+        "from_911_calls": 6
+      }
+    },
+    "llm": {
+      "model": null,
+      "local": true,
+      "enabled": false,
+      "outputs": 0,
+      "briefings": 0,
+      "advice": 0,
+      "answers": 0,
+      "sentences_checked": 0,
+      "sentences_rejected": 0,
+      "outputs_rejected": 0,
+      "median_seconds": null,
+      "evaluation": null
+    }
+  },
+  "continuity": {
+    "services": {
+      "ok": 0,
+      "at_risk": 4,
+      "degraded": 0,
+      "down": 4,
+      "total": 8
+    },
+    "without_power": 0,
+    "without_water": 0,
+    "next": {
+      "service_id": "svc-hotline",
+      "name": "מוקד 106 (עיריית באר שבע)",
+      "within_minutes": 4
+    }
+  },
+  "quality": {
+    "radio": {
+      "messages": 0,
+      "agreement": {},
+      "auto_applied": 0,
+      "to_commander": 0,
+      "commander_checked_ai_guess": 0,
+      "commander_corrected_ai": 0
+    },
+    "commander": {
+      "decisions": 0,
+      "followed_ai": 0,
+      "chose_other": 0
     }
   },
   "suggested_tasks": [
@@ -2570,6 +2654,12 @@
       "resource_types": []
     },
     {
+      "id": "water",
+      "name": "תאגיד המים מי שבע",
+      "desk": "מוקד מי שבע",
+      "resource_types": []
+    },
+    {
       "id": "engineering",
       "name": "אגף ההנדסה בעירייה",
       "desk": "אגף ההנדסה",
@@ -2809,10 +2899,10 @@
     }
   ],
   "field_reports": [],
-  "server_ms": 1796204586606,
+  "server_ms": 1796205858726,
   "clock": {
     "latest": "2026-12-03T11:43:50+02:00",
-    "server_ms": 1796204586606
+    "server_ms": 1796205858726
   },
   "summary": {
     "events": 13,

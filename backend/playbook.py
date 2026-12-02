@@ -75,6 +75,21 @@ def suggest(state: dict, resources: Dict[str, dict], tasks: List[dict], what_if=
                     "event_ids": [e["id"] for e in matched],
                     "reason": "{} (ציון {:.0f})".format(lead["title"], lead["risk"]["score"]),
                 })
+        elif "near_site" in when:
+            # something physical landed close to a critical site of this kind (ML: events[].near_sites, no AI)
+            by_incident: Dict[str, List[tuple]] = {}
+            for event in active.values():
+                for site in event.get("near_sites") or []:
+                    if site.get("kind") in when["near_site"]:
+                        by_incident.setdefault(event["incident_id"], []).append((site["metres"], event, site))
+            for incident_id, matched in by_incident.items():
+                matched.sort(key=lambda m: m[0])
+                _, lead, site = matched[0]
+                found.append({
+                    "id": "{}:{}".format(rule["id"], incident_id), "rule": rule, "lead": lead, "site": site,
+                    "event_ids": sorted({m[1]["id"] for m in matched}),
+                    "reason": "{} מ׳ מ{} ({:,} תושבים תלויים בו)".format(site["metres"], site["name"], site["residents"]),
+                })
         elif "service_id" in when:
             service = services.get(when["service_id"])
             if service and service["status"] in when.get("status", ["degraded", "down"]):
@@ -114,7 +129,8 @@ def suggest(state: dict, resources: Dict[str, dict], tasks: List[dict], what_if=
             taken.add(resource_id)
         suggestion = {
             "id": item["id"],
-            "title": rule["title"].format(place=place, service=service),
+            "title": rule["title"].format(place=place, service=service, site=(item.get("site") or {}).get("name", ""),
+                                          metres=(item.get("site") or {}).get("metres", "")),
             "priority": rule.get("priority", "normal"),
             "event_ids": item["event_ids"],
             "reason": item["reason"],

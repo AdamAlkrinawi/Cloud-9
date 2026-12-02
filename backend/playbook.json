@@ -183,6 +183,28 @@
       "priority": "high"
     },
     {
+      "id": "site-check-power",
+      "when": {
+        "near_site": [
+          "power"
+        ]
+      },
+      "title": "בדיקת {site} אחרי נפילה {metres} מ׳ ממנה: לוודא שהיא ממשיכה להזין",
+      "agency": "iec",
+      "priority": "high"
+    },
+    {
+      "id": "site-check-water",
+      "when": {
+        "near_site": [
+          "water"
+        ]
+      },
+      "title": "בדיקת {site} אחרי נפילה {metres} מ׳ ממנה",
+      "agency": "water",
+      "priority": "high"
+    },
+    {
       "id": "hotline-backup",
       "when": {
         "service_id": "svc-hotline",

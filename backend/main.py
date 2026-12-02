@@ -8,6 +8,7 @@ Interactive docs: http://localhost:8000/docs
 from __future__ import annotations
 
 import asyncio
+import json
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any, Dict, List, Optional
@@ -47,6 +48,8 @@ def current_state() -> dict:
     """The state object, plus what the AI assistant is doing right now (`assistant`)."""
     state = store.state()
     state["assistant"] = assistant.status(state)
+    # how far to trust each model: what it is, how it was tested, and what it got wrong since the start
+    state["models"] = dict(state.get("models") or {}, llm=dict(assistant.quality(), evaluation=_evaluation()))
     return state
 
 
@@ -297,8 +300,17 @@ async def post_task(body: TaskCreate):
     if not body.title and not body.suggestion_id:
         raise HTTPException(422, "give a title or a suggestion_id")
     _check_task(body.priority, None)
+    data = body.model_dump()
+    if body.suggestion_id:
+        # what the AI recommended for this incident when the commander decided (measured, never enforced)
+        state = store.state()
+        picks = assistant.status(state).get("picks", {})
+        suggestion = next((s for s in state["suggested_tasks"] if s["id"] == body.suggestion_id), None)
+        incident = next((e["incident_id"] for e in state["events"] if suggestion and e["id"] in suggestion["event_ids"]), None)
+        if incident in picks:
+            data["ai_pick"] = {"suggestion_id": picks[incident], "followed": picks[incident] == body.suggestion_id}
     try:
-        task = store.create_task(body.model_dump())
+        task = store.create_task(data)
     except KeyError as error:
         raise HTTPException(404, str(error.args[0]))
     await live.broadcast("task:{}".format(task["id"]))
@@ -352,6 +364,17 @@ async def post_arrival(task_id: str, body: Arrival):
 
 
 # --- where the units are -----------------------------------------------------------------
+
+_EVAL_FILE = ROOT / "ai" / "eval_results.json"
+
+
+def _evaluation() -> Optional[dict]:
+    """The offline test of the language model (python3 -m ai.eval_advice writes ai/eval_results.json), if run."""
+    try:
+        return json.loads(_EVAL_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
 
 def _stamp(value: Optional[str]) -> Optional[str]:
     if value is None:

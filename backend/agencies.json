@@ -7,6 +7,7 @@
     {"id": "hfc", "name": "פיקוד העורף", "desk": "חמ״ל פיקוד העורף", "resource_types": ["search_rescue"]},
     {"id": "iec", "name": "חברת החשמל", "desk": "מוקד חברת החשמל", "resource_types": []},
     {"id": "cyber", "name": "מערך הסייבר הלאומי", "desk": "מרכז הסייבר הלאומי (119)", "resource_types": []},
+    {"id": "water", "name": "תאגיד המים מי שבע", "desk": "מוקד מי שבע", "resource_types": []},
     {"id": "engineering", "name": "אגף ההנדסה בעירייה", "desk": "אגף ההנדסה", "resource_types": ["engineer", "field_team"]},
     {"id": "spokesperson", "name": "דוברות העירייה", "desk": "דוברות העירייה", "resource_types": ["communications"]},
     {"id": "it", "name": "אגף המחשוב בעירייה", "desk": "אגף המחשוב", "resource_types": ["it_team"]},

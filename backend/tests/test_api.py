@@ -358,8 +358,9 @@ class Api(unittest.TestCase):
             self.assertIn("impact-perimeter:" + incident[site], rules)
             self.assertIn("mass-casualty:" + incident[site], rules)
         self.assertEqual(rules["debris-check:" + incident["M7"]][:9], "res-field")
-        # a fall in open ground with nobody hurt asks for nothing ("אין נפגעים" is not a casualty report)
-        self.assertFalse([r for r in rules if r.endswith(":" + incident["M10"])])
+        # a fall in open ground with nobody hurt: no rescue, no MDA ("אין נפגעים" is not a casualty report); it fell
+        # 385 m from Ramot's water facility, so the water utility is asked to check it (distance, not AI)
+        self.assertEqual([r.split(":")[0] for r in rules if r.endswith(":" + incident["M10"])], ["site-check-water"])
         self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
 
     def test_a_sent_unit_drives_reports_and_waits_for_the_commander_at_the_scene(self):

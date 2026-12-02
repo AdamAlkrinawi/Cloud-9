@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { API, connectLive, get, post } from './api'
 import { useBriefing, useToasts } from './hooks'
-import { clock, eventLevel, rankedIncidents, worldClockText } from './util'
+import { clock, eventLevel, incidentLevel, rankedIncidents, thousands, worldClockText } from './util'
 import ArrivalPrompt from './components/ArrivalPrompt'
+import Compare from './components/Compare'
 import Copilot from './components/Copilot'
 import DecisionCard from './components/DecisionCard'
 import DemoBar from './components/DemoBar'
@@ -10,6 +11,7 @@ import DependencyGraph from './components/DependencyGraph'
 import FlowRail from './components/FlowRail'
 import Inbox from './components/Inbox'
 import MapCanvas from './components/MapCanvas'
+import ModelsPanel from './components/ModelsPanel'
 import Sitrep from './components/Sitrep'
 import { Icon } from './components/icons'
 
@@ -51,6 +53,10 @@ export default function App() {
   const [fresh, setFresh] = useState(null)
   const [sitrep, setSitrep] = useState(false)
   const [graph, setGraph] = useState(false)          // the dependency graph over the map
+  const [models, setModels] = useState(false)        // the models and how far to trust them, over the map
+  const [compare, setCompare] = useState(null)       // A (the card) against B: B's incident id, '' = the next most urgent
+  const [newcomer, setNewcomer] = useState(null)     // a new urgent suspicion while you handle another incident
+  const seenIncidents = useRef(null)
   const [demo, setDemo] = useState(DEMO_AT_START)
   useEffect(() => {
     const k = (e) => {
@@ -123,6 +129,19 @@ export default function App() {
     else setUnitId(null)
   }, [inc?.id, inc?.event_ids.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // a new critical or high incident appears while the card shows another: say so on the same screen
+  const incidentIds = state ? state.incidents.map((i) => i.id).join(',') : ''
+  useEffect(() => {
+    if (!state) return
+    const ids = state.incidents.map((i) => i.id)
+    if (seenIncidents.current === null) { seenIncidents.current = new Set(ids); return }
+    const events = Object.fromEntries(state.events.map((e) => [e.id, e]))
+    const fresh = state.incidents.filter((i) => !seenIncidents.current.has(i.id))
+    ids.forEach((id) => seenIncidents.current.add(id))
+    const hot = fresh.filter((i) => ['critical', 'high'].includes(incidentLevel(i, events))).sort((x, y) => y.score - x.score)[0]
+    if (hot) setNewcomer(hot.id)
+  }, [incidentIds]) // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!state) {
     return (
       <main className="connect">
@@ -162,10 +181,15 @@ export default function App() {
           <span className="grow" />
           <span className={`brand__live${conn === 'live' ? ' is-on' : ''}`}><i />{conn === 'live' ? 'חי' : conn === 'fixture' ? 'קובץ מצב' : 'מתחבר'}</span>
           <WorldClock state={state} />
+          <button type="button" className="modelchip" onClick={() => { setModels((v) => !v); setGraph(false) }} aria-pressed={models}
+            title="אילו מודלים רצים, איך נבדקו, ומה טעו מאז ההפעלה">
+            AI מקומי · {state.models?.llm?.model || state.assistant?.model || 'כבוי'}
+          </button>
           <button type="button" className="iconbtn" onClick={() => setSitrep(true)} disabled={!state.events.length}
             title="דוח מצב לראש העיר (הדפסה או PDF)" aria-label="דוח מצב"><Icon name="doc" /></button>
         </div>
         <Copilot state={state} briefing={briefing} error={briefingError} />
+        <Continuity state={state} onOpen={() => { setGraph(true); setModels(false) }} />
         {demo && (
           <DemoBar state={state} scenarios={scenarios} scenarioId={scenarioId} setScenarioId={setScenarioId} simDriven={simDriven} speed={speed} setSpeed={setSpeed}
             status={status} onStart={start} onReset={reset} onSitrep={() => setSitrep(true)} toast={toast} />
@@ -174,8 +198,14 @@ export default function App() {
 
       <div className="mapwrap">
         <MapCanvas state={state} incident={inc} unitId={unitId} fresh={fresh} wide={wide} onPick={pick} clockOffset={clockOffset}
-          graphOpen={graph} onGraph={() => setGraph((g) => !g)} />
+          graphOpen={graph} onGraph={() => { setGraph((g) => !g); setModels(false) }} />
         {graph && <DependencyGraph state={state} focus={inc} onPick={pick} onClose={() => setGraph(false)} />}
+        {models && <ModelsPanel state={state} onPick={(id) => { pick(id); setModels(false) }} onClose={() => setModels(false)} />}
+        {compare !== null && inc && (
+          <Compare state={state} a={inc}
+            b={state.incidents.find((i) => i.id === compare && i.id !== inc.id) || ranked.find((i) => i.id !== inc.id) || null}
+            setB={(i) => setCompare(i?.id || '')} onPick={pick} onClose={() => setCompare(null)} />
+        )}
       </div>
 
       <Inbox state={state} current={inc?.id} clockOffset={clockOffset} onPick={pick} toast={toast}
@@ -185,13 +215,35 @@ export default function App() {
       <FlowRail state={state} fresh={fresh} open={sheet} setOpen={setSheet} current={inc?.id} onPick={pick} toast={toast} />
 
       <DecisionCard state={state} inc={inc} rank={rank} follow={follow || !selected} onFollow={() => { setFollow(true); setSelected(null) }}
-        onStep={step} onPick={pick} onUnit={setUnitId} onStart={demo ? start : null} toast={toast} clockOffset={clockOffset} />
+        onStep={step} onPick={pick} onUnit={setUnitId} onStart={demo ? start : null} toast={toast} clockOffset={clockOffset}
+        newcomer={newcomer && inc && newcomer !== inc.id ? state.incidents.find((i) => i.id === newcomer) || null : null}
+        onCompare={(id) => { setCompare(id || ''); setGraph(false); setModels(false) }}
+        onSwitch={(i) => { setSelected(i.id); setFollow(false); setNewcomer(null) }} onDismissNew={() => setNewcomer(null)} />
 
       {sitrep && <Sitrep state={state} onClose={() => setSitrep(false)} />}
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => <div key={t.id} className={`toast toast--${t.tone}`}>{t.text}</div>)}
       </div>
     </div>
+  )
+}
+
+// Functional continuity, the goal above everything: what still works, who is without power or water, what the
+// forecast expects to fail next (state.continuity). A click opens the dependency graph.
+function Continuity({ state, onOpen }) {
+  const c = state.continuity
+  if (!c?.services) return null
+  const s = c.services
+  const hit = (s.down || 0) + (s.degraded || 0)
+  return (
+    <button type="button" className={`continuity${hit ? ' is-hit' : s.at_risk ? ' is-risk' : ''}`} onClick={onOpen}
+      title="רציפות תפקודית: כמה שירותים בעיר עובדים, מי בלי חשמל או מים, ומה ה-ML צופה שייפגע הבא. לחיצה: גרף התלויות">
+      <span className="continuity__label">רציפות תפקודית</span>
+      <b className="num">{s.ok}/{s.total}</b>
+      {c.without_power > 0 && <span>{thousands(c.without_power)} בלי חשמל</span>}
+      {c.without_water > 0 && <span>{thousands(c.without_water)} בלי מים</span>}
+      {c.next && <span className="continuity__next">הבא: {c.next.name} · {c.next.within_minutes} דק׳</span>}
+    </button>
   )
 }
 

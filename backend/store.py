@@ -151,6 +151,8 @@ class Store:
             "duplicate_of": ml["duplicate_of"],
             "confidence": ml["confidence"],
             "risk": ml["risk"],
+            # critical sites close to it (a power, water, health or communications site), and what each carries
+            "near_sites": ml.get("near_sites", []),
         }
 
     def enriched_events(self) -> List[dict]:
@@ -172,6 +174,9 @@ class Store:
                 "degradation_expected": status.get("degradation_expected", 0.0),
                 "event_ids": status.get("event_ids", []),
                 "depends_on": [d["from"] for d in self.scenario["dependencies"] if d["to"] == service["id"]],
+                # a critical site: what fails in the next hour if it goes down (scope city / half / areas)
+                "if_down": status.get("if_down"),
+                "zone_m": status.get("zone_m"),          # its sensitive zone: a physical report inside it counts it
             })
         return out
 
@@ -220,6 +225,8 @@ class Store:
             "action": source.get("action"),
             "created_at": self._ml_state.get("generated_at"),
             "forward": forward,
+            # the AI's pick for this incident when the commander decided, and whether the commander took it
+            "ai_pick": data.get("ai_pick"),
         }
         self.tasks[task["id"]] = task
         if forward:
@@ -451,6 +458,28 @@ class Store:
         report["classified_by_commander"] = {"task_id": task_id, "phase": phase}
         return report
 
+    # --- how far to trust the models, measured live ---------------------------------------
+
+    def quality(self) -> dict:
+        """The radio classifier and the commander vs the AI, since the scenario started. Counted, not estimated."""
+        reports = self.field_reports
+        agreement: Dict[str, int] = {}
+        for r in reports:
+            level = (r.get("classification") or {}).get("agreement") or "none"
+            agreement[level] = agreement.get(level, 0) + 1
+        checked = [r for r in reports if r.get("classified_by_commander") and (r.get("classification") or {}).get("task_id")]
+        corrected = [r for r in checked if r["classified_by_commander"]["task_id"] != r["classification"]["task_id"]
+                     or r["classified_by_commander"]["phase"] != r["classification"].get("phase")]
+        picks = [t["ai_pick"] for t in self.tasks.values() if t.get("ai_pick")]
+        return {
+            "radio": {"messages": len(reports), "agreement": agreement,
+                      "auto_applied": sum(1 for r in reports if r.get("status") == "applied"),
+                      "to_commander": sum(1 for r in reports if r.get("status") in ("needs_review", "classified", "ignored")),
+                      "commander_checked_ai_guess": len(checked), "commander_corrected_ai": len(corrected)},
+            "commander": {"decisions": len(picks), "followed_ai": sum(1 for p in picks if p["followed"]),
+                          "chose_other": sum(1 for p in picks if not p["followed"])},
+        }
+
     # --- the whole picture -----------------------------------------------------------
 
     def state(self) -> dict:
@@ -472,6 +501,9 @@ class Store:
             "forecast": self._ml_state["forecast"],
             # the models behind the links and the danger, with how they were tested (from their files)
             "models": self._ml_state.get("models"),
+            # functional continuity: what still works, who is without power or water, what fails next
+            "continuity": self._ml_state.get("continuity"),
+            "quality": self.quality(),
             "suggested_tasks": suggestions,
             "tasks": tasks,
             "resources": list(self.resources.values()),
