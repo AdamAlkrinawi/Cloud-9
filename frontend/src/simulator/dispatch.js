@@ -9,8 +9,11 @@ import { SCENARIO_ID } from './reports.js'
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
 export class Dispatch {
-  constructor({ world, scenes, sound, note, focus, stations }) {
+  constructor({ world, scenes, sound, note, focus, stations, follow = false }) {
     Object.assign(this, { world, scenes, sound, note, focus })
+    // inside the dashboard a unit's vehicle does not drive a trip of its own: it goes where the unit's tracker reports
+    // (resources[].position, drawn by statemarks.js), so the 3D world and the dashboard's map show one and the same unit
+    this.followTracker = follow
     this.scenarioId = SCENARIO_ID // the scenario the simulator plays (main.js switches it with the picker)
     this.resolver = null // who clears a site when its task is done (default: the earthquake scenes)
     this.net = world.net
@@ -78,6 +81,14 @@ export class Dispatch {
     const d = this._dest(task, evs, svc)
     if (!d) {
       this.note(`✔ משימה ${task.id} אושרה: ${task.title} — ${u.name} (ליעד אין מיקום פיזי)`, 'task')
+      return
+    }
+    if (this.followTracker) {
+      const spec = VEHICLE[u.type]
+      u.v.lights = true
+      u.state = 'enroute'
+      u.siren = this.sound.siren(u.type === 'security_patrol' ? 'yelp' : 'wail')
+      this.note(`${spec.icon} ${u.name} יוצא אל ${d.what} · משימה ${task.id}`, 'go')
       return
     }
     const from = { x: u.v.group.position.x, z: u.v.group.position.z }
@@ -154,12 +165,21 @@ export class Dispatch {
     if (u.label) { u.v.group.remove(u.label); u.label.element.remove(); u.label = null }
   }
 
+  // a unit's tracker reported a position (inside the dashboard): its vehicle is there, facing the way it moves
+  follow(id, x, z, heading, phase) {
+    const u = this.units.get(id)
+    if (!u || !this.followTracker) return
+    u.v.setPose(x, z, heading)
+    if ((phase === 'arrived' || phase === 'on_scene' || phase === 'idle') && u.siren) { u.siren.stop(); u.siren = null }
+  }
+
   _home(u, instant) {
     this._clearTrip(u)
     u.taskId = null
     u.resolved = false
     u.v.lights = false
     if (instant) { u.v.setPose(u.home.x, u.home.z, u.home.heading); u.state = 'home'; return }
+    if (this.followTracker) { u.state = 'home'; return }      // its tracker brings it back
     const path = this.net.route({ x: u.v.group.position.x, z: u.v.group.position.z }, { x: u.home.x, z: u.home.z })
     if (!path) { u.v.setPose(u.home.x, u.home.z, u.home.heading); return }
     u.state = 'returning'

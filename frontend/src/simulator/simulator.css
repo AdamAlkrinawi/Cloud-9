@@ -1,7 +1,7 @@
 :root {
   --bg: #05080e;
-  --glass: rgba(8, 12, 20, 0.78);
-  --glass2: rgba(14, 20, 32, 0.86);
+  --glass: rgba(0, 0, 0, 0.55);
+  --glass2: rgba(0, 0, 0, 0.5);
   --line: rgba(120, 150, 190, 0.18);
   --line2: rgba(140, 170, 210, 0.3);
   --text: #e8eef6;
@@ -313,3 +313,135 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* inside the dashboard's map ("תלת-ממד"): the dashboard has its own list of reports and its own link back */
 .is-embed .log, .is-embed .dash, .is-embed .seismo { display: none !important; }
+
+/* ---------- what the system knows, in 3D (statemarks.js): the dashboard's map over the simulated city */
+.is-embed .clock, .is-embed .mpanel, .is-embed .conn { display: none !important; }
+.is-embed #stage .labels > .mk, .is-embed #stage .labels > .unit { display: none !important; }
+.s3, .s3u, .s3s, .s3l, .s3c-at { font-family: var(--font); }
+#stage .labels > .s3, #stage .labels > .s3u, #stage .labels > .s3s, #stage .labels > .s3l { pointer-events: auto; }
+#stage .labels > .s3:hover, #stage .labels > .s3u:hover, #stage .labels > .s3s:hover { z-index: 2000000 !important; }
+
+/* an incident at a place: its danger colour, its category icon, the ML risk score as a ring, ×N reports */
+.s3 { --c: #94a3b8; --s: 30px; position: relative; width: var(--s); height: var(--s); cursor: pointer; transition: opacity 0.3s; }
+.s3__dot { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; background: var(--c); color: #fff;
+  box-shadow: 0 0 0 2px rgba(6, 9, 15, 0.9), 0 4px 14px rgba(0, 0, 0, 0.55); }
+.s3__dot svg { display: block; }
+.s3__gauge { position: absolute; left: -9px; top: -9px; width: calc(var(--s) + 18px); height: calc(var(--s) + 18px); transform: rotate(-90deg); pointer-events: none; overflow: visible; }
+.s3__track { fill: none; stroke: rgba(6, 9, 15, 0.82); stroke-width: 5; }
+.s3__arc { fill: none; stroke: var(--c); stroke-width: 4; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--c)); }
+.s3--t1 { --s: 34px; }
+.s3--t3 { --s: 14px; }
+.s3--t3 .s3__gauge, .s3--t3 .s3__dot svg { display: none; }
+.s3--t3 .s3__dot { box-shadow: 0 0 0 1.5px rgba(6, 9, 15, 0.9), 0 2px 6px rgba(0, 0, 0, 0.5); }
+.s3--critical:not(.is-dim) .s3__dot { box-shadow: 0 0 0 2px rgba(6, 9, 15, 0.9), 0 0 26px rgba(239, 68, 68, 0.8); }
+.s3--high:not(.is-dim):not(.s3--t3) .s3__dot { box-shadow: 0 0 0 2px rgba(6, 9, 15, 0.9), 0 0 18px rgba(249, 115, 22, 0.6); }
+.s3.is-focus .s3__dot { box-shadow: 0 0 0 3px #fff, 0 0 0 6px rgba(6, 9, 15, 0.75), 0 0 28px var(--c); }
+.s3.is-dim { opacity: 0.42; }
+.s3__count { position: absolute; top: -13px; right: -15px; min-width: 22px; height: 18px; padding: 0 5px; border-radius: 9px; background: #0b1220; color: #fff;
+  font: 800 11px/18px var(--mono); text-align: center; box-shadow: 0 0 0 1.5px var(--c); direction: ltr; }
+.s3--t3 .s3__count { top: -12px; right: -16px; height: 15px; min-width: 18px; font-size: 9.5px; line-height: 15px; }
+.s3__count:empty { display: none; }
+.s3__tag { position: absolute; top: calc(100% + 13px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 3px 9px; border-radius: 7px;
+  background: rgba(6, 9, 15, 0.88); border: 1px solid rgba(255, 255, 255, 0.16); color: #f1f5f9; font-size: 12.5px; font-weight: 700; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
+.s3__tag:empty { display: none; }
+.s3.is-focus .s3__tag { background: #f8fafc; color: #0b1220; border-color: #f8fafc; }
+.s3.is-unverified .s3__dot::after { content: '?'; position: absolute; top: -5px; left: -5px; width: 15px; height: 15px; border-radius: 50%; background: #f5c542; color: #0b1220;
+  font: 800 10px/15px var(--font); text-align: center; }
+.s3.is-handled .s3__dot::before { content: '✓'; position: absolute; bottom: -5px; left: -5px; width: 15px; height: 15px; border-radius: 50%; background: #22c55e; color: #052e16;
+  font: 800 10px/15px var(--font); text-align: center; }
+.s3--t3.is-unverified .s3__dot::after, .s3--t3.is-handled .s3__dot::before { display: none; }
+.s3.is-new .s3__dot { animation: s3-drop 0.8s cubic-bezier(0.2, 1.5, 0.4, 1); }
+.s3.is-new .s3__arc { animation: s3-arc 1.2s ease-out; }
+@keyframes s3-drop { from { transform: translateY(-70px) scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes s3-arc { from { stroke-dasharray: 0 100; } }
+
+/* the hover card of a marker, a unit or a site */
+.s3tip { display: none; position: absolute; bottom: calc(100% + 16px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 290px; padding: 8px 10px;
+  border-radius: 8px; background: rgba(10, 14, 22, 0.97); border: 1px solid rgba(255, 255, 255, 0.14); color: #cbd5e1; font-size: 12px; line-height: 1.45;
+  text-align: right; direction: rtl; white-space: normal; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); pointer-events: none; }
+.s3:hover .s3tip, .s3u:hover .s3tip, .s3s:hover .s3tip { display: block; }
+.s3tip > b { display: block; color: #fff; font-size: 13px; }
+.s3tip div, .s3tip span, .s3tip small { display: block; }
+.s3tip span, .s3tip small { color: #8b9ab0; font-size: 11px; }
+.s3tip small { margin-top: 3px; }
+.s3tip ul { margin: 3px 0 0; padding: 0 16px 0 0; }
+.s3tip__many { color: #e2e8f0; }
+.s3tip__doubt { color: #f5c542; }
+.s3tip__ml { color: #ddd6fe; }
+
+/* the ML's label: a callout on a new report, a link, a forecast */
+.s3c i, .s3l i, .s3s__fc i, .s3tip__ml i { font-style: normal; font: 800 9.5px/1 var(--mono); padding: 2px 4px; border-radius: 4px; background: #7c3aed; color: #fff; }
+.s3c-at { padding-bottom: 40px; pointer-events: none; }
+.s3c { display: grid; grid-template-columns: auto auto; column-gap: 8px; align-items: center; padding: 6px 10px; border-radius: 9px; direction: rtl;
+  background: rgba(6, 9, 15, 0.94); border: 1px solid rgba(167, 139, 250, 0.75); color: #cbd5e1; font-size: 12px; white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55); animation: s3-in 0.35s ease-out; }
+.s3c i { grid-row: span 2; }
+.s3c b { color: #fff; }
+.s3c--critical { border-color: #ef4444; }
+.s3c--high { border-color: #f97316; }
+@keyframes s3-in { from { opacity: 0; transform: translateY(10px); } }
+.s3l { display: flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 99px; direction: rtl; background: rgba(6, 9, 15, 0.84);
+  border: 1px solid rgba(226, 232, 240, 0.3); color: #e2e8f0; font-size: 11px; white-space: nowrap; cursor: default; }
+.s3l--near { border-color: #f97316; color: #fed7aa; }
+
+/* a unit: light = free, blue = on a task; an orange ring: says it arrived, waiting for you; green: at the scene */
+.s3u { position: relative; width: 26px; height: 26px; transition: opacity 0.3s; }
+.s3u.is-busy { cursor: pointer; }
+.s3u__box { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 7px; background: #1d4ed8; color: #fff;
+  box-shadow: 0 0 0 2px rgba(6, 9, 15, 0.9), 0 4px 12px rgba(0, 0, 0, 0.5); }
+.s3u--idle .s3u__box { background: #dbeafe; color: #1d4ed8; }
+.s3u--dispatched .s3u__box { background: #1e40af; }
+.s3u--arrived .s3u__box { box-shadow: 0 0 0 2px rgba(6, 9, 15, 0.9), 0 0 0 5px #f97316, 0 0 18px rgba(249, 115, 22, 0.6); }
+.s3u--on_scene .s3u__box { box-shadow: 0 0 0 2px rgba(6, 9, 15, 0.9), 0 0 0 5px #22c55e; }
+.s3u.is-mine .s3u__box { box-shadow: 0 0 0 2px #fff, 0 0 20px #3b82f6; }
+.s3u.is-focus .s3u__box { transform: scale(1.18); box-shadow: 0 0 0 3px #fff, 0 0 0 6px #3b82f6; }
+.s3u.is-dim { opacity: 0.45; }
+.s3u__tag { display: none; position: absolute; top: 50%; right: calc(100% + 7px); transform: translateY(-50%); white-space: nowrap; padding: 2px 7px; border-radius: 6px;
+  direction: rtl; background: rgba(6, 9, 15, 0.88); border: 1px solid rgba(96, 165, 250, 0.4); color: #e2e8f0; font-size: 11.5px; line-height: 1.3; }
+.s3u.is-busy .s3u__tag, .s3u.is-focus .s3u__tag { display: block; }
+.s3u__tag b { display: block; font-weight: 700; }
+.s3u__tag small { display: block; color: #93c5fd; font-size: 10.5px; }
+.s3u__tag small:empty { display: none; }
+
+/* a critical site: grey when fine, orange when hit or at risk, red when down; violet: the ML expects it to fall */
+.s3s { position: relative; width: 22px; height: 22px; transition: opacity 0.3s; }
+.s3s__box { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 5px; background: rgba(15, 23, 42, 0.92); color: #cbd5e1;
+  border: 1.5px solid #9fb4d9; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5); }
+.s3s.is-big .s3s__box { inset: -2px; }
+.s3s.is-quiet .s3s__box { opacity: 0.62; transform: scale(0.86); filter: grayscale(1); }
+.s3s--degraded .s3s__box, .s3s--at_risk .s3s__box { border-color: #f97316; color: #fdba74; }
+.s3s--down .s3s__box { border-color: #ef4444; color: #fca5a5; box-shadow: 0 0 18px rgba(239, 68, 68, 0.65); }
+.s3s.is-next .s3s__box { border-color: #a78bfa; color: #ede9fe; box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.35), 0 0 16px rgba(167, 139, 250, 0.45); }
+.s3s.is-hit .s3s__box { border-color: #ef4444; background: #7f1d1d; color: #fff; animation: s3-hit 1.6s ease-in-out infinite; }
+@keyframes s3-hit { 50% { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.35), 0 0 22px rgba(239, 68, 68, 0.7); } }
+.s3s.is-dim { opacity: 0.45; }
+.s3s__fc { display: none; position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 3px 8px; border-radius: 7px;
+  direction: rtl; background: rgba(28, 18, 56, 0.92); border: 1px solid rgba(167, 139, 250, 0.65); color: #ede9fe; font-size: 11.5px; }
+.s3s__fc:not(:empty) { display: flex; align-items: center; gap: 5px; }
+.s3s.is-hit .s3s__fc { background: rgba(60, 10, 10, 0.92); border-color: #ef4444; color: #fecaca; }
+
+/* the camera bar: places in the city, and how to move freely */
+.bar .seg.places button { color: #cfe3f7; }
+.movehint { color: var(--mute); font-size: 11.5px; white-space: nowrap; cursor: help; }
+@media (max-width: 1180px) { .movehint { display: none; } }
+
+/* ---------- following a unit, and the world's warnings you can click to go there */
+.followchip { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 10px; direction: rtl;
+  padding: 6px 8px 6px 12px; border-radius: 12px; background: rgba(8, 14, 30, 0.9); border: 1px solid rgba(96, 165, 250, 0.6); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45); }
+.followchip .fl-ic { color: #60a5fa; font-size: 18px; animation: blink 1.6s infinite; }
+.followchip .fl-t { display: flex; flex-direction: column; line-height: 1.25; }
+.followchip b { font-size: 13px; }
+.followchip small { font-size: 11.5px; color: #93c5fd; }
+.followchip small:empty { display: none; }
+.followchip button { width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--line2); background: rgba(255, 255, 255, 0.06); color: var(--text); font-size: 13px; }
+.followchip button:hover { border-color: var(--accent); }
+.s3u.is-follow .s3u__box { box-shadow: 0 0 0 3px #fff, 0 0 0 7px #60a5fa, 0 0 26px #60a5fa; }
+.s3u { cursor: pointer; }
+.s3s { cursor: pointer; }
+#stage .labels > .mlabel, #stage .labels > .power-label, #stage .labels > .battery-label, #stage .labels > .zone-label { pointer-events: auto; cursor: pointer; }
+
+/* every menu in the 3D view: see-through black, like the dashboard's */
+.s3__tag, .s3u__tag, .s3l { background: rgba(0, 0, 0, 0.6); }
+.s3tip, .s3c { background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(3px); }
+.s3s__fc { background: rgba(0, 0, 0, 0.62); }
+.followchip { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(6px); }

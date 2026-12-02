@@ -22,6 +22,11 @@ export class Declutter {
   // how much a label matters (higher first); -1: not now
   _prio(el, salvo) {
     const c = el.classList
+    // what the system knows (statemarks.js, inside the dashboard): above everything; quiet sites and free units give way
+    if (c.contains('s3') || c.contains('s3c-at')) return 200
+    if (c.contains('s3u')) return c.contains('is-busy') ? 130 : 66
+    if (c.contains('s3s')) return c.contains('is-quiet') ? 44 : 125
+    if (c.contains('s3l')) return 95
     if (c.contains('mlabel')) return c.contains('leak') ? 110 : c.contains('uxo') ? 105 : 100
     if (c.contains('unit')) return 96
     if (c.contains('mk')) return (c.contains('fresh') ? 90 : 60) + ({ critical: 8, high: 5, medium: 2 }[el.dataset.level] || 0)
@@ -75,12 +80,15 @@ export class Declutter {
     for (const it of items) {
       if (it.prio < 0) continue
       const cl = it.el.classList
+      // an incident's badge and the ML's callout are never faded: they are placed first, and the rest keep off them
+      const keep = cl.contains('s3') || cl.contains('s3c-at')
       const isPlace = cl.contains('place')
       // a threat's predicted impact ("T5 · ... · יירוט"): a few at a time; a leak or a dud always counts
       const isThreat = cl.contains('mlabel') && !cl.contains('leak') && !cl.contains('uxo')
       if (salvo && isPlace && places >= maxPlaces) continue
       if (isThreat && threats >= maxThreats) continue
       const sz = this.sizes.get(it.el)
+      if (keep) show.add(it.el)
       if (!sz) continue
       v.set(it.wx, it.wy, it.wz).applyMatrix4(vp)
       if (v.z < -1 || v.z > 1) continue
@@ -90,8 +98,8 @@ export class Declutter {
       // not wholly on screen, with a margin for the camera moving until the next pass: leave it out
       // (a label cut by the window edge is worse than none)
       const m = 10
-      if (x0 < m || y0 < m || x0 + sz[0] > W - m || y0 + sz[1] > H - m) continue
-      if (placed.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue
+      if (!keep && (x0 < m || y0 < m || x0 + sz[0] > W - m || y0 + sz[1] > H - m)) continue
+      if (!keep && placed.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue
       placed.push(box)
       show.add(it.el)
       if (isPlace) places++

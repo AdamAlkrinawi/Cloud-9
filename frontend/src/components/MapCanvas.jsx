@@ -5,6 +5,7 @@ import { API } from '../api'
 import { useMapData } from '../hooks'
 import { FORECAST_TOP, ForecastLayer, forecastItems } from '../map/forecastLayer'
 import { shortName } from '../map/forecast'
+import { spotsOf } from '../map/spots'
 import { Glider, ahead } from '../map/smooth'
 import { VectorCity, vectorShapes } from '../map/vectorCity'
 import {
@@ -36,7 +37,6 @@ const UNIT_BLUE = '#1d4ed8'
 const CLOSED = new Set(['resolved', 'false_alarm'])
 export const LEVELS = ['critical', 'high', 'medium', 'low']
 const TOP_LABELS = 3            // only the most critical incidents carry a name on the map (and the open one)
-const MERGE_M = 150             // reports of one incident this close together are one marker on the map
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))
 const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -132,7 +132,7 @@ export default function MapCanvas({
   state, incident, unitId, fresh, wide, onPick, clockOffset = 0,
   fullMap = false, onToggleFull, levels = LEVELS, onToggleLevel, flyKey = 0, drawerOpen = false,
   pickMode = false, onMapPick, draftLocation = null, graphOpen = false, onGraph = null, unitFocus = null, serviceFocus = null,
-  domain = 'map', onDomain = null, cyberCount = 0,
+  domain = 'map', onDomain = null, cyberCount = 0, autoPick = false,
 }) {
   // manual report: while picking, a click on the map sets the place (a temporary marker, not a report yet)
   const mapPick = useRef(null)
@@ -159,7 +159,11 @@ export default function MapCanvas({
   // the simulated 3D world ("תלת-ממד"): the simulator itself, inside the map; once opened it stays, so the world goes
   // on while the 2D map is in front. It looks where the dashboard looks, and a report clicked in 3D opens here.
   const world3d = domain === 'world'
-  const [worldOn, setWorldOn] = useState(false)
+  // the open incident's card: closable (it comes back for the next incident, or from its chip); in 3D it starts closed
+  const [cardClosedFor, setCardClosedFor] = useState(null)
+  const [card3d, setCard3d] = useState(false)
+  const [worldOn, setWorldOn] = useState(world3d)
+  const [worldUp, setWorldUp] = useState(false)
   useEffect(() => { if (world3d) setWorldOn(true) }, [world3d])
   const frame = useRef(null)
   const worldReady = useRef(false)
@@ -169,9 +173,10 @@ export default function MapCanvas({
     if (API !== `http://${location.hostname || 'localhost'}:8000`) q.set('api', API)
     return `/simulator.html?${q}`
   }, [])
-  const lookAt = (p) => {
+  // auto: the card moved to a new most-urgent incident by itself (no click); the world then leaves a camera the user drives
+  const lookAt = (p, auto = false) => {
     if (p && frame.current?.contentWindow && worldReady.current) {
-      frame.current.contentWindow.postMessage({ source: 'cloud9-console', type: 'focus', lat: p.lat, lng: p.lng }, location.origin)
+      frame.current.contentWindow.postMessage({ source: 'cloud9-console', type: 'focus', lat: p.lat, lng: p.lng, auto }, location.origin)
     }
   }
   const focusPoint = () => {
@@ -182,13 +187,28 @@ export default function MapCanvas({
   useEffect(() => {
     const k = (e) => {
       if (e.origin !== location.origin || e.data?.source !== 'cloud9-sim') return
-      if (e.data.type === 'ready') { worldReady.current = true; lookAt(focusPoint()) }
+      if (e.data.type === 'ready') { worldReady.current = true; setWorldUp(true); lookAt(focusPoint(), true) }
       if (e.data.type === 'pick' && e.data.eventId) pick.current?.(e.data.eventId)
     }
     window.addEventListener('message', k)
     return () => window.removeEventListener('message', k)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (world3d) lookAt(focusPoint()) }, [incident?.id, flyKey, world3d]) // eslint-disable-line react-hooks/exhaustive-deps
+  const flown = useRef({ flyKey, world3d })
+  useEffect(() => {
+    const explicit = flown.current.flyKey !== flyKey || !flown.current.world3d
+    flown.current = { flyKey, world3d }
+    if (world3d) lookAt(focusPoint(), !explicit && autoPick)
+  }, [incident?.id, flyKey, world3d]) // eslint-disable-line react-hooks/exhaustive-deps
+  // a unit picked from the list of field teams: in 3D the camera follows it
+  useEffect(() => {
+    if (!world3d || !unitFocus?.id || !worldUp || !frame.current?.contentWindow) return
+    frame.current.contentWindow.postMessage({ source: 'cloud9-console', type: 'follow', unitId: unitFocus.id }, location.origin)
+  }, [unitFocus?.key]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the incident on the card and the unit its decision would send: bright in the 3D world too, as on this map
+  useEffect(() => {
+    if (!worldUp || !frame.current?.contentWindow) return
+    frame.current.contentWindow.postMessage({ source: 'cloud9-console', type: 'select', incidentId: incident?.id || null, unitId: unitId || null }, location.origin)
+  }, [incident?.id, unitId, worldUp])
   const [mlFeed, setMlFeed] = useState([])               // what the ML just did, newest first (from the state as it arrives)
   const feedKey = useRef(0)
   const timers = useRef([])
@@ -334,23 +354,7 @@ export default function MapCanvas({
 
     // ---- one marker per incident and place: reports the ML joined into one incident, within MERGE_M of each other,
     // are one pin (the most dangerous report's) with ×N for how many reports it stands for. Closed reports leave the map.
-    const spotOf = new Map()
-    const spots = []
-    const byIncident = new Map()
-    events.filter((x) => x.location && !CLOSED.has(x.status))
-      .sort((a, b) => (b.risk?.score || 0) - (a.risk?.score || 0))
-      .forEach((e) => {
-        const key = e.incident_id || e.id
-        const mine = byIncident.get(key) || []
-        let spot = mine.find((x) => km(x.at, e.location) * 1000 <= MERGE_M)
-        if (!spot) {
-          spot = { lead: e, at: e.location, events: [], incident: key }
-          mine.push(spot); spots.push(spot); byIncident.set(key, mine)
-        }
-        spot.events.push(e)
-        spotOf.set(e.id, spot)
-      })
-    spots.forEach((x) => { x.key = `${x.incident}|${[...x.events].sort((a, b) => (a.timestamp < b.timestamp ? -1 : 1))[0].id}` })
+    const { spots, spotOf } = spotsOf(events.filter((x) => !CLOSED.has(x.status)))     // the same grouping as the 3D world
     const namedSpot = new Map([...named].map(([id, inc]) => [spotOf.get(id)?.key, inc]))
 
     // ---- pins: important reports big with their risk ring, the rest small dots
@@ -773,6 +777,9 @@ export default function MapCanvas({
       )}
       <div className="map__body">
         <div ref={elRef} style={{ position: 'absolute', inset: 0 }} dir="ltr" />
+        {world3d && !worldUp && (
+          <div className="map__worldwait" role="status"><span className="spinner" aria-hidden="true" />טוען את העולם התלת-ממדי של באר שבע…</div>
+        )}
         {worldOn && (
           <iframe ref={frame} src={worldSrc} title="העולם המדומה בתלת-ממד" className={`map__world${world3d ? ' is-on' : ''}`}
             allow="autoplay" tabIndex={world3d ? 0 : -1} aria-hidden={!world3d} />
@@ -800,9 +807,12 @@ export default function MapCanvas({
           </section>
         )}
         <div className="map__chips">
-          {focusTitle && (
+          {focusTitle && (world3d ? card3d : cardClosedFor !== incident?.id) && (
             <div className="mapcard glass" title="הדיווחים, היחידות והשירותים של האירוע הפתוח מודגשים; כל השאר מעומעם">
-              <span className="mapcard__k"><i aria-hidden="true" /> האירוע הפתוח</span>
+              <span className="mapcard__k"><i aria-hidden="true" /> האירוע הפתוח
+                <button type="button" className="iconbtn iconbtn--sm mapcard__x" aria-label="סגירת הכרטיס" title="סגירה"
+                  onClick={() => (world3d ? setCard3d(false) : setCardClosedFor(incident?.id))}><Icon name="close" size={12} /></button>
+              </span>
               <b className="mapcard__t">{short(focusTitle, 46)}</b>
               {hitNow.length > 0 && (
                 <span className="mapcard__row"><i className="mapcard__dot mapcard__dot--hit" aria-hidden="true" />
@@ -815,6 +825,10 @@ export default function MapCanvas({
             </div>
           )}
           <div className="map__chiprow">
+          {focusTitle && !(world3d ? card3d : cardClosedFor !== incident?.id) && (
+            <button type="button" className="mapchip glass" onClick={() => (world3d ? setCard3d(true) : setCardClosedFor(null))}
+              title="מה האירוע הפתוח פוגע עכשיו ומה ה-ML צופה שייפול בגללו">האירוע הפתוח</button>
+          )}
           {fullMap && legend}
           {fullMap && keyButton}
           {fullMap && <button type="button" className="mapchip glass" onClick={fitCity}>כל העיר</button>}

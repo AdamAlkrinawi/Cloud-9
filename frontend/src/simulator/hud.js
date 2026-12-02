@@ -22,8 +22,19 @@ export const MISSILE_CAMS = [
   ['impact', 'אתר הפגיעה'],
 ]
 
+// the important places of the real city, by their names in the map file (main.js finds them there)
+export const PLACES = [
+  ['sce', 'סמי שמעון'],
+  ['soroka', 'סורוקה'],
+  ['bgu', 'אונ׳ בן-גוריון'],
+  ['center', 'מרכז העיר'],
+  ['oldcity', 'העיר העתיקה'],
+  ['power', 'תחנת החשמל'],
+  ['industry', 'אזור התעשייה'],
+]
+
 const MODES = {
-  missiles: { title: 'סימולטור מטח טילים — באר שבע', go: '▶ הפעל מטח טילים', running: '● מטח פעיל', cams: MISSILE_CAMS },
+  missiles: { title: 'סימולטור מטח טילים — באר שבע', go: '▶ הפעל מטח טילים', running: '● מטח פעיל', cams: MISSILE_CAMS, places: PLACES },
   quake: { title: 'סימולטור רעידת אדמה — באר שבע', go: '▶ הפעל רעידת אדמה', running: '● רעידת אדמה פעילה', cams: CAMS },
 }
 
@@ -52,6 +63,11 @@ export class Hud {
         </div>
       </header>
       <div class="redalert" data-redalert></div>
+      <div class="followchip" data-follow hidden role="status">
+        <span class="fl-ic" aria-hidden="true">◎</span>
+        <span class="fl-t"><b data-follow-name></b><small data-follow-sub></small></span>
+        <button data-follow-stop title="הפסקת המעקב (Esc)" aria-label="הפסקת המעקב">✕</button>
+      </div>
       <section class="clock">
         <div class="c-label">שעון התרחיש</div>
         <div class="c-time" data-time>--:--:--</div>
@@ -85,8 +101,10 @@ export class Hud {
         <button class="reset" data-reset>↺ איפוס</button>
         <span class="sep"></span>
         <div class="seg cams" data-cams></div>
-        <button class="tog on" data-auto title="המצלמה עוברת לאתר של כל דיווח">🎥 אוטומטית</button>
+        <div class="seg cams places" data-places role="group" aria-label="מקומות בעיר"></div>
+        <button class="tog on" data-auto title="המצלמה עוברת לבד למה שקורה. גרירה, גלגלת או המקשים מכבים אותה, ואתם מזיזים">🎥 אוטומטית</button>
         <button class="tog" data-mute title="קול">🔊</button>
+        <span class="movehint" title="גרירה: סיבוב · קליק ימני או Shift+גרירה: הזזה · גלגלת: זום · W A S D או החיצים: תנועה · Q/E: סיבוב · R/F: זום · Shift: מהר">🕹 גרירה · Shift+גרירה · גלגלת · WASD</span>
       </footer>
       <div class="toast" data-toast></div>
       <div class="attrib" data-attrib></div>
@@ -95,10 +113,10 @@ export class Hud {
     this.el = {
       sub: $('[data-sub]'), conn: $('[data-conn]'), connT: $('[data-conn-t]'), time: $('[data-time]'), tplus: $('[data-tplus]'),
       speedLbl: $('[data-speedlbl]'), phase: $('[data-phase]'), log: $('[data-log]'), cnt: $('[data-cnt]'), go: $('[data-go]'),
-      speed: $('[data-speed]'), reset: $('[data-reset]'), cams: $('[data-cams]'), auto: $('[data-auto]'), mute: $('[data-mute]'),
+      speed: $('[data-speed]'), reset: $('[data-reset]'), cams: $('[data-cams]'), places: $('[data-places]'), auto: $('[data-auto]'), mute: $('[data-mute]'),
       seis: $('[data-seis]'), mag: $('[data-mag]'), toast: $('[data-toast]'), logBox: $('.log'), hint: $('[data-hint]'),
       title: $('[data-title]'), modepick: $('[data-modepick]'), newSalvo: $('[data-new]'), redalert: $('[data-redalert]'),
-      seismo: $('.seismo'), mpanel: $('[data-mpanel]'), cy: $('[data-cy]'), cyBtn: $('[data-cyber]'), cyS: $('[data-cy-s]'), mp: {
+      seismo: $('.seismo'), mpanel: $('[data-mpanel]'), follow: $('[data-follow]'), followName: $('[data-follow-name]'), followSub: $('[data-follow-sub]'), cy: $('[data-cy]'), cyBtn: $('[data-cyber]'), cyS: $('[data-cy-s]'), mp: {
         seed: $('[data-mp-seed]'), det: $('[data-mp-det]'), det2: $('[data-mp-det2]'), int: $('[data-mp-int]'), fired: $('[data-mp-fired]'),
         not: $('[data-mp-not]'), not2: $('[data-mp-not2]'), imp: $('[data-mp-imp]'), imp2: $('[data-mp-imp2]'), bat: $('[data-mp-bat]'),
       },
@@ -108,6 +126,7 @@ export class Hud {
     E.reset.addEventListener('click', () => this._emit('reset'))
     E.newSalvo.addEventListener('click', () => this._emit('newSalvo'))
     E.cyBtn.addEventListener('click', () => this._emit('cyber'))
+    root.querySelector('[data-follow-stop]').addEventListener('click', () => this._emit('unfollow'))
     E.speed.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-s]')
       if (!b) return
@@ -119,6 +138,7 @@ export class Hud {
       if (b && b.dataset.m !== this.mode) this._emit('mode', b.dataset.m)
     })
     E.cams.addEventListener('click', (e) => { const b = e.target.closest('button[data-cam]'); if (b) this._emit('camera', b.dataset.cam) })
+    E.places.addEventListener('click', (e) => { const b = e.target.closest('button[data-cam]'); if (b) this._emit('camera', b.dataset.cam) })
     E.auto.addEventListener('click', () => { E.auto.classList.toggle('on'); this._emit('auto', E.auto.classList.contains('on')) })
     E.mute.addEventListener('click', () => { const m = !E.mute.classList.contains('muted'); E.mute.classList.toggle('muted', m); E.mute.textContent = m ? '🔇' : '🔊'; this._emit('mute', m) })
     root.querySelector('[data-logtoggle]').addEventListener('click', () => { E.logBox.classList.toggle('collapsed'); this._emit('layout') })
@@ -144,6 +164,8 @@ export class Hud {
     document.title = `Cloud-9 · ${M.title}`
     for (const b of E.modepick.children) b.classList.toggle('on', b.dataset.m === mode)
     E.cams.innerHTML = M.cams.map(([k, l]) => `<button data-cam="${k}">${l}</button>`).join('')
+    E.places.innerHTML = (M.places || []).map(([k, l]) => `<button data-cam="${k}">${l}</button>`).join('')
+    E.places.hidden = !M.places
     E.seismo.hidden = mode !== 'quake'
     E.mpanel.hidden = mode !== 'missiles'
     E.newSalvo.hidden = mode !== 'missiles'
@@ -155,6 +177,18 @@ export class Hud {
   }
 
   setSpeed(s) { for (const x of this.el.speed.children) x.classList.toggle('on', Number(x.dataset.s) === s) }
+
+  // the automatic camera's button, when the camera changed hands (the user moved it)
+  setAuto(on) { this.el.auto.classList.toggle('on', !!on) }
+
+  // the unit the camera follows: { name, sub } or null
+  setFollow(f) {
+    const E = this.el
+    E.follow.hidden = !f
+    if (!f) return
+    E.followName.textContent = `עוקבים אחרי ${f.name}`
+    E.followSub.textContent = f.sub || ''
+  }
 
   setConn(state, text) {
     this.el.conn.dataset.conn = state
