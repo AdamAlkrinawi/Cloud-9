@@ -516,14 +516,31 @@ async function boot() {
     const az = f.h + f.yaw
     return V(tg.x + Math.cos(f.el) * Math.sin(az) * f.dist, tg.y + Math.sin(f.el) * f.dist, tg.z + Math.cos(f.el) * Math.cos(az) * f.dist)
   }
+  const there = (u) => u.phase === 'arrived' || u.phase === 'on_scene'
+  // the unit arrived: the camera rises a little and looks at the building it came to, the vehicle in front of it
+  function arriveShot(u) {
+    const at = u.to ? toLocal(u.to) : { x: u.x, z: u.z }
+    const b = (u.building != null && (world.map.byId.get(u.building) || world.map.byId.get(Number(u.building)))) || world.map.buildingAt(at.x, at.z, 60)
+    const c = b ? V(b.cx, Math.min(30, b.h * 0.5), b.cz) : V(at.x, 6, at.z)
+    const size = b ? Math.max(b.x1 - b.x0, b.z1 - b.z0) : 30
+    const dist = Math.max(48, size * 1.4 + (b ? b.h : 10))
+    const dir = Math.atan2(u.x - c.x, u.z - c.z)
+    const el = 0.38
+    const pos = V(c.x + Math.sin(dir) * Math.cos(el) * dist, c.y + Math.sin(el) * dist, c.z + Math.cos(dir) * Math.cos(el) * dist)
+    if (mode === 'missiles') missile.view({ target: c, pos }, 2.2)
+    else world.flyTo({ target: c, pos }, 2.2)
+  }
   function startFollow(id) {
     const u = stateMarks?.unitAt(id)
     if (!u) { hud.toast('ליחידה הזאת אין מיקום על המפה'); return }
     userCam()
     const h = facing(id, u)
-    follow = { id, tick: 0, h, yaw: Math.PI, el: CHASE.el, dist: CHASE.dist }
+    follow = { id, tick: 0, h, yaw: Math.PI, el: CHASE.el, dist: CHASE.dist, parked: false }
     stateMarks.setFollowed(id)
     world.controls.minDistance = 10
+    hud.setFollow(u)
+    cam.current = null
+    if (there(u)) { follow.parked = true; arriveShot(u); return }
     const target = chaseTarget(u, h)
     const v = { target, pos: chasePos(target, follow) }
     if (mode === 'missiles') missile.view(v, 1.3)
@@ -542,6 +559,15 @@ async function boot() {
     const u = stateMarks?.unitAt(follow.id)
     if (!u) { stopFollow(); return }
     if ((follow.tick = (follow.tick + 1) % 15) === 0) hud.setFollow(u)
+    // it arrived: one shot of the building, and the camera stays there; when it drives off again, the chase goes on
+    if (there(u) && !follow.parked) { follow.parked = true; arriveShot(u); return }
+    if (follow.parked) {
+      if (there(u) || u.phase === 'idle') return
+      Object.assign(follow, { parked: false, h: facing(follow.id, u), yaw: Math.PI, el: CHASE.el, dist: CHASE.dist })
+      const target = chaseTarget(u, follow.h)
+      world.flyTo({ target, pos: chasePos(target, follow) }, 1.2)
+      return
+    }
     if (world.flying) return
     const c = world.camera.position, tg = world.controls.target
     // what the user did to the camera since the last frame (turned around the unit, zoomed): kept, relative to the unit

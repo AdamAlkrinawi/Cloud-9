@@ -496,6 +496,37 @@ class Api(unittest.TestCase):
         self.assertEqual(next(t for t in state["tasks"] if t["id"] == first["id"])["field"]["phase"], "dispatched")
         self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
 
+    def test_suggestions_wait_for_the_commander_unless_the_auto_send_switch_is_on(self):
+        self.addCleanup(lambda: self.client.post("/auto-forward", json={"on": False}))
+        self.load_all()
+        state = self.client.get("/state").json()
+        self.assertFalse(state["auto_forward"])                    # off at the start: everything waits for a click
+        self.assertTrue([s for s in state["suggested_tasks"] if s.get("agency") or s.get("suggested_resource_id")])
+        self.assertFalse([t for t in state["tasks"] if t.get("auto")])
+        response = self.client.post("/auto-forward", json={"on": True})
+        self.assertEqual(response.status_code, 200)
+        state = self.client.get("/state").json()
+        auto = [t for t in state["tasks"] if t["auto"]]
+        self.assertTrue(state["auto_forward"] and auto)
+        self.assertTrue(all(t["forward"] or t["resource_id"] for t in auto))
+        self.assertFalse([s for s in state["suggested_tasks"] if s.get("agency")])   # nothing left waiting for a body
+        self.assertTrue(any("שליחה אוטומטית" in x["text"] for x in state["timeline"]))
+        # the switch is the commander's: a new scenario keeps it, and off is off
+        self.client.post("/scenario/reset")
+        self.assertTrue(self.client.get("/state").json()["auto_forward"])
+        self.client.post("/auto-forward", json={"on": False})
+        self.load_all()
+        state = self.client.get("/state").json()
+        self.assertFalse(state["auto_forward"] or [t for t in state["tasks"] if t.get("auto")])
+
+    def test_with_the_switch_on_reports_that_arrive_go_out_by_themselves(self):
+        self.addCleanup(lambda: self.client.post("/auto-forward", json={"on": False}))
+        self.client.post("/auto-forward", json={"on": True})
+        self.load_all()
+        state = self.client.get("/state").json()
+        self.assertTrue([t for t in state["tasks"] if t["auto"]])
+        self.assertFalse([s for s in state["suggested_tasks"] if s.get("agency")])
+
     def test_reset_clears_everything(self):
         self.load_all()
         self.client.post("/tasks", json={"title": "x"})

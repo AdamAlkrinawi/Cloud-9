@@ -394,8 +394,10 @@ export class StateMarks {
   unitAt(id) {
     const u = this.units.get(id)
     if (!u?.q) return null
+    // where it is going, and the building its incident's report names (raw.osm_building), for the shot on arrival
+    const ev = u.task && this.state ? (this.state.events || []).find((e) => u.task.event_ids.includes(e.id) && e.raw?.osm_building) : null
     return {
-      x: u.q.x, z: u.q.z, heading: u.heading, phase: u.phase, type: u.type,
+      x: u.q.x, z: u.q.z, heading: u.heading, phase: u.phase, type: u.type, to: u.to || null, building: ev?.raw?.osm_building ?? null,
       name: u.el.querySelector('.s3u__tag b').textContent, sub: u.el.querySelector('.s3u__tag small').textContent,
     }
   }
@@ -428,6 +430,7 @@ export class StateMarks {
 
   _dressUnit(u, r, task, field, focus) {
     u.task = task
+    u.to = field?.to || null
     const phase = field?.phase || 'idle'
     u.phase = phase
     u.path = (phase === 'dispatched' || phase === 'en_route') && field?.route?.length > 1 ? field.route : null

@@ -81,7 +81,7 @@ export default function Inbox({ state, current, onOpenIncident, onPick, toast, o
                 <span className="phasechip">{t.forward.ack ? 'בתור' : 'נשלח'}</span>
                 <span className="inrow__main">
                   <span className="inrow__title">{t.title}</span>
-                  <span className="inrow__sub">{t.forward.agency} · {t.forward.ack ? 'אישר קבלה, אין יחידה פנויה' : 'עוד לא אישר קבלה'}</span>
+                  <span className="inrow__sub">{t.forward.agency} · {t.forward.ack ? 'אישר קבלה, אין יחידה פנויה' : 'עוד לא אישר קבלה'}{t.auto ? ' · נשלח אוטומטית' : ''}</span>
                 </span>
               </button>
             ))}

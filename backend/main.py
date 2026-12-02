@@ -61,6 +61,9 @@ class Live:
         self.clients: List[WebSocket] = []
 
     async def broadcast(self, reason: str) -> None:
+        # the commander's "שליחה אוטומטית" switch: what is suggested now goes out before the state is pushed
+        if store.auto_forward and reason != "briefing" and not reason.startswith("position:"):
+            store.auto_send()
         message = {"type": "state", "reason": reason, "state": current_state()}
         for client in list(self.clients):
             try:
@@ -257,6 +260,10 @@ class TaskCreate(BaseModel):
                                                                   "(the AI's draft, edited by the commander, or their own)")
 
 
+class AutoForward(BaseModel):
+    on: bool = Field(..., description="true: every suggestion that can go out in one step goes out by itself")
+
+
 class ForwardAck(BaseModel):
     unit_id: Optional[str] = Field(None, description="The unit the body sends, or null if none is free")
     text: str = ""
@@ -322,6 +329,16 @@ async def post_task(body: TaskCreate):
         raise HTTPException(404, str(error.args[0]))
     await live.broadcast("task:{}".format(task["id"]))
     return task
+
+
+@app.post("/auto-forward", summary="The commander's auto-send switch: suggestions go out without waiting")
+async def post_auto_forward(body: AutoForward):
+    """Off at the start. While on, every suggested task that can go out in one step goes out by itself, life first:
+    forwarded to its body (MDA, fire, police, ...) or sent to the unit it names; such a task says `auto: true`.
+    The commander turning the switch on is the approval (AGENTS.md rule 7). State: `auto_forward`."""
+    store.set_auto_forward(body.on)
+    await live.broadcast("auto_forward:{}".format("on" if body.on else "off"))
+    return {"auto_forward": store.auto_forward, "tasks": [t for t in store.tasks.values() if t.get("auto")]}
 
 
 @app.get("/debrief", summary="The debrief of the run (or of one incident): what happened when, how fast we responded")
