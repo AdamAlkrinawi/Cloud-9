@@ -100,6 +100,7 @@ export default function MapCanvas({
   state, incident, unitId, fresh, wide, onPick, clockOffset = 0,
   fullMap = false, onToggleFull, levels = LEVELS, onToggleLevel, flyKey = 0, drawerOpen = false,
   pickMode = false, onMapPick, draftLocation = null, graphOpen = false, onGraph = null, unitFocus = null, serviceFocus = null,
+  domain = 'map', onDomain = null, cyberCount = 0,
 }) {
   // manual report: while picking, a click on the map sets the place (a temporary marker, not a report yet)
   const mapPick = useRef(null)
@@ -218,6 +219,12 @@ export default function MapCanvas({
     if (pts.length) map.fitBounds(L.latLngBounds(pts), { ...padding(wide, fullMap), maxZoom: 15, animate: false })
     else if (state.city?.center) map.setView([state.city.center.lat, state.city.center.lng], 14, { animate: false })
   }
+  // the "סייבר" tab draws only the cyber domain: frame what it touches (or the city), and again when going back
+  const firstDomain = useRef(true)
+  useEffect(() => {
+    if (firstDomain.current) { firstDomain.current = false; return }
+    fitCity()
+  }, [domain]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!mapRef.current || framed.current === state.scenario_id) return
     framed.current = state.scenario_id
@@ -540,7 +547,17 @@ export default function MapCanvas({
       {/* command center mode: a compact panel header; full map mode: the same controls float on the map */}
       {!fullMap && (
         <header className="maphead">
-          <span className="maphead__icon" aria-hidden="true"><Icon name="map" size={16} /></span>
+          {onDomain ? (
+            <div className="maptabs" role="tablist" aria-label="מה המפה מציגה">
+              <button type="button" role="tab" aria-selected={domain === 'map'} className={`maptab${domain === 'map' ? ' is-on' : ''}`} onClick={() => onDomain('map')}>
+                <Icon name="map" size={14} /> מפה
+              </button>
+              <button type="button" role="tab" aria-selected={domain === 'cyber'} className={`maptab${domain === 'cyber' ? ' is-on' : ''}`} onClick={() => onDomain('cyber')}
+                title="רק מה שקשור לסייבר: דיווחי SOC ו-GSOC, מידע כוזב, המערכות שנפגעו ומה הן מפילות">
+                <Icon name="monitor" size={14} /> סייבר{cyberCount > 0 && <b className="num">{cyberCount}</b>}
+              </button>
+            </div>
+          ) : <span className="maphead__icon" aria-hidden="true"><Icon name="map" size={16} /></span>}
           <h2 className="maphead__title">מפה מבצעית</h2>
           {legend}
           <span className="grow" />
@@ -551,6 +568,12 @@ export default function MapCanvas({
       )}
       <div className="map__body">
         <div ref={elRef} style={{ position: 'absolute', inset: 0 }} dir="ltr" />
+        {domain === 'cyber' && !events.length && (
+          <div className="map__empty glass" role="status">
+            <b>אין דיווח על מתקפת סייבר</b>
+            <span>דיווח מ-SOC או מ-GSOC יופיע כאן עם המערכות שנפגעו ומה ה-ML צופה שהן יפילו. שאר האירועים לא מוצגים בלשונית הזאת.</span>
+          </div>
+        )}
         {fullMap && fullButton}
         <div className="map__chips">
           {fullMap && legend}
