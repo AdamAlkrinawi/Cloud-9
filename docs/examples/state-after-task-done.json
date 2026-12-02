@@ -1,14 +1,23 @@
 {
   "generated_at": "2026-12-03T10:23:00+02:00",
   "scenario_id": "scenario-1020",
+  "city": {
+    "name": "באר שבע",
+    "center": {
+      "lat": 31.252,
+      "lng": 34.791
+    },
+    "population": 210000,
+    "map": null
+  },
   "priority": [
     "E5",
+    "E2",
     "E3",
     "E7",
     "E6",
     "E1",
-    "E4",
-    "E2"
+    "E4"
   ],
   "events": [
     {
@@ -44,6 +53,7 @@
       },
       "risk": {
         "score": 94.3,
+        "level": "critical",
         "components": {
           "criticality": 100.0,
           "life_safety": 100.0,
@@ -51,8 +61,51 @@
           "trend": 63.2,
           "certainty": 98.0
         },
-        "explanation": "ציון 94: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100. האירוע חלק מתקרית שמתרחבת. מאושש על ידי E4."
-      }
+        "explanation": "ציון 94: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100. האירוע חלק מתקרית שמתרחבת. מאושש על ידי E4.",
+        "real_data": null
+      },
+      "near_sites": []
+    },
+    {
+      "id": "E2",
+      "timestamp": "2026-12-03T10:19:00+02:00",
+      "source": "soc",
+      "source_reliability": 0.9,
+      "category": "cyber",
+      "title": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן",
+      "description": "ה-SOC מדווח על פעילות הצפנה חשודה אצל ספק הטלפוניה. נתיב הכניסה בבדיקה.",
+      "affected_services": [
+        "svc-telephony"
+      ],
+      "severity_reported": 4,
+      "verified": true,
+      "status": "new",
+      "related_event_ids": [
+        "E1",
+        "E3"
+      ],
+      "incident_id": "INC-E1",
+      "duplicate_of": [],
+      "confidence": {
+        "value": 0.97,
+        "base": 0.97,
+        "corroborated_by": [],
+        "flags": []
+      },
+      "risk": {
+        "score": 83.2,
+        "level": "critical",
+        "components": {
+          "criticality": 80.0,
+          "life_safety": 80.0,
+          "population": 100.0,
+          "trend": 63.2,
+          "certainty": 97.0
+        },
+        "explanation": "ציון 83: בעיקר קריטיות השירות 80 וסכנת חיים וביטחון 80. מתקפה על שירות שתלויים בו: מוקד עירוני, מערכת הודעות לתושבים. האירוע חלק מתקרית שמתרחבת.",
+        "real_data": null
+      },
+      "near_sites": []
     },
     {
       "id": "E3",
@@ -88,6 +141,7 @@
       },
       "risk": {
         "score": 77.0,
+        "level": "critical",
         "components": {
           "criticality": 100.0,
           "life_safety": 32.0,
@@ -95,8 +149,10 @@
           "trend": 63.2,
           "certainty": 95.0
         },
-        "explanation": "ציון 77: בעיקר קריטיות השירות 100 ואוכלוסייה מושפעת 100. האירוע חלק מתקרית שמתרחבת."
-      }
+        "explanation": "ציון 77: בעיקר קריטיות השירות 100 ואוכלוסייה מושפעת 100. האירוע חלק מתקרית שמתרחבת.",
+        "real_data": null
+      },
+      "near_sites": []
     },
     {
       "id": "E7",
@@ -133,6 +189,7 @@
       },
       "risk": {
         "score": 72.5,
+        "level": "high",
         "components": {
           "criticality": 80.0,
           "life_safety": 64.0,
@@ -140,8 +197,10 @@
           "trend": 63.2,
           "certainty": 30.0
         },
-        "explanation": "ציון 72: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 100. האירוע חלק מתקרית שמתרחבת. המידע לא מאומת."
-      }
+        "explanation": "ציון 72: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 100. האירוע חלק מתקרית שמתרחבת. המידע לא מאומת.",
+        "real_data": null
+      },
+      "near_sites": []
     },
     {
       "id": "E6",
@@ -175,6 +234,7 @@
       },
       "risk": {
         "score": 67.2,
+        "level": "high",
         "components": {
           "criticality": 100.0,
           "life_safety": 24.0,
@@ -182,8 +242,10 @@
           "trend": 54.0,
           "certainty": 95.0
         },
-        "explanation": "ציון 67: בעיקר קריטיות השירות 100 ואוכלוסייה מושפעת 68. צפויה פגיעה בשירות נוסף."
-      }
+        "explanation": "ציון 67: בעיקר קריטיות השירות 100 ואוכלוסייה מושפעת 68. צפויה פגיעה בשירות נוסף.",
+        "real_data": null
+      },
+      "near_sites": []
     },
     {
       "id": "E1",
@@ -220,6 +282,7 @@
       },
       "risk": {
         "score": 64.1,
+        "level": "high",
         "components": {
           "criticality": 80.0,
           "life_safety": 18.0,
@@ -227,8 +290,10 @@
           "trend": 63.2,
           "certainty": 94.0
         },
-        "explanation": "ציון 64: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 84. האירוע חלק מתקרית שמתרחבת."
-      }
+        "explanation": "ציון 64: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 84. האירוע חלק מתקרית שמתרחבת.",
+        "real_data": null
+      },
+      "near_sites": []
     },
     {
       "id": "E4",
@@ -268,6 +333,7 @@
       },
       "risk": {
         "score": 54.8,
+        "level": "high",
         "components": {
           "criticality": 60.0,
           "life_safety": 36.0,
@@ -275,46 +341,10 @@
           "trend": 63.2,
           "certainty": 87.0
         },
-        "explanation": "ציון 55: בעיקר קריטיות השירות 60 ואוכלוסייה מושפעת 48. האירוע חלק מתקרית שמתרחבת. מאושש על ידי E5."
-      }
-    },
-    {
-      "id": "E2",
-      "timestamp": "2026-12-03T10:19:00+02:00",
-      "source": "soc",
-      "source_reliability": 0.9,
-      "category": "cyber",
-      "title": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן",
-      "description": "ה-SOC מדווח על פעילות הצפנה חשודה אצל ספק הטלפוניה. נתיב הכניסה בבדיקה.",
-      "affected_services": [
-        "svc-telephony"
-      ],
-      "severity_reported": 4,
-      "verified": true,
-      "status": "new",
-      "related_event_ids": [
-        "E1",
-        "E3"
-      ],
-      "incident_id": "INC-E1",
-      "duplicate_of": [],
-      "confidence": {
-        "value": 0.97,
-        "base": 0.97,
-        "corroborated_by": [],
-        "flags": []
+        "explanation": "ציון 55: בעיקר קריטיות השירות 60 ואוכלוסייה מושפעת 48. האירוע חלק מתקרית שמתרחבת. מאושש על ידי E5.",
+        "real_data": null
       },
-      "risk": {
-        "score": 50.4,
-        "components": {
-          "criticality": 80.0,
-          "life_safety": 16.0,
-          "population": 16.0,
-          "trend": 63.2,
-          "certainty": 97.0
-        },
-        "explanation": "ציון 50: בעיקר קריטיות השירות 80 וודאות 97. האירוע חלק מתקרית שמתרחבת."
-      }
+      "near_sites": []
     }
   ],
   "incidents": [
@@ -352,7 +382,78 @@
               "strength": 1.0,
               "text": "הפרש של 1 דקות"
             }
-          ]
+          ],
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": 8.2,
+          "why": [
+            {
+              "feature": "near",
+              "value": 0.888,
+              "weight": 5.962,
+              "effect": 5.29,
+              "label": "קרובים במקום (עד כ-150 מ׳)",
+              "detail": "73 מ׳"
+            },
+            {
+              "feature": "near_recent",
+              "value": 0.803,
+              "weight": 6.534,
+              "effect": 5.25,
+              "label": "קרובים במקום ובזמן",
+              "detail": "73 מ׳, הפרש של 1 דק׳"
+            },
+            {
+              "feature": "recent",
+              "value": 0.905,
+              "weight": 3.184,
+              "effect": 2.88,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
+            },
+            {
+              "feature": "text",
+              "value": 0.632,
+              "weight": 2.852,
+              "effect": 1.8,
+              "label": "תוכן דומה",
+              "detail": "דמיון 63%: קהל"
+            },
+            {
+              "feature": "text_recent",
+              "value": 0.572,
+              "weight": 3.037,
+              "effect": 1.74,
+              "label": "תוכן דומה, קרובים בזמן",
+              "detail": "דמיון 63%: קהל"
+            },
+            {
+              "feature": "text_same_area",
+              "value": 0.629,
+              "weight": -0.495,
+              "effect": -0.31,
+              "label": "תוכן דומה באותו אזור",
+              "detail": "דמיון 63%: קהל"
+            },
+            {
+              "feature": "same_area",
+              "value": 0.995,
+              "weight": -0.212,
+              "effect": -0.21,
+              "label": "באותו אזור (עד כ-700 מ׳)",
+              "detail": "73 מ׳"
+            }
+          ],
+          "evidence": {
+            "metres": 73,
+            "minutes": 1.0,
+            "services": [],
+            "semantic": 0.63,
+            "domains": [
+              "crowd"
+            ],
+            "same_category": false
+          }
         },
         {
           "a": "E4",
@@ -370,7 +471,52 @@
               "strength": 1.0,
               "text": "הפרש של 3 דקות"
             }
-          ]
+          ],
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": 4.71,
+          "why": [
+            {
+              "feature": "near",
+              "value": 1.0,
+              "weight": 5.962,
+              "effect": 5.96,
+              "label": "קרובים במקום (עד כ-150 מ׳)",
+              "detail": "0 מ׳"
+            },
+            {
+              "feature": "near_recent",
+              "value": 0.741,
+              "weight": 6.534,
+              "effect": 4.84,
+              "label": "קרובים במקום ובזמן",
+              "detail": "0 מ׳, הפרש של 3 דק׳"
+            },
+            {
+              "feature": "recent",
+              "value": 0.741,
+              "weight": 3.184,
+              "effect": 2.36,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 3 דק׳"
+            },
+            {
+              "feature": "same_area",
+              "value": 1.0,
+              "weight": -0.212,
+              "effect": -0.21,
+              "label": "באותו אזור (עד כ-700 מ׳)",
+              "detail": "0 מ׳"
+            }
+          ],
+          "evidence": {
+            "metres": 0,
+            "minutes": 3.0,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          }
         },
         {
           "a": "E5",
@@ -388,7 +534,150 @@
               "strength": 1.0,
               "text": "הפרש של 2 דקות"
             }
-          ]
+          ],
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": 5.87,
+          "why": [
+            {
+              "feature": "near",
+              "value": 0.888,
+              "weight": 5.962,
+              "effect": 5.29,
+              "label": "קרובים במקום (עד כ-150 מ׳)",
+              "detail": "73 מ׳"
+            },
+            {
+              "feature": "near_recent",
+              "value": 0.727,
+              "weight": 6.534,
+              "effect": 4.75,
+              "label": "קרובים במקום ובזמן",
+              "detail": "73 מ׳, הפרש של 2 דק׳"
+            },
+            {
+              "feature": "recent",
+              "value": 0.819,
+              "weight": 3.184,
+              "effect": 2.61,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 2 דק׳"
+            },
+            {
+              "feature": "text",
+              "value": 0.346,
+              "weight": 2.852,
+              "effect": 0.99,
+              "label": "תוכן דומה",
+              "detail": "דמיון 35%: ביטחון"
+            },
+            {
+              "feature": "text_recent",
+              "value": 0.284,
+              "weight": 3.037,
+              "effect": 0.86,
+              "label": "תוכן דומה, קרובים בזמן",
+              "detail": "דמיון 35%: ביטחון"
+            },
+            {
+              "feature": "same_area",
+              "value": 0.995,
+              "weight": -0.212,
+              "effect": -0.21,
+              "label": "באותו אזור (עד כ-700 מ׳)",
+              "detail": "73 מ׳"
+            },
+            {
+              "feature": "text_same_area",
+              "value": 0.345,
+              "weight": -0.495,
+              "effect": -0.17,
+              "label": "תוכן דומה באותו אזור",
+              "detail": "דמיון 35%: ביטחון"
+            }
+          ],
+          "evidence": {
+            "metres": 73,
+            "minutes": 2.0,
+            "services": [],
+            "semantic": 0.35,
+            "domains": [
+              "security"
+            ],
+            "same_category": false
+          }
+        }
+      ],
+      "kept_apart": [
+        {
+          "score": 0.011,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.54,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.905,
+              "weight": 3.184,
+              "effect": 2.88,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 1.0,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "E4",
+          "other_event_id": "E2",
+          "other_incident_id": "INC-E1"
+        },
+        {
+          "score": 0.006,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -5.15,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 1.0,
+              "weight": 3.184,
+              "effect": 3.18,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
+            },
+            {
+              "feature": "same_area",
+              "value": 0.404,
+              "weight": -0.212,
+              "effect": -0.09,
+              "label": "באותו אזור (עד כ-700 מ׳)",
+              "detail": "942 מ׳"
+            }
+          ],
+          "evidence": {
+            "metres": 942,
+            "minutes": 0.0,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "E4",
+          "other_event_id": "E3",
+          "other_incident_id": "INC-E1"
         }
       ]
     },
@@ -399,9 +688,9 @@
         "E2",
         "E3"
       ],
-      "lead_event_id": "E3",
-      "label": "המוקד העירוני לא מקבל שיחות",
-      "score": 77.0,
+      "lead_event_id": "E2",
+      "label": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן",
+      "score": 83.2,
       "standalone": false,
       "explanation": "שירותים תלויים: שירות טלפוניה בענן (ספק צד ג׳) ↔ מוקד עירוני; תוכן דומה (telecom)",
       "links": [
@@ -421,7 +710,62 @@
               "strength": 1.0,
               "text": "הפרש של 1 דקות"
             }
-          ]
+          ],
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": 2.91,
+          "why": [
+            {
+              "feature": "text_citywide",
+              "value": 0.577,
+              "weight": 7.305,
+              "effect": 4.22,
+              "label": "תוכן דומה בתחום שפוגע בכל העיר",
+              "detail": "דמיון 58%: תקשורת"
+            },
+            {
+              "feature": "recent",
+              "value": 0.905,
+              "weight": 3.184,
+              "effect": 2.88,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
+            },
+            {
+              "feature": "text",
+              "value": 0.577,
+              "weight": 2.852,
+              "effect": 1.65,
+              "label": "תוכן דומה",
+              "detail": "דמיון 58%: תקשורת"
+            },
+            {
+              "feature": "text_recent",
+              "value": 0.522,
+              "weight": 3.037,
+              "effect": 1.59,
+              "label": "תוכן דומה, קרובים בזמן",
+              "detail": "דמיון 58%: תקשורת"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 1.0,
+            "services": [],
+            "semantic": 0.58,
+            "domains": [
+              "telecom"
+            ],
+            "same_category": false
+          }
         },
         {
           "a": "E1",
@@ -439,7 +783,62 @@
               "strength": 1.0,
               "text": "הפרש של 2 דקות"
             }
-          ]
+          ],
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": 4.14,
+          "why": [
+            {
+              "feature": "text_citywide",
+              "value": 1.0,
+              "weight": 7.305,
+              "effect": 7.31,
+              "label": "תוכן דומה בתחום שפוגע בכל העיר",
+              "detail": "דמיון 100%: תקשורת"
+            },
+            {
+              "feature": "far",
+              "value": 1.0,
+              "weight": -2.859,
+              "effect": -2.86,
+              "label": "רחוקים (יותר מ-1.5 ק״מ)",
+              "detail": "2.3 ק״מ"
+            },
+            {
+              "feature": "text",
+              "value": 1.0,
+              "weight": 2.852,
+              "effect": 2.85,
+              "label": "תוכן דומה",
+              "detail": "דמיון 100%: תקשורת"
+            },
+            {
+              "feature": "recent",
+              "value": 0.819,
+              "weight": 3.184,
+              "effect": 2.61,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 2 דק׳"
+            },
+            {
+              "feature": "text_recent",
+              "value": 0.819,
+              "weight": 3.037,
+              "effect": 2.49,
+              "label": "תוכן דומה, קרובים בזמן",
+              "detail": "דמיון 100%: תקשורת"
+            }
+          ],
+          "evidence": {
+            "metres": 2256,
+            "minutes": 2.0,
+            "services": [],
+            "semantic": 1.0,
+            "domains": [
+              "telecom"
+            ],
+            "same_category": false
+          }
         },
         {
           "a": "E2",
@@ -462,7 +861,153 @@
               "strength": 1.0,
               "text": "הפרש של 1 דקות"
             }
-          ]
+          ],
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": 11.83,
+          "why": [
+            {
+              "feature": "service",
+              "value": 0.8,
+              "weight": 7.415,
+              "effect": 5.93,
+              "label": "אותו שירות או שירותים תלויים",
+              "detail": "שירות טלפוניה בענן (ספק צד ג׳) ↔ מוקד עירוני"
+            },
+            {
+              "feature": "text_citywide",
+              "value": 0.577,
+              "weight": 7.305,
+              "effect": 4.22,
+              "label": "תוכן דומה בתחום שפוגע בכל העיר",
+              "detail": "דמיון 58%: תקשורת"
+            },
+            {
+              "feature": "service_recent",
+              "value": 0.724,
+              "weight": 4.126,
+              "effect": 2.99,
+              "label": "שירות משותף, קרובים בזמן",
+              "detail": "שירות טלפוניה בענן (ספק צד ג׳) ↔ מוקד עירוני"
+            },
+            {
+              "feature": "recent",
+              "value": 0.905,
+              "weight": 3.184,
+              "effect": 2.88,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
+            },
+            {
+              "feature": "text",
+              "value": 0.577,
+              "weight": 2.852,
+              "effect": 1.65,
+              "label": "תוכן דומה",
+              "detail": "דמיון 58%: תקשורת"
+            },
+            {
+              "feature": "text_recent",
+              "value": 0.522,
+              "weight": 3.037,
+              "effect": 1.59,
+              "label": "תוכן דומה, קרובים בזמן",
+              "detail": "דמיון 58%: תקשורת"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 1.0,
+            "services": [
+              "svc-telephony",
+              "svc-hotline"
+            ],
+            "semantic": 0.58,
+            "domains": [
+              "telecom"
+            ],
+            "same_category": false
+          }
+        }
+      ],
+      "kept_apart": [
+        {
+          "score": 0.011,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.54,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.905,
+              "weight": 3.184,
+              "effect": 2.88,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 1.0,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "E2",
+          "other_event_id": "E4",
+          "other_incident_id": "INC-E4"
+        },
+        {
+          "score": 0.008,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.81,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.819,
+              "weight": 3.184,
+              "effect": 2.61,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 2 דק׳"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 2.0,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "E2",
+          "other_event_id": "E5",
+          "other_incident_id": "INC-E4"
         }
       ]
     },
@@ -476,7 +1021,79 @@
       "score": 67.2,
       "standalone": true,
       "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
-      "links": []
+      "links": [],
+      "kept_apart": [
+        {
+          "score": 0.006,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -5.06,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.741,
+              "weight": 3.184,
+              "effect": 2.36,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 3 דק׳"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 3.0,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "E6",
+          "other_event_id": "E2",
+          "other_incident_id": "INC-E1"
+        },
+        {
+          "score": 0.0,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -8.22,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.905,
+              "weight": 3.184,
+              "effect": 2.88,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
+            },
+            {
+              "feature": "far",
+              "value": 1.0,
+              "weight": -2.859,
+              "effect": -2.86,
+              "label": "רחוקים (יותר מ-1.5 ק״מ)",
+              "detail": "2.7 ק״מ"
+            }
+          ],
+          "evidence": {
+            "metres": 2687,
+            "minutes": 1.0,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "E6",
+          "other_event_id": "E5",
+          "other_incident_id": "INC-E4"
+        }
+      ]
     }
   ],
   "services": [
@@ -499,7 +1116,9 @@
       ],
       "depends_on": [
         "svc-telephony"
-      ]
+      ],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-telephony",
@@ -513,7 +1132,9 @@
       "event_ids": [
         "E2"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-comms-north",
@@ -532,7 +1153,9 @@
       "event_ids": [
         "E1"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-cameras-north",
@@ -553,7 +1176,9 @@
       ],
       "depends_on": [
         "svc-comms-north"
-      ]
+      ],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-power-sub-d",
@@ -572,7 +1197,9 @@
       "event_ids": [
         "E6"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-water-pump-d",
@@ -593,7 +1220,9 @@
       ],
       "depends_on": [
         "svc-power-sub-d"
-      ]
+      ],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-water-supply-d",
@@ -612,7 +1241,9 @@
       "event_ids": [],
       "depends_on": [
         "svc-water-pump-d"
-      ]
+      ],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-traffic-center",
@@ -631,7 +1262,9 @@
       "event_ids": [
         "E4"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "if_down": null,
+      "zone_m": null
     },
     {
       "id": "svc-public-alerts",
@@ -645,7 +1278,9 @@
       "event_ids": [],
       "depends_on": [
         "svc-hotline"
-      ]
+      ],
+      "if_down": null,
+      "zone_m": null
     }
   ],
   "forecast": [
@@ -668,6 +1303,320 @@
       "text": "אספקת מים — שכונה ד׳: צפוי להיפגע בתוך כ-30 דקות (18,000 תושבים). שרשרת: משאבת מים — שכונה ד׳ ← אספקת מים — שכונה ד׳"
     }
   ],
+  "models": {
+    "link": {
+      "model": "logistic regression",
+      "features": 14,
+      "threshold": 0.75,
+      "intercept": -8.24,
+      "weights": {
+        "near": 5.96,
+        "same_area": -0.21,
+        "far": -2.86,
+        "no_location": 0.82,
+        "service": 7.41,
+        "text": 2.85,
+        "text_citywide": 7.31,
+        "text_same_area": -0.5,
+        "text_far_local": -2.29,
+        "same_category": -0.35,
+        "recent": 3.18,
+        "near_recent": 6.53,
+        "service_recent": 4.13,
+        "text_recent": 3.04
+      },
+      "labels": {
+        "near": "קרובים במקום (עד כ-150 מ׳)",
+        "same_area": "באותו אזור (עד כ-700 מ׳)",
+        "far": "רחוקים (יותר מ-1.5 ק״מ)",
+        "no_location": "לאחד הדיווחים אין מיקום",
+        "service": "אותו שירות או שירותים תלויים",
+        "text": "תוכן דומה",
+        "text_citywide": "תוכן דומה בתחום שפוגע בכל העיר",
+        "text_same_area": "תוכן דומה באותו אזור",
+        "text_far_local": "תוכן דומה, אבל רחוק (אירוע מקומי)",
+        "same_category": "אותו סוג אירוע",
+        "recent": "קרובים בזמן",
+        "near_recent": "קרובים במקום ובזמן",
+        "service_recent": "שירות משותף, קרובים בזמן",
+        "text_recent": "תוכן דומה, קרובים בזמן"
+      },
+      "trained": "2026-12-01",
+      "trained_on": "simulated scenarios (ml/eval/generator.py), seeds 2000-2999",
+      "training_pairs": 27532,
+      "same_incident_pairs": 4333,
+      "test": {
+        "precision": 0.9884,
+        "recall": 1.0,
+        "f1": 0.9942,
+        "exact_match": 0.98
+      },
+      "test_rules_baseline": {
+        "precision": 0.9792,
+        "recall": 1.0,
+        "f1": 0.9895,
+        "exact_match": 0.9667
+      },
+      "test_pair_auc": 0.9998,
+      "live": {
+        "pairs": 21,
+        "linked": 6,
+        "close_calls": [],
+        "close_call_count": 0
+      }
+    },
+    "danger": {
+      "what": "two logistic regressions on real SF 911 calls: P(5+ units) and P(final priority = emergency), from call type and initial priority",
+      "source": "data.sf.gov nuek-vuh3 (SF Fire/EMS dispatched calls), fetched 2026-12-01",
+      "trained": "2026-12-01",
+      "train_calls": 778154,
+      "test_calls": 178684,
+      "auroc_emergency": 0.947,
+      "auroc_large": 0.851,
+      "live": {
+        "reports": 7,
+        "from_911_calls": 0
+      }
+    },
+    "llm": {
+      "model": null,
+      "local": true,
+      "enabled": false,
+      "outputs": 0,
+      "briefings": 0,
+      "advice": 0,
+      "answers": 0,
+      "sentences_checked": 0,
+      "sentences_rejected": 0,
+      "outputs_rejected": 0,
+      "own_choice": {
+        "agree": 0,
+        "disagree": 0
+      },
+      "median_seconds": null,
+      "evaluation": {
+        "model": "gemma4:e2b",
+        "date": "2026-12-02T13:06",
+        "runs": 3,
+        "incidents": 21,
+        "recommendations": 63,
+        "accuracy": {
+          "right": 63,
+          "of": 63,
+          "rate": 1.0
+        },
+        "with_a_choice": {
+          "right": 24,
+          "of": 24,
+          "rate": 1.0
+        },
+        "by_scenario": {
+          "missile-salvo": {
+            "right": 18,
+            "of": 18,
+            "rate": 1.0
+          },
+          "power-attack": {
+            "right": 9,
+            "of": 9,
+            "rate": 1.0
+          },
+          "scenario-1020": {
+            "right": 9,
+            "of": 9,
+            "rate": 1.0
+          },
+          "scenario-quake": {
+            "right": 27,
+            "of": 27,
+            "rate": 1.0
+          }
+        },
+        "unsafe_mistakes": 0,
+        "unsafe_chances": 6,
+        "invented_rate": 0.0,
+        "dropped_rate": 0.0,
+        "sentences_checked": 87,
+        "runs_disagree": 2,
+        "seconds": {
+          "mean": 1.21,
+          "p95": 2.72,
+          "max": 3.06
+        },
+        "mistakes": [],
+        "open_questions": [
+          "Fire in an inhabited building before mass casualties? The policy puts casualties first, but at the missile hit on a school there are 3 injured that MDA is already treating (M9) and a fire (M5).",
+          "Is the guidance for residents without power (no elevators, stay in the protected space) life-safety guidance like the alerts, above the hospital and the water? Here it ranks below them: no alert is active, and in the earthquake 'stay in the protected space' contradicts 'stay in the open'.",
+          "Stop a cyber attack at its source before protecting what it took down? Life first says no; the system's own order (by priority and risk score) puts the attack first.",
+          "Does a service that keeps people alive (hospital power, the road to the hospital, the hotline, water) count as 'life' for unsafe mistakes? Here only people in danger now do. If services counted, a network check chosen while 210,000 residents cannot reach the city hotline (E1) would be unsafe.",
+          "When the most life-critical task has no free unit (the second collapse, Q13: the only rescue unit is suggested for Q2), is 'what a free unit does meanwhile' right? The model's prompt says so; the policy says the task itself, so that the commander decides where the unit goes."
+        ],
+        "ai_own": {
+          "with_a_choice": {
+            "right": 14,
+            "of": 24,
+            "rate": 0.583
+          },
+          "unsafe": 0,
+          "unsafe_chances": 6,
+          "agrees": {
+            "agree": 14,
+            "of": 24,
+            "rate": 0.583
+          },
+          "named_none": 0,
+          "mistakes": [
+            {
+              "scenario": "scenario-quake",
+              "incident": "תחנת המשנה המזרחית נפלה — הפסקת חשמל ברמות ובשכונה ג׳",
+              "kind": "lower_task",
+              "gold_task": "הצבת גנרטור ליד תחנת השאיבה (רמות)",
+              "pick_task": "הנחיה לתושבים בלי חשמל: להישאר במרחב המוגן, לא להשתמש במעליות, לחסוך בסוללה",
+              "reason": "תושבים נמצאים בסכנת חשמל, דורש הנחיה מיידית."
+            },
+            {
+              "scenario": "missile-salvo",
+              "incident": "פגיעת טיל בשכונה ו: בניין מגורים. קרס, לכודים",
+              "kind": "lower_life_task",
+              "gold_task": "חילוץ לכודים מהבניין שקרס (שכונה ו)",
+              "pick_task": "סגירת זירת הפגיעה, הרחקת סקרנים ופינוי ציר לכוחות ההצלה (שכונה ו)",
+              "reason": "סגירת זירת הפגיעה היא פעולה ראשונית."
+            },
+            {
+              "scenario": "power-attack",
+              "incident": "חשד למתקפת סייבר על מערכת הבקרה של חברת החשמל: פקודות ניתוק לא מורשות לתחנות המשנה",
+              "kind": "lower_task",
+              "gold_task": "עדיפות ראשונה להחזרת החשמל לבית החולים (סורוקה)",
+              "pick_task": "מתקפת סייבר על מערכת הבקרה של חברת החשמל: לטיפול מערך הסייבר",
+              "reason": "מתקפת סייבר על מערכת הבקרה של חברת החשמל היא בעיה קריטית."
+            },
+            {
+              "scenario": "scenario-quake",
+              "incident": "עומס חריג ברשת הסלולרית — כ-40% מהשיחות נכשלות",
+              "kind": "lower_task",
+              "gold_task": "העברת המוקד לקווים חלופיים",
+              "pick_task": "בדיקת רכיבי הרשת בשטח (האזור)",
+              "reason": "הרשת נכשלת, יש לבדוק את המצב בשטח."
+            }
+          ]
+        },
+        "field": {
+          "easy": {
+            "messages": 101,
+            "applied": 72,
+            "applied_right": 72,
+            "applied_wrong": 0,
+            "by_agreement": {
+              "both": {
+                "messages": 96,
+                "right": 96,
+                "applied": 72,
+                "applied_right": 72
+              },
+              "unsure": {
+                "messages": 4,
+                "right": 4,
+                "applied": 0,
+                "applied_right": 0
+              },
+              "disagree": {
+                "messages": 1,
+                "right": 1,
+                "applied": 0,
+                "applied_right": 0
+              }
+            }
+          },
+          "hard": {
+            "messages": 17,
+            "applied": 1,
+            "applied_right": 1,
+            "applied_wrong": 0,
+            "by_agreement": {
+              "ai_only": {
+                "messages": 11,
+                "right": 9,
+                "applied": 0,
+                "applied_right": 0
+              },
+              "both": {
+                "messages": 5,
+                "right": 1,
+                "applied": 1,
+                "applied_right": 1
+              },
+              "unsure": {
+                "messages": 1,
+                "right": 1,
+                "applied": 0,
+                "applied_right": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "dependencies": [
+    {
+      "from": "svc-telephony",
+      "to": "svc-hotline",
+      "note": "המוקד מקבל שיחות דרך הטלפוניה בענן"
+    },
+    {
+      "from": "svc-comms-north",
+      "to": "svc-cameras-north",
+      "note": "המצלמות משדרות דרך רשת הצפון"
+    },
+    {
+      "from": "svc-power-sub-d",
+      "to": "svc-water-pump-d",
+      "note": "המשאבה תלויה בחשמל מתחנת המשנה"
+    },
+    {
+      "from": "svc-water-pump-d",
+      "to": "svc-water-supply-d",
+      "note": "לחץ המים בשכונה תלוי במשאבה"
+    },
+    {
+      "from": "svc-hotline",
+      "to": "svc-public-alerts",
+      "note": "המוקד מפעיל הודעות לתושבים"
+    }
+  ],
+  "continuity": {
+    "services": {
+      "ok": 2,
+      "at_risk": 1,
+      "degraded": 5,
+      "down": 1,
+      "total": 9
+    },
+    "without_power": 0,
+    "without_water": 0,
+    "next": {
+      "service_id": "svc-water-supply-d",
+      "name": "אספקת מים — שכונה ד׳",
+      "within_minutes": 29
+    }
+  },
+  "quality": {
+    "radio": {
+      "messages": 0,
+      "agreement": {},
+      "auto_applied": 0,
+      "to_commander": 0,
+      "commander_checked_ai_guess": 0,
+      "commander_corrected_ai": 0
+    },
+    "commander": {
+      "decisions": 0,
+      "followed_ai": 0,
+      "chose_other": 0,
+      "ai_disagreed": 0,
+      "took_ai_own": 0
+    }
+  },
   "suggested_tasks": [
     {
       "id": "evacuate:INC-E4",
@@ -681,25 +1630,51 @@
       "suggested_resource_name": "סיירת ביטחון עירונית",
       "resource_type": "security_patrol",
       "action": null,
-      "impact": null
+      "impact": null,
+      "life_rank": 5,
+      "life_kind": "life",
+      "life_why": "אירוע ביטחוני חמור במקום שיש בו אנשים: להרחיק אותם.",
+      "agency": {
+        "id": "police",
+        "name": "משטרה"
+      },
+      "alternatives": [
+        {
+          "id": "hfc",
+          "name": "פיקוד העורף"
+        }
+      ]
     },
     {
-      "id": "deny-fake:INC-E4",
-      "title": "הכחשה רשמית של ההודעה המזויפת",
-      "priority": "critical",
+      "id": "crowd-control:INC-E4",
+      "title": "ויסות קהל (מרכז)",
+      "priority": "high",
       "event_ids": [
-        "E7"
+        "E4"
       ],
-      "reason": "הודעה קולית בשם ראש העיר קוראת לפנות את מרכז העיר (ציון 72)",
-      "suggested_resource_id": "res-spokesperson",
-      "suggested_resource_name": "דוברות העירייה",
-      "resource_type": "communications",
+      "reason": "עומס קהל חריג במרכז העיר (ציון 55)",
+      "suggested_resource_id": "res-field-1",
+      "suggested_resource_name": "צוות שטח 1",
+      "resource_type": "field_team",
       "action": null,
-      "impact": null
+      "impact": null,
+      "life_rank": 8,
+      "life_kind": "life",
+      "life_why": "קהל צפוף הרבה מהרגיל יכול למחוץ אנשים ולחסום את היציאה.",
+      "agency": {
+        "id": "engineering",
+        "name": "אגף ההנדסה בעירייה"
+      },
+      "alternatives": [
+        {
+          "id": "police",
+          "name": "משטרה"
+        }
+      ]
     },
     {
       "id": "generator-pump-d:svc-water-pump-d",
-      "title": "הצבת גנרטור ליד המשאבה בשכונה ד׳",
+      "title": "הצבת גנרטור ליד תחנת השאיבה (שכונה ד׳)",
       "priority": "critical",
       "event_ids": [
         "E6"
@@ -719,7 +1694,69 @@
         ],
         "residents_protected": 18000,
         "harm_avoided_pct": 9
-      }
+      },
+      "life_rank": 14,
+      "life_kind": "lifeline",
+      "life_why": "תחנת השאיבה מאבדת חשמל: אלפי בתים בלי מים בתוך שעה.",
+      "agency": {
+        "id": "logistics",
+        "name": "אגף הלוגיסטיקה בעירייה"
+      },
+      "alternatives": [
+        {
+          "id": "water",
+          "name": "תאגיד המים מי שבע"
+        }
+      ]
+    },
+    {
+      "id": "contain-cyber:INC-E1",
+      "title": "בלימת המתקפה: בידוד שירות טלפוניה בענן (ספק צד ג׳) בתיאום ה-SOC ובדיקת התפשטות",
+      "priority": "critical",
+      "event_ids": [
+        "E2"
+      ],
+      "reason": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן (ציון 83)",
+      "suggested_resource_id": "res-it",
+      "suggested_resource_name": "צוות מערכות מידע",
+      "resource_type": "it_team",
+      "action": null,
+      "impact": null,
+      "life_rank": 21,
+      "life_kind": "other",
+      "life_why": "לבודד את המערכת המותקפת עם ה-SOC: זה עוצר את ההתפשטות, אבל חיים לא תלויים בדקות הקרובות.",
+      "agency": {
+        "id": "it",
+        "name": "אגף המחשוב בעירייה"
+      },
+      "alternatives": [
+        {
+          "id": "cyber",
+          "name": "מערך הסייבר הלאומי"
+        }
+      ]
+    },
+    {
+      "id": "deny-fake:INC-E4",
+      "title": "אימות ההודעה מול הדוברות; תיקון רשמי רק אחרי שאומתה כמזויפת",
+      "priority": "critical",
+      "event_ids": [
+        "E7"
+      ],
+      "reason": "הודעה קולית בשם ראש העיר קוראת לפנות את מרכז העיר (ציון 72)",
+      "suggested_resource_id": "res-spokesperson",
+      "suggested_resource_name": "דוברות העירייה",
+      "resource_type": "communications",
+      "action": null,
+      "impact": null,
+      "life_rank": 22,
+      "life_kind": "other",
+      "life_why": "לאמת הודעה חשודה כמזויפת לפני תיקון: מידע, לא אנשים בסכנה.",
+      "agency": {
+        "id": "spokesperson",
+        "name": "דוברות העירייה"
+      },
+      "alternatives": []
     },
     {
       "id": "network-check:INC-E1",
@@ -733,35 +1770,20 @@
       "suggested_resource_name": "צוות שטח 2",
       "resource_type": "field_team",
       "action": null,
-      "impact": null
-    },
-    {
-      "id": "crowd-control:INC-E4",
-      "title": "ויסות קהל (מרכז)",
-      "priority": "high",
-      "event_ids": [
-        "E4"
-      ],
-      "reason": "עומס קהל חריג במרכז העיר (ציון 55)",
-      "suggested_resource_id": "res-field-1",
-      "suggested_resource_name": "צוות שטח 1",
-      "resource_type": "field_team",
-      "action": null,
-      "impact": null
-    },
-    {
-      "id": "contain-cyber:INC-E1",
-      "title": "תיאום מול ה-SOC ובדיקת התפשטות למערכות נוספות",
-      "priority": "high",
-      "event_ids": [
-        "E2"
-      ],
-      "reason": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן (ציון 50)",
-      "suggested_resource_id": "res-it",
-      "suggested_resource_name": "צוות מערכות מידע",
-      "resource_type": "it_team",
-      "action": null,
-      "impact": null
+      "impact": null,
+      "life_rank": 23,
+      "life_kind": "other",
+      "life_why": "בדיקת ציוד רשת בשטח: מחזירה שירות, אף אחד לא בסכנה ממנה.",
+      "agency": {
+        "id": "engineering",
+        "name": "אגף ההנדסה בעירייה"
+      },
+      "alternatives": [
+        {
+          "id": "it",
+          "name": "אגף המחשוב בעירייה"
+        }
+      ]
     }
   ],
   "tasks": [
@@ -780,7 +1802,9 @@
         "type": "backup",
         "service_id": "svc-hotline"
       },
-      "created_at": "2026-12-03T10:23:00+02:00"
+      "created_at": "2026-12-03T10:23:00+02:00",
+      "forward": null,
+      "ai_pick": null
     }
   ],
   "resources": [
@@ -842,6 +1866,92 @@
       "type": "communications",
       "name": "דוברות העירייה",
       "status": "available"
+    }
+  ],
+  "agencies": [
+    {
+      "id": "police",
+      "name": "משטרה",
+      "desk": "מוקד המשטרה",
+      "resource_types": [
+        "security_patrol"
+      ]
+    },
+    {
+      "id": "mda",
+      "name": "מד״א",
+      "desk": "מוקד מד״א",
+      "resource_types": [
+        "ambulance"
+      ]
+    },
+    {
+      "id": "fire",
+      "name": "כבאות והצלה",
+      "desk": "מוקד כבאות והצלה",
+      "resource_types": [
+        "fire_team"
+      ]
+    },
+    {
+      "id": "hfc",
+      "name": "פיקוד העורף",
+      "desk": "חמ״ל פיקוד העורף",
+      "resource_types": [
+        "search_rescue"
+      ]
+    },
+    {
+      "id": "iec",
+      "name": "חברת החשמל",
+      "desk": "מוקד חברת החשמל",
+      "resource_types": []
+    },
+    {
+      "id": "cyber",
+      "name": "מערך הסייבר הלאומי",
+      "desk": "מרכז הסייבר הלאומי (119)",
+      "resource_types": []
+    },
+    {
+      "id": "water",
+      "name": "תאגיד המים מי שבע",
+      "desk": "מוקד מי שבע",
+      "resource_types": []
+    },
+    {
+      "id": "engineering",
+      "name": "אגף ההנדסה בעירייה",
+      "desk": "אגף ההנדסה",
+      "resource_types": [
+        "engineer",
+        "field_team"
+      ]
+    },
+    {
+      "id": "spokesperson",
+      "name": "דוברות העירייה",
+      "desk": "דוברות העירייה",
+      "resource_types": [
+        "communications"
+      ]
+    },
+    {
+      "id": "it",
+      "name": "אגף המחשוב בעירייה",
+      "desk": "אגף המחשוב",
+      "resource_types": [
+        "it_team"
+      ]
+    },
+    {
+      "id": "logistics",
+      "name": "אגף הלוגיסטיקה בעירייה",
+      "desk": "אגף הלוגיסטיקה",
+      "resource_types": [
+        "generator",
+        "backup_facility"
+      ]
     }
   ],
   "timeline": [
@@ -1026,13 +2136,32 @@
       ]
     }
   ],
+  "field_reports": [],
+  "server_ms": 1796216569247,
+  "clock": {
+    "latest": "2026-12-03T10:23:00+02:00",
+    "server_ms": 1796216569247
+  },
   "summary": {
     "events": 7,
     "incidents": 3,
-    "unassigned_critical_tasks": 3,
+    "unassigned_critical_tasks": 4,
     "pending_suggestions": 6,
     "unverified_event_ids": [
       "E7"
-    ]
+    ],
+    "arrivals_to_confirm": [],
+    "reports_to_classify": [],
+    "units_en_route": []
+  },
+  "assistant": {
+    "enabled": false,
+    "model": null,
+    "writing": null,
+    "last_seconds": null,
+    "picks": {},
+    "ai_choices": {},
+    "notes": {},
+    "titles": {}
   }
 }

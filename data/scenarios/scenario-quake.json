@@ -1,0 +1,633 @@
+{
+  "scenario_id": "scenario-quake",
+  "title": "11:40 — רעידת אדמה בבאר שבע: 13 דיווחים ב-4 דקות",
+  "description": "תרחיש סימולציה על מפה אמיתית של באר שבע (OpenStreetMap). רעידת אדמה בעוצמה 5.9, ותוך פחות מ-4 דקות מגיעים 13 דיווחים ממוקד 106, משטרה, כבאות, מד״א, חברת החשמל, מפעילי הסלולר, חיישנים ורשתות חברתיות, בהם קריסה בבניין הראשי של מכללת סמי שמעון. המקומות אמיתיים (סורוקה, העירייה, העיר העתיקה, שד׳ רגר, תה״ר באר שבע, מכללת סמי שמעון, בי״ס מצפה); הנזק, האנשים והמספרים בדויים. הסימולטור התלת-ממדי (frontend/simulator.html) שולח את אותם דיווחים בזמן אמת.",
+  "city": {
+    "name": "באר שבע",
+    "center": {
+      "lat": 31.2518,
+      "lng": 34.7913
+    },
+    "population": 215000
+  },
+  "services": [
+    {
+      "id": "svc-hotline",
+      "name": "מוקד 106 (עיריית באר שבע)",
+      "criticality": 5,
+      "population_served": 215000,
+      "location": {
+        "lat": 31.24976,
+        "lng": 34.79982,
+        "area": "מרכז העיר"
+      }
+    },
+    {
+      "id": "svc-cellular",
+      "name": "רשת סלולרית — באר שבע",
+      "criticality": 4,
+      "population_served": 215000
+    },
+    {
+      "id": "svc-public-alerts",
+      "name": "מערכת הודעות לתושבים",
+      "criticality": 4,
+      "population_served": 215000
+    },
+    {
+      "id": "svc-soroka",
+      "name": "המרכז הרפואי סורוקה",
+      "criticality": 5,
+      "population_served": 215000,
+      "location": {
+        "lat": 31.25822,
+        "lng": 34.80207,
+        "area": "סורוקה"
+      }
+    },
+    {
+      "id": "svc-road-soroka",
+      "name": "ציר הגישה לסורוקה (שד׳ רגר)",
+      "criticality": 4,
+      "population_served": 100000,
+      "location": {
+        "lat": 31.25251,
+        "lng": 34.79878,
+        "area": "מרכז העיר"
+      }
+    },
+    {
+      "id": "svc-power-sub-d",
+      "name": "תחנת המשנה המזרחית (תה״ר באר שבע)",
+      "criticality": 5,
+      "population_served": 30000,
+      "location": {
+        "lat": 31.25904,
+        "lng": 34.81286,
+        "area": "רמות"
+      }
+    },
+    {
+      "id": "svc-water-pump-d",
+      "name": "תחנת שאיבה — רמות",
+      "criticality": 5,
+      "population_served": 30000,
+      "location": {
+        "lat": 31.2626,
+        "lng": 34.8112,
+        "area": "רמות"
+      }
+    },
+    {
+      "id": "svc-water-supply-d",
+      "name": "אספקת מים — רמות ושכונה ג׳",
+      "criticality": 5,
+      "population_served": 30000,
+      "location": {
+        "lat": 31.26527,
+        "lng": 34.80832,
+        "area": "רמות"
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "from": "svc-cellular",
+      "to": "svc-hotline",
+      "impact": 0.6,
+      "delay_min": 5,
+      "note": "רוב הפניות ל-106 מגיעות מהסלולרי; עומס ברשת מפיל שיחות למוקד"
+    },
+    {
+      "from": "svc-hotline",
+      "to": "svc-public-alerts",
+      "note": "המוקד מפעיל הודעות לתושבים"
+    },
+    {
+      "from": "svc-power-sub-d",
+      "to": "svc-water-pump-d",
+      "note": "תחנת השאיבה ברמות תלויה בחשמל מתחנת המשנה המזרחית"
+    },
+    {
+      "from": "svc-water-pump-d",
+      "to": "svc-water-supply-d",
+      "note": "לחץ המים ברמות ובשכונה ג׳ תלוי בתחנת השאיבה"
+    },
+    {
+      "from": "svc-road-soroka",
+      "to": "svc-soroka",
+      "impact": 0.5,
+      "delay_min": 10,
+      "note": "אמבולנסים מגיעים לסורוקה דרך שד׳ רגר"
+    }
+  ],
+  "resources": [
+    {
+      "id": "res-rescue-hfc",
+      "type": "search_rescue",
+      "name": "פלוגת חילוץ — פיקוד העורף",
+      "base": "בסיס פיקוד העורף, נפת באר שבע",
+      "status": "available",
+      "location": {
+        "lat": 31.238,
+        "lng": 34.776
+      }
+    },
+    {
+      "id": "res-fire-1",
+      "type": "fire_team",
+      "name": "צוות כבאות — תחנה מרכזית",
+      "base": "תחנת הכיבוי המרכזית",
+      "status": "available",
+      "location": {
+        "lat": 31.247,
+        "lng": 34.796
+      }
+    },
+    {
+      "id": "res-fire-2",
+      "type": "fire_team",
+      "name": "צוות כבאות — תחנת צפון",
+      "base": "תחנת כיבוי צפון",
+      "status": "available",
+      "location": {
+        "lat": 31.264,
+        "lng": 34.792
+      }
+    },
+    {
+      "id": "res-mda-1",
+      "type": "ambulance",
+      "name": "צוות מד״א — תחנת באר שבע",
+      "base": "תחנת מד״א באר שבע",
+      "status": "available",
+      "location": {
+        "lat": 31.24866,
+        "lng": 34.792
+      }
+    },
+    {
+      "id": "res-mda-2",
+      "type": "ambulance",
+      "name": "צוות מד״א 2",
+      "base": "עמדת מד״א ליד סורוקה",
+      "status": "available",
+      "location": {
+        "lat": 31.2566,
+        "lng": 34.8008
+      }
+    },
+    {
+      "id": "res-mda-3",
+      "type": "ambulance",
+      "name": "אמבולנס נט״ן 3 — מד״א",
+      "base": "תחנת מד״א נווה זאב",
+      "status": "available",
+      "location": {
+        "lat": 31.2368,
+        "lng": 34.7672
+      }
+    },
+    {
+      "id": "res-mda-4",
+      "type": "ambulance",
+      "name": "אמבולנס 4 — מד״א",
+      "base": "תחנת מד״א רמות",
+      "status": "available",
+      "location": {
+        "lat": 31.2668,
+        "lng": 34.8112
+      }
+    },
+    {
+      "id": "res-police-1",
+      "type": "security_patrol",
+      "name": "ניידת 21 — משטרת באר שבע",
+      "base": "תחנת משטרת באר שבע",
+      "status": "available",
+      "location": {
+        "lat": 31.24447,
+        "lng": 34.79988
+      }
+    },
+    {
+      "id": "res-police-2",
+      "type": "security_patrol",
+      "name": "ניידת 22 — משטרת באר שבע",
+      "base": "סיור בשכונה ה׳",
+      "status": "available",
+      "location": {
+        "lat": 31.2498,
+        "lng": 34.7752
+      }
+    },
+    {
+      "id": "res-mgb-1",
+      "type": "security_patrol",
+      "name": "פלוגת מג״ב — מחוז דרום",
+      "base": "בסיס מג״ב, הכניסה המזרחית לעיר",
+      "status": "available",
+      "location": {
+        "lat": 31.2452,
+        "lng": 34.8188
+      }
+    },
+    {
+      "id": "res-field-1",
+      "type": "field_team",
+      "name": "צוות תשתיות עירוני עם כלי הנדסי",
+      "base": "מחסן העירייה",
+      "status": "available",
+      "location": {
+        "lat": 31.25,
+        "lng": 34.785
+      }
+    },
+    {
+      "id": "res-engineer",
+      "type": "engineer",
+      "name": "מהנדס קונסטרוקציה עירוני",
+      "base": "מחלקת ההנדסה, עיריית באר שבע",
+      "status": "available",
+      "location": {
+        "lat": 31.2496,
+        "lng": 34.7996
+      }
+    },
+    {
+      "id": "res-generator-d",
+      "type": "generator",
+      "name": "גנרטור נייד",
+      "base": "מחסן החירום העירוני",
+      "status": "available",
+      "location": {
+        "lat": 31.255,
+        "lng": 34.8
+      }
+    },
+    {
+      "id": "res-backup-hotline",
+      "type": "backup_facility",
+      "name": "מוקד חלופי (קווים נייחים)",
+      "status": "standby"
+    },
+    {
+      "id": "res-spokesperson",
+      "type": "communications",
+      "name": "דוברות העירייה",
+      "status": "available"
+    }
+  ],
+  "events": [
+    {
+      "id": "Q1",
+      "timestamp": "2026-12-03T11:40:20+02:00",
+      "source": "iot",
+      "source_reliability": 0.95,
+      "category": "emergency",
+      "title": "רעידת אדמה בעוצמה 5.9 — מוקד כ-15 ק״מ מזרחית לבאר שבע",
+      "description": "רשת החיישנים הסייסמיים: טלטול חזק במשך כ-20 שניות בכל העיר. צפויים רעשי משנה.",
+      "affected_population": 215000,
+      "severity_reported": 5,
+      "verified": true,
+      "status": "verified",
+      "raw": {
+        "magnitude": 5.9,
+        "depth_km": 12
+      }
+    },
+    {
+      "id": "Q2",
+      "timestamp": "2026-12-03T11:41:00+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "בניין מגורים קרס בשכונה ב׳ — יש אנשים מתחת להריסות",
+      "description": "תושבת מתקשרת למוקד 106: שמעה בום, חצי מהבניין ברחוב קרס. שומעים צעקות.",
+      "location": {
+        "lat": 31.25751,
+        "lng": 34.78661,
+        "area": "שכונה ב׳"
+      },
+      "affected_population": 40,
+      "severity_reported": 5,
+      "verified": false,
+      "status": "new",
+      "raw": {
+        "osm_building": 370381370
+      }
+    },
+    {
+      "id": "Q5",
+      "timestamp": "2026-12-03T11:41:10+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "ריח חזק של גז ברחוב בעיר העתיקה",
+      "description": "תושב מדווח על ריח גז ליד בניין ישן אחרי הרעידה.",
+      "location": {
+        "lat": 31.24062,
+        "lng": 34.78785,
+        "area": "העיר העתיקה"
+      },
+      "affected_population": 300,
+      "severity_reported": 4,
+      "verified": false,
+      "status": "new",
+      "raw": {
+        "osm_building": 369921886
+      }
+    },
+    {
+      "id": "Q3",
+      "timestamp": "2026-12-03T11:41:25+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "שומעים קריאות לעזרה מתוך ההריסות בשכונה ב׳",
+      "description": "שכן מדווח: בניין של 4 קומות קרס, לפחות משפחה אחת בפנים.",
+      "location": {
+        "lat": 31.25755,
+        "lng": 34.78655,
+        "area": "שכונה ב׳"
+      },
+      "affected_population": 40,
+      "severity_reported": 5,
+      "verified": false,
+      "status": "new",
+      "raw": {
+        "osm_building": 370381370
+      }
+    },
+    {
+      "id": "Q7",
+      "timestamp": "2026-12-03T11:41:30+02:00",
+      "source": "infrastructure",
+      "source_reliability": 0.9,
+      "category": "infrastructure",
+      "title": "תחנת המשנה המזרחית נפלה — הפסקת חשמל ברמות ובשכונה ג׳",
+      "description": "חברת החשמל: נזק לשנאי בתה״ר באר שבע בגלל הרעידה. לפחות שעתיים עד תיקון.",
+      "location": {
+        "lat": 31.25904,
+        "lng": 34.81286,
+        "area": "רמות"
+      },
+      "affected_services": [
+        "svc-power-sub-d"
+      ],
+      "affected_population": 30000,
+      "severity_reported": 5,
+      "verified": true,
+      "status": "verified"
+    },
+    {
+      "id": "Q4",
+      "timestamp": "2026-12-03T11:41:50+02:00",
+      "source": "police",
+      "source_reliability": 0.9,
+      "category": "emergency",
+      "title": "ניידת במקום: קריסה חלקית של בניין מגורים, לפחות 6 לכודים",
+      "description": "השוטרים מרחיקים סקרנים מההריסות ומבקשים צוות חילוץ ומד״א.",
+      "location": {
+        "lat": 31.25748,
+        "lng": 34.78668,
+        "area": "שכונה ב׳"
+      },
+      "affected_population": 40,
+      "severity_reported": 5,
+      "verified": true,
+      "status": "verified",
+      "raw": {
+        "osm_building": 370381370
+      }
+    },
+    {
+      "id": "Q8",
+      "timestamp": "2026-12-03T11:42:00+02:00",
+      "source": "communications",
+      "source_reliability": 0.85,
+      "category": "communications",
+      "title": "עומס חריג ברשת הסלולרית — כ-40% מהשיחות נכשלות",
+      "description": "המפעילים מדווחים על עומס שיחות אחרי הרעידה. שיחות ל-106 ול-101 מתקבלות רק בחלקן.",
+      "affected_services": [
+        "svc-cellular"
+      ],
+      "affected_population": 215000,
+      "severity_reported": 4,
+      "verified": true,
+      "status": "verified"
+    },
+    {
+      "id": "Q13",
+      "timestamp": "2026-12-03T11:42:15+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "קריסה בבניין הראשי של מכללת סמי שמעון — סטודנטים לכודים",
+      "description": "סטודנטית מתקשרת למוקד 106: אגף שלם בבניין הראשי של הקמפוס קרס בזמן הרעידה. שומעים קריאות לעזרה מתחת להריסות.",
+      "location": {
+        "lat": 31.24996,
+        "lng": 34.78942,
+        "area": "שכונה א׳"
+      },
+      "affected_population": 1500,
+      "severity_reported": 5,
+      "verified": false,
+      "status": "new",
+      "raw": {
+        "site": "SCE — Sami Shamoon College of Engineering, main building",
+        "osm_building": 148601457
+      }
+    },
+    {
+      "id": "Q6",
+      "timestamp": "2026-12-03T11:42:30+02:00",
+      "source": "field_team",
+      "source_reliability": 0.9,
+      "category": "emergency",
+      "title": "שריפה בבניין בעיר העתיקה, חשד לדליפת גז",
+      "description": "צוות כבאות בדרך. שני בניינים צמודים ומסעדה בקומת הקרקע.",
+      "location": {
+        "lat": 31.2407,
+        "lng": 34.78791,
+        "area": "העיר העתיקה"
+      },
+      "affected_population": 300,
+      "severity_reported": 5,
+      "verified": true,
+      "status": "verified",
+      "raw": {
+        "osm_building": 369921886
+      }
+    },
+    {
+      "id": "Q9",
+      "timestamp": "2026-12-03T11:42:50+02:00",
+      "source": "field_team",
+      "source_reliability": 0.9,
+      "category": "emergency",
+      "title": "סורוקה: כבר 35 פצועים בחדר המיון, צפי לעוד",
+      "description": "מד״א מדווח על הפעלת נוהל אר״ן (אירוע רב נפגעים). חדר המיון בעומס.",
+      "location": {
+        "lat": 31.25822,
+        "lng": 34.80207,
+        "area": "סורוקה"
+      },
+      "affected_services": [
+        "svc-soroka"
+      ],
+      "affected_population": 35,
+      "severity_reported": 4,
+      "verified": true,
+      "status": "verified"
+    },
+    {
+      "id": "Q10",
+      "timestamp": "2026-12-03T11:43:10+02:00",
+      "source": "police",
+      "source_reliability": 0.9,
+      "category": "infrastructure",
+      "title": "שדרות רגר חסומה בהריסות — אמבולנסים לא עוברים לסורוקה",
+      "description": "קיר של מבנה ישן קרס לכביש. נדרש כלי הנדסי לפינוי.",
+      "location": {
+        "lat": 31.25251,
+        "lng": 34.79878,
+        "area": "מרכז העיר"
+      },
+      "affected_services": [
+        "svc-road-soroka"
+      ],
+      "affected_population": 100000,
+      "severity_reported": 4,
+      "verified": true,
+      "status": "verified"
+    },
+    {
+      "id": "Q11",
+      "timestamp": "2026-12-03T11:43:30+02:00",
+      "source": "social_media",
+      "source_reliability": 0.2,
+      "category": "disinformation",
+      "title": "פוסט ויראלי: מאגר המים העירוני נסדק, הצפה בדרך — לברוח מיד לגבעות",
+      "description": "הודעה מועברת בקבוצות וואטסאפ של תושבים. אין מקור רשמי.",
+      "affected_population": 215000,
+      "severity_reported": 4,
+      "verified": false,
+      "status": "new"
+    },
+    {
+      "id": "Q12",
+      "timestamp": "2026-12-03T11:43:50+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "סדקים גדולים בקירות בית הספר מצפה בשכונה ד׳ — 400 תלמידים בחצר",
+      "description": "המנהלת מדווחת שכל התלמידים פונו לחצר ומבקשת בדיקת מהנדס לפני חזרה לכיתות.",
+      "location": {
+        "lat": 31.26375,
+        "lng": 34.78873,
+        "area": "שכונה ד׳"
+      },
+      "affected_population": 400,
+      "severity_reported": 3,
+      "verified": false,
+      "status": "new"
+    }
+  ],
+  "expected": {
+    "note": "מה המערכת אמורה להבין מהבלגן: 13 דיווחים הם 9 תקריות. משמש לבדיקה של הקיבוץ והתחזית (ml/tests).",
+    "clusters": [
+      {
+        "name": "קריסת בניין מגורים בשכונה ב׳",
+        "event_ids": [
+          "Q2",
+          "Q3",
+          "Q4"
+        ],
+        "reason": "אותו בניין, שלוש שיחות בתוך פחות מדקה: דיווח אחד ולא שלושה אירועים"
+      },
+      {
+        "name": "דליפת גז ושריפה בעיר העתיקה",
+        "event_ids": [
+          "Q5",
+          "Q6"
+        ],
+        "reason": "אותו מקום, הגז הפך לשריפה"
+      },
+      {
+        "name": "סורוקה: עומס פצועים וציר גישה חסום",
+        "event_ids": [
+          "Q9",
+          "Q10"
+        ],
+        "reason": "האמבולנסים מגיעים לסורוקה דרך שד׳ רגר"
+      }
+    ],
+    "standalone": [
+      "Q1",
+      "Q7",
+      "Q8",
+      "Q11",
+      "Q12",
+      "Q13"
+    ],
+    "duplicates": [
+      [
+        "Q2",
+        "Q3"
+      ],
+      [
+        "Q2",
+        "Q4"
+      ],
+      [
+        "Q3",
+        "Q4"
+      ],
+      [
+        "Q5",
+        "Q6"
+      ]
+    ],
+    "forecast_30_min": [
+      "תחנת השאיבה ברמות כנראה כבר בלי חשמל, ואספקת המים ל-30,000 תושבים תיפגע בתוך כחצי שעה",
+      "העומס ברשת הסלולרית יפיל את מוקד 106 בתוך דקות"
+    ],
+    "critical_tasks": [
+      {
+        "task": "חילוץ לכודים מהבניין שקרס",
+        "suggested_resource": "res-rescue-hfc"
+      },
+      {
+        "task": "כיבוי, ניתוק הגז ופינוי",
+        "suggested_resource": "res-fire-1"
+      },
+      {
+        "task": "פיזור הפצועים בין בתי החולים",
+        "suggested_resource": "res-mda-2"
+      },
+      {
+        "task": "העברת מוקד 106 לקווים חלופיים",
+        "suggested_resource": "res-backup-hotline"
+      },
+      {
+        "task": "הכחשת השמועה על המאגר",
+        "suggested_resource": "res-spokesperson"
+      },
+      {
+        "task": "גנרטור לתחנת השאיבה",
+        "suggested_resource": "res-generator-d"
+      },
+      {
+        "task": "פינוי ההריסות מהציר לסורוקה",
+        "suggested_resource": "res-field-1"
+      },
+      {
+        "task": "חילוץ לכודים במכללת סמי שמעון",
+        "suggested_resource": null,
+        "note": "יחידת החילוץ היחידה כבר מוצעת לבניין בשכונה ב׳: המפקד צריך להחליט"
+      }
+    ]
+  },
+  "map": "maps/beersheva.json"
+}

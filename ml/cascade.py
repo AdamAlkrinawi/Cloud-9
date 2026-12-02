@@ -81,6 +81,30 @@ def simulate(graph: ServiceGraph, direct: Dict[str, dict], overrides: Optional[d
     return best
 
 
+def if_down(graph: ServiceGraph, service_id: str, residents_of, overrides: Optional[dict] = None,
+            horizon: int = cfg.HORIZON_MIN, city_population: Optional[int] = None) -> dict:
+    """What happens in the next hour if this site goes fully down now: every service the failure reaches
+    (when, how hard, through which chain), the residents who lose a service, the neighbourhoods, and the scope:
+    "city", "half", "areas" or "none". The same simulation as the forecast, started from this one site.
+
+    residents_of(service_ids) -> (residents, [area names]): who those services supply (the engine knows the map)."""
+    result = simulate(graph, {service_id: {"level": 1.0, "at": 0.0, "event_ids": []}}, overrides, horizon)
+    hit = []
+    for sid, st in result.items():
+        if st["level"] < cfg.MIN_NEW_DAMAGE:
+            continue
+        hit.append({"service_id": sid, "name": graph.name(sid), "within_minutes": max(0, int(math.ceil(st["at"]))),
+                    "level": round(st["level"], 2), "chain": st["chain"]})
+    hit.sort(key=lambda h: (h["within_minutes"], -h["level"]))
+    # residents lose a service only where it actually goes down; a partial hit (a network on batteries) is in `services`
+    down = [h["service_id"] for h in hit if h["level"] >= cfg.SITE_DOWN_LEVEL]
+    residents, areas = residents_of(down)
+    share = residents / city_population if city_population else 0.0
+    scope = ("city" if share >= cfg.SCOPE_CITY else "half" if share >= cfg.SCOPE_HALF
+             else "areas" if residents else "none")
+    return {"services": hit, "residents": residents, "areas": areas, "scope": scope}
+
+
 def forecast(graph: ServiceGraph, direct: Dict[str, dict], confidence: Dict[str, float],
              overrides: Optional[dict] = None, horizon: int = cfg.HORIZON_MIN,
              forced_ok: Optional[dict] = None) -> List[dict]:

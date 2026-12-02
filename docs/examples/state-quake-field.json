@@ -1,0 +1,3648 @@
+{
+  "generated_at": "2026-12-03T11:43:50+02:00",
+  "scenario_id": "scenario-quake",
+  "city": {
+    "name": "באר שבע",
+    "center": {
+      "lat": 31.2518,
+      "lng": 34.7913
+    },
+    "population": 215000,
+    "map": "maps/beersheva.json"
+  },
+  "priority": [
+    "Q1",
+    "Q6",
+    "Q4",
+    "Q2",
+    "Q3",
+    "Q9",
+    "Q13",
+    "Q7",
+    "Q8",
+    "Q10",
+    "Q11",
+    "Q12",
+    "Q5"
+  ],
+  "events": [
+    {
+      "id": "Q1",
+      "timestamp": "2026-12-03T11:40:20+02:00",
+      "source": "iot",
+      "source_reliability": 0.95,
+      "category": "emergency",
+      "title": "רעידת אדמה בעוצמה 5.9 — מוקד כ-15 ק״מ מזרחית לבאר שבע",
+      "description": "רשת החיישנים הסייסמיים: טלטול חזק במשך כ-20 שניות בכל העיר. צפויים רעשי משנה.",
+      "affected_population": 215000,
+      "severity_reported": 5,
+      "verified": true,
+      "status": "verified",
+      "raw": {
+        "magnitude": 5.9,
+        "depth_km": 12
+      },
+      "related_event_ids": [],
+      "incident_id": "INC-Q1",
+      "duplicate_of": [],
+      "confidence": {
+        "value": 0.98,
+        "base": 0.98,
+        "corroborated_by": [],
+        "flags": []
+      },
+      "risk": {
+        "score": 84.8,
+        "level": "critical",
+        "components": {
+          "criticality": 100.0,
+          "life_safety": 100.0,
+          "population": 100.0,
+          "trend": 0.0,
+          "certainty": 98.0
+        },
+        "explanation": "ציון 85: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100.",
+        "real_data": null
+      },
+      "near_sites": []
+    },
+    {
+      "id": "Q6",
+      "timestamp": "2026-12-03T11:42:30+02:00",
+      "source": "field_team",
+      "source_reliability": 0.9,
+      "category": "emergency",
+      "title": "שריפה בבניין בעיר העתיקה, חשד לדליפת גז",
+      "description": "צוות כבאות בדרך. שני בניינים צמודים ומסעדה בקומת הקרקע.",
+      "location": {
+        "lat": 31.2407,
+        "lng": 34.78791,
+        "area": "העיר העתיקה"
+      },
+      "affected_population": 300,
+      "severity_reported": 5,
+      "verified": true,
+      "status": "verified",
+      "raw": {
+        "osm_building": 369921886
+      },
+      "related_event_ids": [
+        "Q5"
+      ],
+      "incident_id": "INC-Q5",
+      "duplicate_of": [
+        "Q5"
+      ],
+      "confidence": {
+        "value": 0.98,
+        "base": 0.97,
+        "corroborated_by": [
+          "Q5"
+        ],
+        "flags": []
+      },
+      "risk": {
+        "score": 84.8,
+        "level": "critical",
+        "components": {
+          "criticality": 100.0,
+          "life_safety": 100.0,
+          "population": 100.0,
+          "trend": 0.0,
+          "certainty": 98.0
+        },
+        "explanation": "ציון 85: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 100. לפי 14,545 קריאות 911 אמיתיות: שריפה במבנה טופלה כחירום ב-100% מהמקרים והצריכה 5 יחידות ומעלה ב-55% (בממוצע 7.1 יחידות). מאושש על ידי Q5.",
+        "real_data": {
+          "call_type": "Structure Fire / Smoke in Building",
+          "call_type_he": "שריפה במבנה",
+          "initial_priority": "3",
+          "p_emergency": 1.0,
+          "p_large": 0.549,
+          "danger": 1.0,
+          "units_per_call": 7.14,
+          "similar_calls": 14545,
+          "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
+        }
+      },
+      "near_sites": []
+    },
+    {
+      "id": "Q4",
+      "timestamp": "2026-12-03T11:41:50+02:00",
+      "source": "police",
+      "source_reliability": 0.9,
+      "category": "emergency",
+      "title": "ניידת במקום: קריסה חלקית של בניין מגורים, לפחות 6 לכודים",
+      "description": "השוטרים מרחיקים סקרנים מההריסות ומבקשים צוות חילוץ ומד״א.",
+      "location": {
+        "lat": 31.25748,
+        "lng": 34.78668,
+        "area": "שכונה ב׳"
+      },
+      "affected_population": 40,
+      "severity_reported": 5,
+      "verified": true,
+      "status": "verified",
+      "raw": {
+        "osm_building": 370381370
+      },
+      "related_event_ids": [
+        "Q2",
+        "Q3"
+      ],
+      "incident_id": "INC-Q2",
+      "duplicate_of": [
+        "Q2",
+        "Q3"
+      ],
+      "confidence": {
+        "value": 0.99,
+        "base": 0.97,
+        "corroborated_by": [
+          "Q2",
+          "Q3"
+        ],
+        "flags": []
+      },
+      "risk": {
+        "score": 83.3,
+        "level": "critical",
+        "components": {
+          "criticality": 100.0,
+          "life_safety": 96.4,
+          "population": 96.4,
+          "trend": 0.0,
+          "certainty": 99.0
+        },
+        "explanation": "ציון 83: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 96. לפי 60 קריאות 911 אמיתיות (מדגם קטן): קריסת מבנה טופלה כחירום ב-100% מהמקרים והצריכה 5 יחידות ומעלה ב-51% (בממוצע 4.7 יחידות). מאושש על ידי Q2, Q3.",
+        "real_data": {
+          "call_type": "Confined Space / Structure Collapse",
+          "call_type_he": "קריסת מבנה",
+          "initial_priority": "3",
+          "p_emergency": 1.0,
+          "p_large": 0.51,
+          "danger": 0.964,
+          "units_per_call": 4.7,
+          "similar_calls": 60,
+          "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
+        }
+      },
+      "near_sites": []
+    },
+    {
+      "id": "Q2",
+      "timestamp": "2026-12-03T11:41:00+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "בניין מגורים קרס בשכונה ב׳ — יש אנשים מתחת להריסות",
+      "description": "תושבת מתקשרת למוקד 106: שמעה בום, חצי מהבניין ברחוב קרס. שומעים צעקות.",
+      "location": {
+        "lat": 31.25751,
+        "lng": 34.78661,
+        "area": "שכונה ב׳"
+      },
+      "affected_population": 40,
+      "severity_reported": 5,
+      "verified": false,
+      "status": "new",
+      "raw": {
+        "osm_building": 370381370
+      },
+      "related_event_ids": [
+        "Q3",
+        "Q4"
+      ],
+      "incident_id": "INC-Q2",
+      "duplicate_of": [
+        "Q3",
+        "Q4"
+      ],
+      "confidence": {
+        "value": 0.83,
+        "base": 0.6,
+        "corroborated_by": [
+          "Q4"
+        ],
+        "flags": [
+          "unverified"
+        ]
+      },
+      "risk": {
+        "score": 81.7,
+        "level": "critical",
+        "components": {
+          "criticality": 100.0,
+          "life_safety": 96.4,
+          "population": 96.4,
+          "trend": 0.0,
+          "certainty": 83.0
+        },
+        "explanation": "ציון 82: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 96. לפי 60 קריאות 911 אמיתיות (מדגם קטן): קריסת מבנה טופלה כחירום ב-100% מהמקרים והצריכה 5 יחידות ומעלה ב-51% (בממוצע 4.7 יחידות). מאושש על ידי Q4.",
+        "real_data": {
+          "call_type": "Confined Space / Structure Collapse",
+          "call_type_he": "קריסת מבנה",
+          "initial_priority": "3",
+          "p_emergency": 1.0,
+          "p_large": 0.51,
+          "danger": 0.964,
+          "units_per_call": 4.7,
+          "similar_calls": 60,
+          "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
+        }
+      },
+      "near_sites": []
+    },
+    {
+      "id": "Q3",
+      "timestamp": "2026-12-03T11:41:25+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "שומעים קריאות לעזרה מתוך ההריסות בשכונה ב׳",
+      "description": "שכן מדווח: בניין של 4 קומות קרס, לפחות משפחה אחת בפנים.",
+      "location": {
+        "lat": 31.25755,
+        "lng": 34.78655,
+        "area": "שכונה ב׳"
+      },
+      "affected_population": 40,
+      "severity_reported": 5,
+      "verified": false,
+      "status": "new",
+      "raw": {
+        "osm_building": 370381370
+      },
+      "related_event_ids": [
+        "Q2",
+        "Q4"
+      ],
+      "incident_id": "INC-Q2",
+      "duplicate_of": [
+        "Q2",
+        "Q4"
+      ],
+      "confidence": {
+        "value": 0.83,
+        "base": 0.6,
+        "corroborated_by": [
+          "Q4"
+        ],
+        "flags": [
+          "unverified"
+        ]
+      },
+      "risk": {
+        "score": 81.7,
+        "level": "critical",
+        "components": {
+          "criticality": 100.0,
+          "life_safety": 96.4,
+          "population": 96.4,
+          "trend": 0.0,
+          "certainty": 83.0
+        },
+        "explanation": "ציון 82: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 96. לפי 60 קריאות 911 אמיתיות (מדגם קטן): קריסת מבנה טופלה כחירום ב-100% מהמקרים והצריכה 5 יחידות ומעלה ב-51% (בממוצע 4.7 יחידות). מאושש על ידי Q4.",
+        "real_data": {
+          "call_type": "Confined Space / Structure Collapse",
+          "call_type_he": "קריסת מבנה",
+          "initial_priority": "3",
+          "p_emergency": 1.0,
+          "p_large": 0.51,
+          "danger": 0.964,
+          "units_per_call": 4.7,
+          "similar_calls": 60,
+          "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
+        }
+      },
+      "near_sites": []
+    },
+    {
+      "id": "Q9",
+      "timestamp": "2026-12-03T11:42:50+02:00",
+      "source": "field_team",
+      "source_reliability": 0.9,
+      "category": "emergency",
+      "title": "סורוקה: כבר 35 פצועים בחדר המיון, צפי לעוד",
+      "description": "מד״א מדווח על הפעלת נוהל אר״ן (אירוע רב נפגעים). חדר המיון בעומס.",
+      "location": {
+        "lat": 31.25822,
+        "lng": 34.80207,
+        "area": "סורוקה"
+      },
+      "affected_services": [
+        "svc-soroka"
+      ],
+      "affected_population": 35,
+      "severity_reported": 4,
+      "verified": true,
+      "status": "verified",
+      "related_event_ids": [
+        "Q10"
+      ],
+      "incident_id": "INC-Q9",
+      "duplicate_of": [],
+      "confidence": {
+        "value": 0.97,
+        "base": 0.97,
+        "corroborated_by": [],
+        "flags": []
+      },
+      "risk": {
+        "score": 81.6,
+        "level": "critical",
+        "components": {
+          "criticality": 100.0,
+          "life_safety": 80.0,
+          "population": 80.0,
+          "trend": 39.3,
+          "certainty": 97.0
+        },
+        "explanation": "ציון 82: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 80. האירוע חלק מתקרית שמתרחבת.",
+        "real_data": null
+      },
+      "near_sites": []
+    },
+    {
+      "id": "Q13",
+      "timestamp": "2026-12-03T11:42:15+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "קריסה בבניין הראשי של מכללת סמי שמעון — סטודנטים לכודים",
+      "description": "סטודנטית מתקשרת למוקד 106: אגף שלם בבניין הראשי של הקמפוס קרס בזמן הרעידה. שומעים קריאות לעזרה מתחת להריסות.",
+      "location": {
+        "lat": 31.24996,
+        "lng": 34.78942,
+        "area": "שכונה א׳"
+      },
+      "affected_population": 1500,
+      "severity_reported": 5,
+      "verified": false,
+      "status": "new",
+      "raw": {
+        "site": "SCE — Sami Shamoon College of Engineering, main building",
+        "osm_building": 148601457
+      },
+      "related_event_ids": [],
+      "incident_id": "INC-Q13",
+      "duplicate_of": [],
+      "confidence": {
+        "value": 0.6,
+        "base": 0.6,
+        "corroborated_by": [],
+        "flags": [
+          "unverified"
+        ]
+      },
+      "risk": {
+        "score": 79.4,
+        "level": "critical",
+        "components": {
+          "criticality": 100.0,
+          "life_safety": 96.4,
+          "population": 96.4,
+          "trend": 0.0,
+          "certainty": 60.0
+        },
+        "explanation": "ציון 79: בעיקר קריטיות השירות 100 וסכנת חיים וביטחון 96. לפי 60 קריאות 911 אמיתיות (מדגם קטן): קריסת מבנה טופלה כחירום ב-100% מהמקרים והצריכה 5 יחידות ומעלה ב-51% (בממוצע 4.7 יחידות).",
+        "real_data": {
+          "call_type": "Confined Space / Structure Collapse",
+          "call_type_he": "קריסת מבנה",
+          "initial_priority": "3",
+          "p_emergency": 1.0,
+          "p_large": 0.51,
+          "danger": 0.964,
+          "units_per_call": 4.7,
+          "similar_calls": 60,
+          "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
+        }
+      },
+      "near_sites": []
+    },
+    {
+      "id": "Q7",
+      "timestamp": "2026-12-03T11:41:30+02:00",
+      "source": "infrastructure",
+      "source_reliability": 0.9,
+      "category": "infrastructure",
+      "title": "תחנת המשנה המזרחית נפלה — הפסקת חשמל ברמות ובשכונה ג׳",
+      "description": "חברת החשמל: נזק לשנאי בתה״ר באר שבע בגלל הרעידה. לפחות שעתיים עד תיקון.",
+      "location": {
+        "lat": 31.25904,
+        "lng": 34.81286,
+        "area": "רמות"
+      },
+      "affected_services": [
+        "svc-power-sub-d"
+      ],
+      "affected_population": 30000,
+      "severity_reported": 5,
+      "verified": true,
+      "status": "verified",
+      "related_event_ids": [],
+      "incident_id": "INC-Q7",
+      "duplicate_of": [],
+      "confidence": {
+        "value": 0.97,
+        "base": 0.97,
+        "corroborated_by": [],
+        "flags": []
+      },
+      "risk": {
+        "score": 78.1,
+        "level": "critical",
+        "components": {
+          "criticality": 100.0,
+          "life_safety": 40.0,
+          "population": 74.3,
+          "trend": 90.0,
+          "certainty": 97.0
+        },
+        "explanation": "ציון 78: בעיקר קריטיות השירות 100 ואוכלוסייה מושפעת 74. צפויה פגיעה בשירות נוסף.",
+        "real_data": null
+      },
+      "near_sites": []
+    },
+    {
+      "id": "Q8",
+      "timestamp": "2026-12-03T11:42:00+02:00",
+      "source": "communications",
+      "source_reliability": 0.85,
+      "category": "communications",
+      "title": "עומס חריג ברשת הסלולרית — כ-40% מהשיחות נכשלות",
+      "description": "המפעילים מדווחים על עומס שיחות אחרי הרעידה. שיחות ל-106 ול-101 מתקבלות רק בחלקן.",
+      "affected_services": [
+        "svc-cellular"
+      ],
+      "affected_population": 215000,
+      "severity_reported": 4,
+      "verified": true,
+      "status": "verified",
+      "related_event_ids": [],
+      "incident_id": "INC-Q8",
+      "duplicate_of": [],
+      "confidence": {
+        "value": 0.95,
+        "base": 0.95,
+        "corroborated_by": [],
+        "flags": []
+      },
+      "risk": {
+        "score": 66.7,
+        "level": "high",
+        "components": {
+          "criticality": 80.0,
+          "life_safety": 24.0,
+          "population": 100.0,
+          "trend": 48.0,
+          "certainty": 95.0
+        },
+        "explanation": "ציון 67: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 100. צפויה פגיעה בשירות נוסף.",
+        "real_data": null
+      },
+      "near_sites": []
+    },
+    {
+      "id": "Q10",
+      "timestamp": "2026-12-03T11:43:10+02:00",
+      "source": "police",
+      "source_reliability": 0.9,
+      "category": "infrastructure",
+      "title": "שדרות רגר חסומה בהריסות — אמבולנסים לא עוברים לסורוקה",
+      "description": "קיר של מבנה ישן קרס לכביש. נדרש כלי הנדסי לפינוי.",
+      "location": {
+        "lat": 31.25251,
+        "lng": 34.79878,
+        "area": "מרכז העיר"
+      },
+      "affected_services": [
+        "svc-road-soroka"
+      ],
+      "affected_population": 100000,
+      "severity_reported": 4,
+      "verified": true,
+      "status": "verified",
+      "related_event_ids": [
+        "Q9"
+      ],
+      "incident_id": "INC-Q9",
+      "duplicate_of": [],
+      "confidence": {
+        "value": 0.97,
+        "base": 0.97,
+        "corroborated_by": [],
+        "flags": []
+      },
+      "risk": {
+        "score": 65.6,
+        "level": "high",
+        "components": {
+          "criticality": 80.0,
+          "life_safety": 32.0,
+          "population": 90.0,
+          "trend": 39.3,
+          "certainty": 97.0
+        },
+        "explanation": "ציון 66: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 90. האירוע חלק מתקרית שמתרחבת.",
+        "real_data": null
+      },
+      "near_sites": []
+    },
+    {
+      "id": "Q11",
+      "timestamp": "2026-12-03T11:43:30+02:00",
+      "source": "social_media",
+      "source_reliability": 0.2,
+      "category": "disinformation",
+      "title": "פוסט ויראלי: מאגר המים העירוני נסדק, הצפה בדרך — לברוח מיד לגבעות",
+      "description": "הודעה מועברת בקבוצות וואטסאפ של תושבים. אין מקור רשמי.",
+      "affected_population": 215000,
+      "severity_reported": 4,
+      "verified": false,
+      "status": "new",
+      "related_event_ids": [],
+      "incident_id": "INC-Q11",
+      "duplicate_of": [],
+      "confidence": {
+        "value": 0.2,
+        "base": 0.2,
+        "corroborated_by": [],
+        "flags": [
+          "suspected_disinformation",
+          "unverified",
+          "needs_verification"
+        ]
+      },
+      "risk": {
+        "score": 62.0,
+        "level": "high",
+        "components": {
+          "criticality": 80.0,
+          "life_safety": 64.0,
+          "population": 100.0,
+          "trend": 0.0,
+          "certainty": 20.0
+        },
+        "explanation": "ציון 62: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 100. המידע לא מאומת.",
+        "real_data": null
+      },
+      "near_sites": []
+    },
+    {
+      "id": "Q12",
+      "timestamp": "2026-12-03T11:43:50+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "סדקים גדולים בקירות בית הספר מצפה בשכונה ד׳ — 400 תלמידים בחצר",
+      "description": "המנהלת מדווחת שכל התלמידים פונו לחצר ומבקשת בדיקת מהנדס לפני חזרה לכיתות.",
+      "location": {
+        "lat": 31.26375,
+        "lng": 34.78873,
+        "area": "שכונה ד׳"
+      },
+      "affected_population": 400,
+      "severity_reported": 3,
+      "verified": false,
+      "status": "new",
+      "related_event_ids": [],
+      "incident_id": "INC-Q12",
+      "duplicate_of": [],
+      "confidence": {
+        "value": 0.6,
+        "base": 0.6,
+        "corroborated_by": [],
+        "flags": [
+          "unverified"
+        ]
+      },
+      "risk": {
+        "score": 51.0,
+        "level": "high",
+        "components": {
+          "criticality": 60.0,
+          "life_safety": 60.0,
+          "population": 60.0,
+          "trend": 0.0,
+          "certainty": 60.0
+        },
+        "explanation": "ציון 51: בעיקר קריטיות השירות 60 וסכנת חיים וביטחון 60.",
+        "real_data": null
+      },
+      "near_sites": []
+    },
+    {
+      "id": "Q5",
+      "timestamp": "2026-12-03T11:41:10+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "ריח חזק של גז ברחוב בעיר העתיקה",
+      "description": "תושב מדווח על ריח גז ליד בניין ישן אחרי הרעידה.",
+      "location": {
+        "lat": 31.24062,
+        "lng": 34.78785,
+        "area": "העיר העתיקה"
+      },
+      "affected_population": 300,
+      "severity_reported": 4,
+      "verified": false,
+      "status": "new",
+      "raw": {
+        "osm_building": 369921886
+      },
+      "related_event_ids": [
+        "Q6"
+      ],
+      "incident_id": "INC-Q5",
+      "duplicate_of": [
+        "Q6"
+      ],
+      "confidence": {
+        "value": 0.83,
+        "base": 0.6,
+        "corroborated_by": [
+          "Q6"
+        ],
+        "flags": [
+          "unverified"
+        ]
+      },
+      "risk": {
+        "score": 50.8,
+        "level": "high",
+        "components": {
+          "criticality": 80.0,
+          "life_safety": 41.2,
+          "population": 41.2,
+          "trend": 0.0,
+          "certainty": 83.0
+        },
+        "explanation": "ציון 51: בעיקר קריטיות השירות 80 וסכנת חיים וביטחון 41. לפי 5,168 קריאות 911 אמיתיות: דליפת גז טופלה כחירום ב-100% מהמקרים והצריכה 5 יחידות ומעלה ב-2% (בממוצע 2.3 יחידות). מאושש על ידי Q6.",
+        "real_data": {
+          "call_type": "Gas Leak (Natural and LP Gases)",
+          "call_type_he": "דליפת גז",
+          "initial_priority": "3",
+          "p_emergency": 1.0,
+          "p_large": 0.017,
+          "danger": 0.515,
+          "units_per_call": 2.32,
+          "similar_calls": 5168,
+          "source": "SF 911, 778,154 calls 2019-2023; tested on 2024"
+        }
+      },
+      "near_sites": []
+    }
+  ],
+  "incidents": [
+    {
+      "id": "INC-Q1",
+      "event_ids": [
+        "Q1"
+      ],
+      "lead_event_id": "Q1",
+      "label": "רעידת אדמה בעוצמה 5.9 — מוקד כ-15 ק״מ מזרחית לבאר שבע",
+      "score": 84.8,
+      "standalone": true,
+      "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
+      "links": [],
+      "kept_apart": [
+        {
+          "score": 0.01,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.59,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.89,
+              "weight": 3.184,
+              "effect": 2.83,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 1.2,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q1",
+          "other_event_id": "Q7",
+          "other_incident_id": "INC-Q7"
+        },
+        {
+          "score": 0.009,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.73,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.846,
+              "weight": 3.184,
+              "effect": 2.69,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 2 דק׳"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 1.7,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q1",
+          "other_event_id": "Q8",
+          "other_incident_id": "INC-Q8"
+        }
+      ]
+    },
+    {
+      "id": "INC-Q5",
+      "event_ids": [
+        "Q5",
+        "Q6"
+      ],
+      "lead_event_id": "Q6",
+      "label": "שריפה בבניין בעיר העתיקה, חשד לדליפת גז",
+      "score": 84.8,
+      "standalone": false,
+      "explanation": "אותו מקום (כ-11 מטר)",
+      "links": [
+        {
+          "a": "Q5",
+          "b": "Q6",
+          "score": 0.996,
+          "kind": "duplicate",
+          "reasons": [
+            {
+              "type": "location",
+              "strength": 1.0,
+              "text": "אותו מקום (כ-11 מטר)"
+            },
+            {
+              "type": "time",
+              "strength": 1.0,
+              "text": "הפרש של 1 דקות"
+            }
+          ],
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": 5.63,
+          "why": [
+            {
+              "feature": "near",
+              "value": 0.998,
+              "weight": 5.962,
+              "effect": 5.95,
+              "label": "קרובים במקום (עד כ-150 מ׳)",
+              "detail": "11 מ׳"
+            },
+            {
+              "feature": "near_recent",
+              "value": 0.873,
+              "weight": 6.534,
+              "effect": 5.7,
+              "label": "קרובים במקום ובזמן",
+              "detail": "11 מ׳, הפרש של 1 דק׳"
+            },
+            {
+              "feature": "recent",
+              "value": 0.875,
+              "weight": 3.184,
+              "effect": 2.79,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
+            },
+            {
+              "feature": "same_category",
+              "value": 1.0,
+              "weight": -0.349,
+              "effect": -0.35,
+              "label": "אותו סוג אירוע",
+              "detail": null
+            },
+            {
+              "feature": "same_area",
+              "value": 1.0,
+              "weight": -0.212,
+              "effect": -0.21,
+              "label": "באותו אזור (עד כ-700 מ׳)",
+              "detail": "11 מ׳"
+            }
+          ],
+          "evidence": {
+            "metres": 11,
+            "minutes": 1.3,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": true
+          }
+        }
+      ],
+      "kept_apart": [
+        {
+          "score": 0.012,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.39,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.951,
+              "weight": 3.184,
+              "effect": 3.03,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 0.5,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q6",
+          "other_event_id": "Q8",
+          "other_incident_id": "INC-Q8"
+        },
+        {
+          "score": 0.011,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.54,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.905,
+              "weight": 3.184,
+              "effect": 2.88,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 1.0,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q6",
+          "other_event_id": "Q11",
+          "other_incident_id": "INC-Q11"
+        }
+      ]
+    },
+    {
+      "id": "INC-Q2",
+      "event_ids": [
+        "Q2",
+        "Q3",
+        "Q4"
+      ],
+      "lead_event_id": "Q4",
+      "label": "ניידת במקום: קריסה חלקית של בניין מגורים, לפחות 6 לכודים",
+      "score": 83.3,
+      "standalone": false,
+      "explanation": "אותו מקום (כ-15 מטר); אותו מקום (כ-7 מטר)",
+      "links": [
+        {
+          "a": "Q2",
+          "b": "Q3",
+          "score": 0.998,
+          "kind": "duplicate",
+          "reasons": [
+            {
+              "type": "location",
+              "strength": 1.0,
+              "text": "אותו מקום (כ-7 מטר)"
+            },
+            {
+              "type": "time",
+              "strength": 1.0,
+              "text": "הפרש של 0 דקות"
+            }
+          ],
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": 6.46,
+          "why": [
+            {
+              "feature": "near_recent",
+              "value": 0.958,
+              "weight": 6.534,
+              "effect": 6.26,
+              "label": "קרובים במקום ובזמן",
+              "detail": "7 מ׳, הפרש של פחות מדקה"
+            },
+            {
+              "feature": "near",
+              "value": 0.999,
+              "weight": 5.962,
+              "effect": 5.96,
+              "label": "קרובים במקום (עד כ-150 מ׳)",
+              "detail": "7 מ׳"
+            },
+            {
+              "feature": "recent",
+              "value": 0.959,
+              "weight": 3.184,
+              "effect": 3.05,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
+            },
+            {
+              "feature": "same_category",
+              "value": 1.0,
+              "weight": -0.349,
+              "effect": -0.35,
+              "label": "אותו סוג אירוע",
+              "detail": null
+            },
+            {
+              "feature": "same_area",
+              "value": 1.0,
+              "weight": -0.212,
+              "effect": -0.21,
+              "label": "באותו אזור (עד כ-700 מ׳)",
+              "detail": "7 מ׳"
+            }
+          ],
+          "evidence": {
+            "metres": 7,
+            "minutes": 0.4,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": true
+          }
+        },
+        {
+          "a": "Q2",
+          "b": "Q4",
+          "score": 0.998,
+          "kind": "duplicate",
+          "reasons": [
+            {
+              "type": "location",
+              "strength": 1.0,
+              "text": "אותו מקום (כ-7 מטר)"
+            },
+            {
+              "type": "time",
+              "strength": 1.0,
+              "text": "הפרש של 1 דקות"
+            }
+          ],
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": 6.08,
+          "why": [
+            {
+              "feature": "near_recent",
+              "value": 0.919,
+              "weight": 6.534,
+              "effect": 6.0,
+              "label": "קרובים במקום ובזמן",
+              "detail": "7 מ׳, הפרש של פחות מדקה"
+            },
+            {
+              "feature": "near",
+              "value": 0.999,
+              "weight": 5.962,
+              "effect": 5.95,
+              "label": "קרובים במקום (עד כ-150 מ׳)",
+              "detail": "7 מ׳"
+            },
+            {
+              "feature": "recent",
+              "value": 0.92,
+              "weight": 3.184,
+              "effect": 2.93,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
+            },
+            {
+              "feature": "same_category",
+              "value": 1.0,
+              "weight": -0.349,
+              "effect": -0.35,
+              "label": "אותו סוג אירוע",
+              "detail": null
+            },
+            {
+              "feature": "same_area",
+              "value": 1.0,
+              "weight": -0.212,
+              "effect": -0.21,
+              "label": "באותו אזור (עד כ-700 מ׳)",
+              "detail": "7 מ׳"
+            }
+          ],
+          "evidence": {
+            "metres": 7,
+            "minutes": 0.8,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": true
+          }
+        },
+        {
+          "a": "Q3",
+          "b": "Q4",
+          "score": 0.998,
+          "kind": "duplicate",
+          "reasons": [
+            {
+              "type": "location",
+              "strength": 1.0,
+              "text": "אותו מקום (כ-15 מטר)"
+            },
+            {
+              "type": "time",
+              "strength": 1.0,
+              "text": "הפרש של 0 דקות"
+            }
+          ],
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": 6.42,
+          "why": [
+            {
+              "feature": "near_recent",
+              "value": 0.955,
+              "weight": 6.534,
+              "effect": 6.24,
+              "label": "קרובים במקום ובזמן",
+              "detail": "15 מ׳, הפרש של פחות מדקה"
+            },
+            {
+              "feature": "near",
+              "value": 0.995,
+              "weight": 5.962,
+              "effect": 5.93,
+              "label": "קרובים במקום (עד כ-150 מ׳)",
+              "detail": "15 מ׳"
+            },
+            {
+              "feature": "recent",
+              "value": 0.959,
+              "weight": 3.184,
+              "effect": 3.05,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
+            },
+            {
+              "feature": "same_category",
+              "value": 1.0,
+              "weight": -0.349,
+              "effect": -0.35,
+              "label": "אותו סוג אירוע",
+              "detail": null
+            },
+            {
+              "feature": "same_area",
+              "value": 1.0,
+              "weight": -0.212,
+              "effect": -0.21,
+              "label": "באותו אזור (עד כ-700 מ׳)",
+              "detail": "15 מ׳"
+            }
+          ],
+          "evidence": {
+            "metres": 15,
+            "minutes": 0.4,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": true
+          }
+        }
+      ],
+      "kept_apart": [
+        {
+          "score": 0.014,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.29,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.983,
+              "weight": 3.184,
+              "effect": 3.13,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 0.2,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q4",
+          "other_event_id": "Q8",
+          "other_incident_id": "INC-Q8"
+        },
+        {
+          "score": 0.009,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.73,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.846,
+              "weight": 3.184,
+              "effect": 2.69,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 2 דק׳"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 1.7,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q4",
+          "other_event_id": "Q11",
+          "other_incident_id": "INC-Q11"
+        }
+      ]
+    },
+    {
+      "id": "INC-Q9",
+      "event_ids": [
+        "Q9",
+        "Q10"
+      ],
+      "lead_event_id": "Q9",
+      "label": "סורוקה: כבר 35 פצועים בחדר המיון, צפי לעוד",
+      "score": 81.6,
+      "standalone": false,
+      "explanation": "שירותים תלויים: המרכז הרפואי סורוקה ↔ ציר הגישה לסורוקה (שד׳ רגר); תוכן דומה (medical)",
+      "links": [
+        {
+          "a": "Q9",
+          "b": "Q10",
+          "score": 0.999,
+          "kind": "related",
+          "reasons": [
+            {
+              "type": "service",
+              "strength": 0.8,
+              "text": "שירותים תלויים: המרכז הרפואי סורוקה ↔ ציר הגישה לסורוקה (שד׳ רגר)"
+            },
+            {
+              "type": "semantic",
+              "strength": 0.58,
+              "text": "תוכן דומה (medical)"
+            },
+            {
+              "type": "time",
+              "strength": 1.0,
+              "text": "הפרש של 0 דקות"
+            }
+          ],
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": 7.0,
+          "why": [
+            {
+              "feature": "service",
+              "value": 0.8,
+              "weight": 7.415,
+              "effect": 5.93,
+              "label": "אותו שירות או שירותים תלויים",
+              "detail": "המרכז הרפואי סורוקה ↔ ציר הגישה לסורוקה (שד׳ רגר)"
+            },
+            {
+              "feature": "service_recent",
+              "value": 0.774,
+              "weight": 4.126,
+              "effect": 3.19,
+              "label": "שירות משותף, קרובים בזמן",
+              "detail": "המרכז הרפואי סורוקה ↔ ציר הגישה לסורוקה (שד׳ רגר)"
+            },
+            {
+              "feature": "recent",
+              "value": 0.967,
+              "weight": 3.184,
+              "effect": 3.08,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
+            },
+            {
+              "feature": "text_recent",
+              "value": 0.558,
+              "weight": 3.037,
+              "effect": 1.7,
+              "label": "תוכן דומה, קרובים בזמן",
+              "detail": "דמיון 58%: רפואה"
+            },
+            {
+              "feature": "text",
+              "value": 0.577,
+              "weight": 2.852,
+              "effect": 1.65,
+              "label": "תוכן דומה",
+              "detail": "דמיון 58%: רפואה"
+            },
+            {
+              "feature": "text_same_area",
+              "value": 0.346,
+              "weight": -0.495,
+              "effect": -0.17,
+              "label": "תוכן דומה באותו אזור",
+              "detail": "דמיון 58%: רפואה"
+            },
+            {
+              "feature": "same_area",
+              "value": 0.6,
+              "weight": -0.212,
+              "effect": -0.13,
+              "label": "באותו אזור (עד כ-700 מ׳)",
+              "detail": "708 מ׳"
+            }
+          ],
+          "evidence": {
+            "metres": 708,
+            "minutes": 0.3,
+            "services": [
+              "svc-soroka",
+              "svc-road-soroka"
+            ],
+            "semantic": 0.58,
+            "domains": [
+              "medical"
+            ],
+            "same_category": false
+          }
+        }
+      ],
+      "kept_apart": [
+        {
+          "score": 0.013,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.34,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.967,
+              "weight": 3.184,
+              "effect": 3.08,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 0.3,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q10",
+          "other_event_id": "Q11",
+          "other_incident_id": "INC-Q11"
+        },
+        {
+          "score": 0.011,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.49,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.92,
+              "weight": 3.184,
+              "effect": 2.93,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 0.8,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q9",
+          "other_event_id": "Q8",
+          "other_incident_id": "INC-Q8"
+        }
+      ]
+    },
+    {
+      "id": "INC-Q13",
+      "event_ids": [
+        "Q13"
+      ],
+      "lead_event_id": "Q13",
+      "label": "קריסה בבניין הראשי של מכללת סמי שמעון — סטודנטים לכודים",
+      "score": 79.4,
+      "standalone": true,
+      "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
+      "links": [],
+      "kept_apart": [
+        {
+          "score": 0.013,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.32,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.975,
+              "weight": 3.184,
+              "effect": 3.11,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 0.2,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q13",
+          "other_event_id": "Q8",
+          "other_incident_id": "INC-Q8"
+        },
+        {
+          "score": 0.01,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.61,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.882,
+              "weight": 3.184,
+              "effect": 2.81,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 1.2,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q13",
+          "other_event_id": "Q11",
+          "other_incident_id": "INC-Q11"
+        }
+      ]
+    },
+    {
+      "id": "INC-Q7",
+      "event_ids": [
+        "Q7"
+      ],
+      "lead_event_id": "Q7",
+      "label": "תחנת המשנה המזרחית נפלה — הפסקת חשמל ברמות ובשכונה ג׳",
+      "score": 78.1,
+      "standalone": true,
+      "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
+      "links": [],
+      "kept_apart": [
+        {
+          "score": 0.012,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.39,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.951,
+              "weight": 3.184,
+              "effect": 3.03,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 0.5,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q7",
+          "other_event_id": "Q8",
+          "other_incident_id": "INC-Q8"
+        },
+        {
+          "score": 0.01,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.59,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.89,
+              "weight": 3.184,
+              "effect": 2.83,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 1.2,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q7",
+          "other_event_id": "Q1",
+          "other_incident_id": "INC-Q1"
+        }
+      ]
+    },
+    {
+      "id": "INC-Q8",
+      "event_ids": [
+        "Q8"
+      ],
+      "lead_event_id": "Q8",
+      "label": "עומס חריג ברשת הסלולרית — כ-40% מהשיחות נכשלות",
+      "score": 66.7,
+      "standalone": true,
+      "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
+      "links": [],
+      "kept_apart": [
+        {
+          "score": 0.014,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.29,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.983,
+              "weight": 3.184,
+              "effect": 3.13,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 0.2,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q8",
+          "other_event_id": "Q4",
+          "other_incident_id": "INC-Q2"
+        },
+        {
+          "score": 0.013,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.32,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.975,
+              "weight": 3.184,
+              "effect": 3.11,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 0.2,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q8",
+          "other_event_id": "Q13",
+          "other_incident_id": "INC-Q13"
+        }
+      ]
+    },
+    {
+      "id": "INC-Q11",
+      "event_ids": [
+        "Q11"
+      ],
+      "lead_event_id": "Q11",
+      "label": "פוסט ויראלי: מאגר המים העירוני נסדק, הצפה בדרך — לברוח מיד לגבעות",
+      "score": 62.0,
+      "standalone": true,
+      "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
+      "links": [],
+      "kept_apart": [
+        {
+          "score": 0.013,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.34,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.967,
+              "weight": 3.184,
+              "effect": 3.08,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 0.3,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q11",
+          "other_event_id": "Q10",
+          "other_incident_id": "INC-Q9"
+        },
+        {
+          "score": 0.013,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.34,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.967,
+              "weight": 3.184,
+              "effect": 3.08,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 0.3,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q11",
+          "other_event_id": "Q12",
+          "other_incident_id": "INC-Q12"
+        }
+      ]
+    },
+    {
+      "id": "INC-Q12",
+      "event_ids": [
+        "Q12"
+      ],
+      "lead_event_id": "Q12",
+      "label": "סדקים גדולים בקירות בית הספר מצפה בשכונה ד׳ — 400 תלמידים בחצר",
+      "score": 51.0,
+      "standalone": true,
+      "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
+      "links": [],
+      "kept_apart": [
+        {
+          "score": 0.013,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.34,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.967,
+              "weight": 3.184,
+              "effect": 3.08,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 0.3,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q12",
+          "other_event_id": "Q11",
+          "other_incident_id": "INC-Q11"
+        },
+        {
+          "score": 0.008,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.77,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.832,
+              "weight": 3.184,
+              "effect": 2.65,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 2 דק׳"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 1.8,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "Q12",
+          "other_event_id": "Q8",
+          "other_incident_id": "INC-Q8"
+        }
+      ]
+    }
+  ],
+  "services": [
+    {
+      "id": "svc-hotline",
+      "name": "מוקד 106 (עיריית באר שבע)",
+      "criticality": 5,
+      "population_served": 215000,
+      "location": {
+        "lat": 31.24976,
+        "lng": 34.79982,
+        "area": "מרכז העיר"
+      },
+      "status": "at_risk",
+      "protected": false,
+      "degradation_now": 0.0,
+      "degradation_expected": 0.48,
+      "event_ids": [],
+      "depends_on": [
+        "svc-cellular"
+      ],
+      "if_down": null,
+      "zone_m": null
+    },
+    {
+      "id": "svc-cellular",
+      "name": "רשת סלולרית — באר שבע",
+      "criticality": 4,
+      "population_served": 215000,
+      "status": "down",
+      "protected": false,
+      "degradation_now": 0.8,
+      "degradation_expected": 0.8,
+      "event_ids": [
+        "Q8"
+      ],
+      "depends_on": [],
+      "if_down": null,
+      "zone_m": null
+    },
+    {
+      "id": "svc-public-alerts",
+      "name": "מערכת הודעות לתושבים",
+      "criticality": 4,
+      "population_served": 215000,
+      "status": "at_risk",
+      "protected": false,
+      "degradation_now": 0.0,
+      "degradation_expected": 0.29,
+      "event_ids": [],
+      "depends_on": [
+        "svc-hotline"
+      ],
+      "if_down": null,
+      "zone_m": null
+    },
+    {
+      "id": "svc-soroka",
+      "name": "המרכז הרפואי סורוקה",
+      "criticality": 5,
+      "population_served": 215000,
+      "location": {
+        "lat": 31.25822,
+        "lng": 34.80207,
+        "area": "סורוקה"
+      },
+      "status": "down",
+      "protected": false,
+      "degradation_now": 0.8,
+      "degradation_expected": 0.8,
+      "event_ids": [
+        "Q9"
+      ],
+      "depends_on": [
+        "svc-road-soroka"
+      ],
+      "if_down": null,
+      "zone_m": null
+    },
+    {
+      "id": "svc-road-soroka",
+      "name": "ציר הגישה לסורוקה (שד׳ רגר)",
+      "criticality": 4,
+      "population_served": 100000,
+      "location": {
+        "lat": 31.25251,
+        "lng": 34.79878,
+        "area": "מרכז העיר"
+      },
+      "status": "down",
+      "protected": false,
+      "degradation_now": 0.8,
+      "degradation_expected": 0.8,
+      "event_ids": [
+        "Q10"
+      ],
+      "depends_on": [],
+      "if_down": null,
+      "zone_m": null
+    },
+    {
+      "id": "svc-power-sub-d",
+      "name": "תחנת המשנה המזרחית (תה״ר באר שבע)",
+      "criticality": 5,
+      "population_served": 30000,
+      "location": {
+        "lat": 31.25904,
+        "lng": 34.81286,
+        "area": "רמות"
+      },
+      "status": "down",
+      "protected": false,
+      "degradation_now": 1.0,
+      "degradation_expected": 1.0,
+      "event_ids": [
+        "Q7"
+      ],
+      "depends_on": [],
+      "if_down": null,
+      "zone_m": null
+    },
+    {
+      "id": "svc-water-pump-d",
+      "name": "תחנת שאיבה — רמות",
+      "criticality": 5,
+      "population_served": 30000,
+      "location": {
+        "lat": 31.2626,
+        "lng": 34.8112,
+        "area": "רמות"
+      },
+      "status": "at_risk",
+      "protected": false,
+      "degradation_now": 0.0,
+      "degradation_expected": 0.9,
+      "event_ids": [],
+      "depends_on": [
+        "svc-power-sub-d"
+      ],
+      "if_down": null,
+      "zone_m": null
+    },
+    {
+      "id": "svc-water-supply-d",
+      "name": "אספקת מים — רמות ושכונה ג׳",
+      "criticality": 5,
+      "population_served": 30000,
+      "location": {
+        "lat": 31.26527,
+        "lng": 34.80832,
+        "area": "רמות"
+      },
+      "status": "at_risk",
+      "protected": false,
+      "degradation_now": 0.0,
+      "degradation_expected": 0.81,
+      "event_ids": [],
+      "depends_on": [
+        "svc-water-pump-d"
+      ],
+      "if_down": null,
+      "zone_m": null
+    }
+  ],
+  "forecast": [
+    {
+      "service_id": "svc-water-pump-d",
+      "service_name": "תחנת שאיבה — רמות",
+      "within_minutes": 0,
+      "already_likely": true,
+      "expected_degradation": 0.9,
+      "criticality": 5,
+      "population": 30000,
+      "chain": [
+        "svc-power-sub-d",
+        "svc-water-pump-d"
+      ],
+      "event_ids": [
+        "Q7"
+      ],
+      "confidence": 0.78,
+      "text": "תחנת שאיבה — רמות: כנראה כבר נפגע, בלי שהתקבל דיווח (30,000 תושבים). שרשרת: תחנת המשנה המזרחית (תה״ר באר שבע) ← תחנת שאיבה — רמות"
+    },
+    {
+      "service_id": "svc-water-supply-d",
+      "service_name": "אספקת מים — רמות ושכונה ג׳",
+      "within_minutes": 28,
+      "already_likely": false,
+      "expected_degradation": 0.81,
+      "criticality": 5,
+      "population": 30000,
+      "chain": [
+        "svc-power-sub-d",
+        "svc-water-pump-d",
+        "svc-water-supply-d"
+      ],
+      "event_ids": [
+        "Q7"
+      ],
+      "confidence": 0.62,
+      "text": "אספקת מים — רמות ושכונה ג׳: צפוי להיפגע בתוך כ-30 דקות (30,000 תושבים). שרשרת: תחנת המשנה המזרחית (תה״ר באר שבע) ← תחנת שאיבה — רמות ← אספקת מים — רמות ושכונה ג׳"
+    },
+    {
+      "service_id": "svc-hotline",
+      "service_name": "מוקד 106 (עיריית באר שבע)",
+      "within_minutes": 4,
+      "already_likely": false,
+      "expected_degradation": 0.48,
+      "criticality": 5,
+      "population": 215000,
+      "chain": [
+        "svc-cellular",
+        "svc-hotline"
+      ],
+      "event_ids": [
+        "Q8"
+      ],
+      "confidence": 0.76,
+      "text": "מוקד 106 (עיריית באר שבע): צפוי להיפגע בתוך כ-5 דקות (215,000 תושבים). שרשרת: רשת סלולרית — באר שבע ← מוקד 106 (עיריית באר שבע)"
+    },
+    {
+      "service_id": "svc-public-alerts",
+      "service_name": "מערכת הודעות לתושבים",
+      "within_minutes": 4,
+      "already_likely": false,
+      "expected_degradation": 0.29,
+      "criticality": 4,
+      "population": 215000,
+      "chain": [
+        "svc-cellular",
+        "svc-hotline",
+        "svc-public-alerts"
+      ],
+      "event_ids": [
+        "Q8"
+      ],
+      "confidence": 0.61,
+      "text": "מערכת הודעות לתושבים: צפוי להיפגע בתוך כ-5 דקות (215,000 תושבים). שרשרת: רשת סלולרית — באר שבע ← מוקד 106 (עיריית באר שבע) ← מערכת הודעות לתושבים"
+    }
+  ],
+  "models": {
+    "link": {
+      "model": "logistic regression",
+      "features": 14,
+      "threshold": 0.75,
+      "intercept": -8.24,
+      "weights": {
+        "near": 5.96,
+        "same_area": -0.21,
+        "far": -2.86,
+        "no_location": 0.82,
+        "service": 7.41,
+        "text": 2.85,
+        "text_citywide": 7.31,
+        "text_same_area": -0.5,
+        "text_far_local": -2.29,
+        "same_category": -0.35,
+        "recent": 3.18,
+        "near_recent": 6.53,
+        "service_recent": 4.13,
+        "text_recent": 3.04
+      },
+      "labels": {
+        "near": "קרובים במקום (עד כ-150 מ׳)",
+        "same_area": "באותו אזור (עד כ-700 מ׳)",
+        "far": "רחוקים (יותר מ-1.5 ק״מ)",
+        "no_location": "לאחד הדיווחים אין מיקום",
+        "service": "אותו שירות או שירותים תלויים",
+        "text": "תוכן דומה",
+        "text_citywide": "תוכן דומה בתחום שפוגע בכל העיר",
+        "text_same_area": "תוכן דומה באותו אזור",
+        "text_far_local": "תוכן דומה, אבל רחוק (אירוע מקומי)",
+        "same_category": "אותו סוג אירוע",
+        "recent": "קרובים בזמן",
+        "near_recent": "קרובים במקום ובזמן",
+        "service_recent": "שירות משותף, קרובים בזמן",
+        "text_recent": "תוכן דומה, קרובים בזמן"
+      },
+      "trained": "2026-12-01",
+      "trained_on": "simulated scenarios (ml/eval/generator.py), seeds 2000-2999",
+      "training_pairs": 27532,
+      "same_incident_pairs": 4333,
+      "test": {
+        "precision": 0.9884,
+        "recall": 1.0,
+        "f1": 0.9942,
+        "exact_match": 0.98
+      },
+      "test_rules_baseline": {
+        "precision": 0.9792,
+        "recall": 1.0,
+        "f1": 0.9895,
+        "exact_match": 0.9667
+      },
+      "test_pair_auc": 0.9998,
+      "live": {
+        "pairs": 78,
+        "linked": 5,
+        "close_calls": [],
+        "close_call_count": 0
+      }
+    },
+    "danger": {
+      "what": "two logistic regressions on real SF 911 calls: P(5+ units) and P(final priority = emergency), from call type and initial priority",
+      "source": "data.sf.gov nuek-vuh3 (SF Fire/EMS dispatched calls), fetched 2026-12-01",
+      "trained": "2026-12-01",
+      "train_calls": 778154,
+      "test_calls": 178684,
+      "auroc_emergency": 0.947,
+      "auroc_large": 0.851,
+      "live": {
+        "reports": 13,
+        "from_911_calls": 6
+      }
+    },
+    "llm": {
+      "model": null,
+      "local": true,
+      "enabled": false,
+      "outputs": 0,
+      "briefings": 0,
+      "advice": 0,
+      "answers": 0,
+      "sentences_checked": 0,
+      "sentences_rejected": 0,
+      "outputs_rejected": 0,
+      "own_choice": {
+        "agree": 0,
+        "disagree": 0
+      },
+      "median_seconds": null,
+      "evaluation": {
+        "model": "gemma4:e2b",
+        "date": "2026-12-02T13:06",
+        "runs": 3,
+        "incidents": 21,
+        "recommendations": 63,
+        "accuracy": {
+          "right": 63,
+          "of": 63,
+          "rate": 1.0
+        },
+        "with_a_choice": {
+          "right": 24,
+          "of": 24,
+          "rate": 1.0
+        },
+        "by_scenario": {
+          "missile-salvo": {
+            "right": 18,
+            "of": 18,
+            "rate": 1.0
+          },
+          "power-attack": {
+            "right": 9,
+            "of": 9,
+            "rate": 1.0
+          },
+          "scenario-1020": {
+            "right": 9,
+            "of": 9,
+            "rate": 1.0
+          },
+          "scenario-quake": {
+            "right": 27,
+            "of": 27,
+            "rate": 1.0
+          }
+        },
+        "unsafe_mistakes": 0,
+        "unsafe_chances": 6,
+        "invented_rate": 0.0,
+        "dropped_rate": 0.0,
+        "sentences_checked": 87,
+        "runs_disagree": 2,
+        "seconds": {
+          "mean": 1.21,
+          "p95": 2.72,
+          "max": 3.06
+        },
+        "mistakes": [],
+        "open_questions": [
+          "Fire in an inhabited building before mass casualties? The policy puts casualties first, but at the missile hit on a school there are 3 injured that MDA is already treating (M9) and a fire (M5).",
+          "Is the guidance for residents without power (no elevators, stay in the protected space) life-safety guidance like the alerts, above the hospital and the water? Here it ranks below them: no alert is active, and in the earthquake 'stay in the protected space' contradicts 'stay in the open'.",
+          "Stop a cyber attack at its source before protecting what it took down? Life first says no; the system's own order (by priority and risk score) puts the attack first.",
+          "Does a service that keeps people alive (hospital power, the road to the hospital, the hotline, water) count as 'life' for unsafe mistakes? Here only people in danger now do. If services counted, a network check chosen while 210,000 residents cannot reach the city hotline (E1) would be unsafe.",
+          "When the most life-critical task has no free unit (the second collapse, Q13: the only rescue unit is suggested for Q2), is 'what a free unit does meanwhile' right? The model's prompt says so; the policy says the task itself, so that the commander decides where the unit goes."
+        ],
+        "ai_own": {
+          "with_a_choice": {
+            "right": 14,
+            "of": 24,
+            "rate": 0.583
+          },
+          "unsafe": 0,
+          "unsafe_chances": 6,
+          "agrees": {
+            "agree": 14,
+            "of": 24,
+            "rate": 0.583
+          },
+          "named_none": 0,
+          "mistakes": [
+            {
+              "scenario": "scenario-quake",
+              "incident": "תחנת המשנה המזרחית נפלה — הפסקת חשמל ברמות ובשכונה ג׳",
+              "kind": "lower_task",
+              "gold_task": "הצבת גנרטור ליד תחנת השאיבה (רמות)",
+              "pick_task": "הנחיה לתושבים בלי חשמל: להישאר במרחב המוגן, לא להשתמש במעליות, לחסוך בסוללה",
+              "reason": "תושבים נמצאים בסכנת חשמל, דורש הנחיה מיידית."
+            },
+            {
+              "scenario": "missile-salvo",
+              "incident": "פגיעת טיל בשכונה ו: בניין מגורים. קרס, לכודים",
+              "kind": "lower_life_task",
+              "gold_task": "חילוץ לכודים מהבניין שקרס (שכונה ו)",
+              "pick_task": "סגירת זירת הפגיעה, הרחקת סקרנים ופינוי ציר לכוחות ההצלה (שכונה ו)",
+              "reason": "סגירת זירת הפגיעה היא פעולה ראשונית."
+            },
+            {
+              "scenario": "power-attack",
+              "incident": "חשד למתקפת סייבר על מערכת הבקרה של חברת החשמל: פקודות ניתוק לא מורשות לתחנות המשנה",
+              "kind": "lower_task",
+              "gold_task": "עדיפות ראשונה להחזרת החשמל לבית החולים (סורוקה)",
+              "pick_task": "מתקפת סייבר על מערכת הבקרה של חברת החשמל: לטיפול מערך הסייבר",
+              "reason": "מתקפת סייבר על מערכת הבקרה של חברת החשמל היא בעיה קריטית."
+            },
+            {
+              "scenario": "scenario-quake",
+              "incident": "עומס חריג ברשת הסלולרית — כ-40% מהשיחות נכשלות",
+              "kind": "lower_task",
+              "gold_task": "העברת המוקד לקווים חלופיים",
+              "pick_task": "בדיקת רכיבי הרשת בשטח (האזור)",
+              "reason": "הרשת נכשלת, יש לבדוק את המצב בשטח."
+            }
+          ]
+        },
+        "field": {
+          "easy": {
+            "messages": 101,
+            "applied": 72,
+            "applied_right": 72,
+            "applied_wrong": 0,
+            "by_agreement": {
+              "both": {
+                "messages": 96,
+                "right": 96,
+                "applied": 72,
+                "applied_right": 72
+              },
+              "unsure": {
+                "messages": 4,
+                "right": 4,
+                "applied": 0,
+                "applied_right": 0
+              },
+              "disagree": {
+                "messages": 1,
+                "right": 1,
+                "applied": 0,
+                "applied_right": 0
+              }
+            }
+          },
+          "hard": {
+            "messages": 17,
+            "applied": 1,
+            "applied_right": 1,
+            "applied_wrong": 0,
+            "by_agreement": {
+              "ai_only": {
+                "messages": 11,
+                "right": 9,
+                "applied": 0,
+                "applied_right": 0
+              },
+              "both": {
+                "messages": 5,
+                "right": 1,
+                "applied": 1,
+                "applied_right": 1
+              },
+              "unsure": {
+                "messages": 1,
+                "right": 1,
+                "applied": 0,
+                "applied_right": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "dependencies": [
+    {
+      "from": "svc-cellular",
+      "to": "svc-hotline",
+      "impact": 0.6,
+      "delay_min": 5,
+      "note": "רוב הפניות ל-106 מגיעות מהסלולרי; עומס ברשת מפיל שיחות למוקד"
+    },
+    {
+      "from": "svc-hotline",
+      "to": "svc-public-alerts",
+      "note": "המוקד מפעיל הודעות לתושבים"
+    },
+    {
+      "from": "svc-power-sub-d",
+      "to": "svc-water-pump-d",
+      "note": "תחנת השאיבה ברמות תלויה בחשמל מתחנת המשנה המזרחית"
+    },
+    {
+      "from": "svc-water-pump-d",
+      "to": "svc-water-supply-d",
+      "note": "לחץ המים ברמות ובשכונה ג׳ תלוי בתחנת השאיבה"
+    },
+    {
+      "from": "svc-road-soroka",
+      "to": "svc-soroka",
+      "impact": 0.5,
+      "delay_min": 10,
+      "note": "אמבולנסים מגיעים לסורוקה דרך שד׳ רגר"
+    }
+  ],
+  "continuity": {
+    "services": {
+      "ok": 0,
+      "at_risk": 4,
+      "degraded": 0,
+      "down": 4,
+      "total": 8
+    },
+    "without_power": 0,
+    "without_water": 0,
+    "next": {
+      "service_id": "svc-hotline",
+      "name": "מוקד 106 (עיריית באר שבע)",
+      "within_minutes": 4
+    }
+  },
+  "quality": {
+    "radio": {
+      "messages": 3,
+      "agreement": {
+        "rules_only": 2,
+        "unsure": 1
+      },
+      "auto_applied": 2,
+      "to_commander": 1,
+      "commander_checked_ai_guess": 0,
+      "commander_corrected_ai": 0
+    },
+    "commander": {
+      "decisions": 0,
+      "followed_ai": 0,
+      "chose_other": 0,
+      "ai_disagreed": 0,
+      "took_ai_own": 0
+    }
+  },
+  "suggested_tasks": [
+    {
+      "id": "rescue-collapse:INC-Q13",
+      "title": "חילוץ לכודים מהבניין שקרס (שכונה א׳)",
+      "priority": "critical",
+      "event_ids": [
+        "Q13"
+      ],
+      "reason": "קריסה בבניין הראשי של מכללת סמי שמעון — סטודנטים לכודים (ציון 79)",
+      "suggested_resource_id": null,
+      "suggested_resource_name": null,
+      "resource_type": "search_rescue",
+      "action": null,
+      "impact": null,
+      "life_rank": 1,
+      "life_kind": "life",
+      "life_why": "אנשים לכודים מתחת להריסות: סיכויי ההישרדות יורדים בכל שעה, ורק יחידת חילוץ מגיעה אליהם.",
+      "agency": {
+        "id": "hfc",
+        "name": "פיקוד העורף"
+      },
+      "alternatives": [
+        {
+          "id": "fire",
+          "name": "כבאות והצלה"
+        }
+      ]
+    },
+    {
+      "id": "fire-gas:INC-Q5",
+      "title": "כיבוי, ניתוק הגז ופינוי הבניינים הצמודים (העיר העתיקה)",
+      "priority": "critical",
+      "event_ids": [
+        "Q6",
+        "Q5"
+      ],
+      "reason": "שריפה בבניין בעיר העתיקה, חשד לדליפת גז (ציון 85)",
+      "suggested_resource_id": "res-fire-1",
+      "suggested_resource_name": "צוות כבאות — תחנה מרכזית",
+      "resource_type": "fire_team",
+      "action": null,
+      "impact": null,
+      "life_rank": 3,
+      "life_kind": "life",
+      "life_why": "שריפה או דליפת גז בבניין מאוכלס: תוך דקות היא מגיעה לאנשים בפנים ולבניינים הסמוכים.",
+      "agency": {
+        "id": "fire",
+        "name": "כבאות והצלה"
+      },
+      "alternatives": []
+    },
+    {
+      "id": "quake-public-guidance:INC-Q1",
+      "title": "הודעה רשמית לתושבים: להישאר בשטח פתוח ולהיערך לרעשי משנה",
+      "priority": "high",
+      "event_ids": [
+        "Q1"
+      ],
+      "reason": "רעידת אדמה בעוצמה 5.9 — מוקד כ-15 ק״מ מזרחית לבאר שבע (ציון 85)",
+      "suggested_resource_id": "res-spokesperson",
+      "suggested_resource_name": "דוברות העירייה",
+      "resource_type": "communications",
+      "action": null,
+      "impact": null,
+      "life_rank": 10,
+      "life_kind": "life",
+      "life_why": "צפויים רעשי משנה: אנשים צריכים להישאר מחוץ לבניינים פגועים.",
+      "agency": {
+        "id": "spokesperson",
+        "name": "דוברות העירייה"
+      },
+      "alternatives": [
+        {
+          "id": "hfc",
+          "name": "פיקוד העורף"
+        }
+      ]
+    },
+    {
+      "id": "clear-road:svc-road-soroka",
+      "title": "פינוי ההריסות מציר הגישה לסורוקה",
+      "priority": "critical",
+      "event_ids": [
+        "Q10"
+      ],
+      "reason": "ציר הגישה לסורוקה (שד׳ רגר): מושבת",
+      "suggested_resource_id": "res-field-1",
+      "suggested_resource_name": "צוות תשתיות עירוני עם כלי הנדסי",
+      "resource_type": "field_team",
+      "action": {
+        "type": "restore",
+        "service_id": "svc-road-soroka"
+      },
+      "impact": {
+        "services_protected": [
+          "svc-road-soroka"
+        ],
+        "residents_protected": 100000,
+        "harm_avoided_pct": 11
+      },
+      "life_rank": 12,
+      "life_kind": "lifeline",
+      "life_why": "הציר לבית החולים חסום: אמבולנסים לא מגיעים לחדר המיון.",
+      "agency": {
+        "id": "engineering",
+        "name": "אגף ההנדסה בעירייה"
+      },
+      "alternatives": [
+        {
+          "id": "hfc",
+          "name": "פיקוד העורף"
+        }
+      ]
+    },
+    {
+      "id": "hotline-backup:svc-hotline",
+      "title": "העברת המוקד לקווים חלופיים",
+      "priority": "critical",
+      "event_ids": [
+        "Q8"
+      ],
+      "reason": "מוקד 106 (עיריית באר שבע): צפוי להיפגע",
+      "suggested_resource_id": "res-backup-hotline",
+      "suggested_resource_name": "מוקד חלופי (קווים נייחים)",
+      "resource_type": "backup_facility",
+      "action": {
+        "type": "backup",
+        "service_id": "svc-hotline"
+      },
+      "impact": {
+        "services_protected": [
+          "svc-hotline",
+          "svc-public-alerts"
+        ],
+        "residents_protected": 215000,
+        "harm_avoided_pct": 25
+      },
+      "life_rank": 13,
+      "life_kind": "lifeline",
+      "life_why": "התושבים לא מגיעים למוקד: מי שבסכנה לא יכול לבקש עזרה.",
+      "agency": {
+        "id": "logistics",
+        "name": "אגף הלוגיסטיקה בעירייה"
+      },
+      "alternatives": [
+        {
+          "id": "it",
+          "name": "אגף המחשוב בעירייה"
+        }
+      ]
+    },
+    {
+      "id": "generator-pump-d:svc-water-pump-d",
+      "title": "הצבת גנרטור ליד תחנת השאיבה (רמות)",
+      "priority": "critical",
+      "event_ids": [
+        "Q7"
+      ],
+      "reason": "תחנת שאיבה — רמות: צפוי להיפגע",
+      "suggested_resource_id": "res-generator-d",
+      "suggested_resource_name": "גנרטור נייד",
+      "resource_type": "generator",
+      "action": {
+        "type": "backup",
+        "service_id": "svc-water-pump-d"
+      },
+      "impact": {
+        "services_protected": [
+          "svc-water-pump-d",
+          "svc-water-supply-d"
+        ],
+        "residents_protected": 30000,
+        "harm_avoided_pct": 8
+      },
+      "life_rank": 14,
+      "life_kind": "lifeline",
+      "life_why": "תחנת השאיבה מאבדת חשמל: אלפי בתים בלי מים בתוך שעה.",
+      "agency": {
+        "id": "logistics",
+        "name": "אגף הלוגיסטיקה בעירייה"
+      },
+      "alternatives": [
+        {
+          "id": "water",
+          "name": "תאגיד המים מי שבע"
+        }
+      ]
+    },
+    {
+      "id": "blackout-guidance:INC-Q7",
+      "title": "הנחיה לתושבים בלי חשמל: להישאר במרחב המוגן, לא להשתמש במעליות, לחסוך בסוללה",
+      "priority": "high",
+      "event_ids": [
+        "Q7"
+      ],
+      "reason": "תחנת המשנה המזרחית נפלה — הפסקת חשמל ברמות ובשכונה ג׳ (ציון 78)",
+      "suggested_resource_id": null,
+      "suggested_resource_name": null,
+      "resource_type": "communications",
+      "action": null,
+      "impact": null,
+      "life_rank": 17,
+      "life_kind": "other",
+      "life_why": "הנחיה לתושבים בלי חשמל: חשובה, אבל אין התרעה פעילה ואף אחד לא דווח בסכנה.",
+      "agency": {
+        "id": "spokesperson",
+        "name": "דוברות העירייה"
+      },
+      "alternatives": [
+        {
+          "id": "hfc",
+          "name": "פיקוד העורף"
+        }
+      ]
+    },
+    {
+      "id": "engineer-check:INC-Q12",
+      "title": "בדיקת מהנדס לפני חזרה למבנה (שכונה ד׳)",
+      "priority": "high",
+      "event_ids": [
+        "Q12"
+      ],
+      "reason": "סדקים גדולים בקירות בית הספר מצפה בשכונה ד׳ — 400 תלמידים בחצר (ציון 51)",
+      "suggested_resource_id": "res-engineer",
+      "suggested_resource_name": "מהנדס קונסטרוקציה עירוני",
+      "resource_type": "engineer",
+      "action": null,
+      "impact": null,
+      "life_rank": 19,
+      "life_kind": "other",
+      "life_why": "האנשים כבר מחוץ לבניין הסדוק: הבדיקה קובעת מתי יחזרו.",
+      "agency": {
+        "id": "engineering",
+        "name": "אגף ההנדסה בעירייה"
+      },
+      "alternatives": [
+        {
+          "id": "hfc",
+          "name": "פיקוד העורף"
+        }
+      ]
+    },
+    {
+      "id": "deny-fake:INC-Q11",
+      "title": "אימות ההודעה מול הדוברות; תיקון רשמי רק אחרי שאומתה כמזויפת",
+      "priority": "critical",
+      "event_ids": [
+        "Q11"
+      ],
+      "reason": "פוסט ויראלי: מאגר המים העירוני נסדק, הצפה בדרך — לברוח מיד לגבעות (ציון 62)",
+      "suggested_resource_id": null,
+      "suggested_resource_name": null,
+      "resource_type": "communications",
+      "action": null,
+      "impact": null,
+      "life_rank": 22,
+      "life_kind": "other",
+      "life_why": "לאמת הודעה חשודה כמזויפת לפני תיקון: מידע, לא אנשים בסכנה.",
+      "agency": {
+        "id": "spokesperson",
+        "name": "דוברות העירייה"
+      },
+      "alternatives": []
+    },
+    {
+      "id": "network-check:INC-Q8",
+      "title": "בדיקת רכיבי הרשת בשטח (האזור)",
+      "priority": "high",
+      "event_ids": [
+        "Q8"
+      ],
+      "reason": "עומס חריג ברשת הסלולרית — כ-40% מהשיחות נכשלות (ציון 67)",
+      "suggested_resource_id": null,
+      "suggested_resource_name": null,
+      "resource_type": "field_team",
+      "action": null,
+      "impact": null,
+      "life_rank": 23,
+      "life_kind": "other",
+      "life_why": "בדיקת ציוד רשת בשטח: מחזירה שירות, אף אחד לא בסכנה ממנה.",
+      "agency": {
+        "id": "engineering",
+        "name": "אגף ההנדסה בעירייה"
+      },
+      "alternatives": [
+        {
+          "id": "it",
+          "name": "אגף המחשוב בעירייה"
+        }
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "title": "חילוץ לכודים מהבניין שקרס (שכונה ב׳)",
+      "priority": "critical",
+      "status": "assigned",
+      "event_ids": [
+        "Q4",
+        "Q2",
+        "Q3"
+      ],
+      "resource_id": "res-rescue-hfc",
+      "deadline": null,
+      "suggestion_id": "rescue-collapse:INC-Q2",
+      "action": null,
+      "created_at": "2026-12-03T11:43:50+02:00",
+      "forward": null,
+      "ai_pick": null,
+      "field": {
+        "unit_id": "res-rescue-hfc",
+        "phase": "en_route",
+        "phase_text": "בדרך",
+        "from": {
+          "lat": 31.238,
+          "lng": 34.776,
+          "name": "בסיס פיקוד העורף, נפת באר שבע"
+        },
+        "to": {
+          "lat": 31.25748,
+          "lng": 34.78668,
+          "name": "שכונה ב׳",
+          "event_id": "Q4"
+        },
+        "route": [
+          [
+            31.238,
+            34.776
+          ],
+          [
+            31.237899,
+            34.776132
+          ],
+          [
+            31.238721,
+            34.776519
+          ],
+          [
+            31.238809,
+            34.776477
+          ],
+          [
+            31.238846,
+            34.776574
+          ],
+          [
+            31.239757,
+            34.776987
+          ],
+          [
+            31.23986,
+            34.77665
+          ],
+          [
+            31.240015,
+            34.776378
+          ],
+          [
+            31.24022,
+            34.776155
+          ],
+          [
+            31.240412,
+            34.776147
+          ],
+          [
+            31.241032,
+            34.776968
+          ],
+          [
+            31.241228,
+            34.777492
+          ],
+          [
+            31.241628,
+            34.777703
+          ],
+          [
+            31.243276,
+            34.779339
+          ],
+          [
+            31.243595,
+            34.779382
+          ],
+          [
+            31.24433,
+            34.781615
+          ],
+          [
+            31.24464,
+            34.782094
+          ],
+          [
+            31.246487,
+            34.782856
+          ],
+          [
+            31.249136,
+            34.783822
+          ],
+          [
+            31.250336,
+            34.784376
+          ],
+          [
+            31.250828,
+            34.784898
+          ],
+          [
+            31.251443,
+            34.786217
+          ],
+          [
+            31.252006,
+            34.786667
+          ],
+          [
+            31.253188,
+            34.7871
+          ],
+          [
+            31.254006,
+            34.787285
+          ],
+          [
+            31.254634,
+            34.787376
+          ],
+          [
+            31.254858,
+            34.787319
+          ],
+          [
+            31.255059,
+            34.787431
+          ],
+          [
+            31.25656,
+            34.787453
+          ],
+          [
+            31.256644,
+            34.787293
+          ],
+          [
+            31.256626,
+            34.787106
+          ],
+          [
+            31.256517,
+            34.786974
+          ],
+          [
+            31.2564,
+            34.78695
+          ],
+          [
+            31.256494,
+            34.786822
+          ],
+          [
+            31.256488,
+            34.786506
+          ],
+          [
+            31.25707,
+            34.785033
+          ],
+          [
+            31.257138,
+            34.784899
+          ],
+          [
+            31.257284,
+            34.784799
+          ],
+          [
+            31.257442,
+            34.784901
+          ],
+          [
+            31.257887,
+            34.785526
+          ],
+          [
+            31.257884,
+            34.785816
+          ],
+          [
+            31.257828,
+            34.785916
+          ],
+          [
+            31.257299,
+            34.785952
+          ],
+          [
+            31.257153,
+            34.786089
+          ],
+          [
+            31.257145,
+            34.786395
+          ],
+          [
+            31.25748,
+            34.78668
+          ]
+        ],
+        "on_streets": true,
+        "distance_km": 3.2,
+        "eta_minutes": 5,
+        "remaining_km": 3.2,
+        "eta_left_minutes": 5,
+        "updates": [
+          {
+            "ms": 1796216569379,
+            "time": "2026-12-03T11:43:50+02:00",
+            "phase": "en_route",
+            "text": "פלוגת חילוץ — פיקוד העורף: קיבלנו. יוצאים אל שכונה ב׳, זמן הגעה משוער 5 דקות.",
+            "by": "rules",
+            "confidence": 0.8,
+            "agreement": "rules_only",
+            "report_id": "R1"
+          }
+        ],
+        "eta_reported": 5
+      }
+    },
+    {
+      "id": "T2",
+      "title": "תיאום פיזור הפצועים בין בתי החולים מול מד״א (סורוקה)",
+      "priority": "critical",
+      "status": "assigned",
+      "event_ids": [
+        "Q9"
+      ],
+      "resource_id": "res-mda-2",
+      "deadline": null,
+      "suggestion_id": "mass-casualty:INC-Q9",
+      "action": null,
+      "created_at": "2026-12-03T11:43:50+02:00",
+      "forward": null,
+      "ai_pick": null,
+      "field": {
+        "unit_id": "res-mda-2",
+        "phase": "arrived",
+        "phase_text": "דיווחה שהגיעה",
+        "from": {
+          "lat": 31.2566,
+          "lng": 34.8008,
+          "name": "עמדת מד״א ליד סורוקה"
+        },
+        "to": {
+          "lat": 31.25822,
+          "lng": 34.80207,
+          "name": "סורוקה",
+          "event_id": "Q9"
+        },
+        "route": [
+          [
+            31.2566,
+            34.8008
+          ],
+          [
+            31.256511,
+            34.800909
+          ],
+          [
+            31.256509,
+            34.801033
+          ],
+          [
+            31.25651,
+            34.801477
+          ],
+          [
+            31.25659,
+            34.801798
+          ],
+          [
+            31.257151,
+            34.80239
+          ],
+          [
+            31.257242,
+            34.802664
+          ],
+          [
+            31.257355,
+            34.802803
+          ],
+          [
+            31.257935,
+            34.803157
+          ],
+          [
+            31.25822,
+            34.80207
+          ]
+        ],
+        "on_streets": true,
+        "distance_km": 0.4,
+        "eta_minutes": 2,
+        "remaining_km": 0.4,
+        "eta_left_minutes": 2,
+        "updates": [
+          {
+            "ms": 1796216569384,
+            "time": "2026-12-03T11:43:50+02:00",
+            "phase": "arrived",
+            "text": "צוות מד״א 2: הגענו לסורוקה, מתחילים לטפל.",
+            "by": "rules",
+            "confidence": 0.8,
+            "agreement": "rules_only",
+            "report_id": "R2"
+          }
+        ],
+        "arrived_ms": 1796216569384
+      }
+    }
+  ],
+  "resources": [
+    {
+      "id": "res-rescue-hfc",
+      "type": "search_rescue",
+      "name": "פלוגת חילוץ — פיקוד העורף",
+      "base": "בסיס פיקוד העורף, נפת באר שבע",
+      "status": "assigned",
+      "location": {
+        "lat": 31.238,
+        "lng": 34.776
+      },
+      "task_id": "T1"
+    },
+    {
+      "id": "res-fire-1",
+      "type": "fire_team",
+      "name": "צוות כבאות — תחנה מרכזית",
+      "base": "תחנת הכיבוי המרכזית",
+      "status": "available",
+      "location": {
+        "lat": 31.247,
+        "lng": 34.796
+      }
+    },
+    {
+      "id": "res-fire-2",
+      "type": "fire_team",
+      "name": "צוות כבאות — תחנת צפון",
+      "base": "תחנת כיבוי צפון",
+      "status": "available",
+      "location": {
+        "lat": 31.264,
+        "lng": 34.792
+      }
+    },
+    {
+      "id": "res-mda-1",
+      "type": "ambulance",
+      "name": "צוות מד״א — תחנת באר שבע",
+      "base": "תחנת מד״א באר שבע",
+      "status": "available",
+      "location": {
+        "lat": 31.24866,
+        "lng": 34.792
+      }
+    },
+    {
+      "id": "res-mda-2",
+      "type": "ambulance",
+      "name": "צוות מד״א 2",
+      "base": "עמדת מד״א ליד סורוקה",
+      "status": "assigned",
+      "location": {
+        "lat": 31.2566,
+        "lng": 34.8008
+      },
+      "task_id": "T2"
+    },
+    {
+      "id": "res-mda-3",
+      "type": "ambulance",
+      "name": "אמבולנס נט״ן 3 — מד״א",
+      "base": "תחנת מד״א נווה זאב",
+      "status": "available",
+      "location": {
+        "lat": 31.2368,
+        "lng": 34.7672
+      }
+    },
+    {
+      "id": "res-mda-4",
+      "type": "ambulance",
+      "name": "אמבולנס 4 — מד״א",
+      "base": "תחנת מד״א רמות",
+      "status": "available",
+      "location": {
+        "lat": 31.2668,
+        "lng": 34.8112
+      }
+    },
+    {
+      "id": "res-police-1",
+      "type": "security_patrol",
+      "name": "ניידת 21 — משטרת באר שבע",
+      "base": "תחנת משטרת באר שבע",
+      "status": "available",
+      "location": {
+        "lat": 31.24447,
+        "lng": 34.79988
+      }
+    },
+    {
+      "id": "res-police-2",
+      "type": "security_patrol",
+      "name": "ניידת 22 — משטרת באר שבע",
+      "base": "סיור בשכונה ה׳",
+      "status": "available",
+      "location": {
+        "lat": 31.2498,
+        "lng": 34.7752
+      }
+    },
+    {
+      "id": "res-mgb-1",
+      "type": "security_patrol",
+      "name": "פלוגת מג״ב — מחוז דרום",
+      "base": "בסיס מג״ב, הכניסה המזרחית לעיר",
+      "status": "available",
+      "location": {
+        "lat": 31.2452,
+        "lng": 34.8188
+      }
+    },
+    {
+      "id": "res-field-1",
+      "type": "field_team",
+      "name": "צוות תשתיות עירוני עם כלי הנדסי",
+      "base": "מחסן העירייה",
+      "status": "available",
+      "location": {
+        "lat": 31.25,
+        "lng": 34.785
+      }
+    },
+    {
+      "id": "res-engineer",
+      "type": "engineer",
+      "name": "מהנדס קונסטרוקציה עירוני",
+      "base": "מחלקת ההנדסה, עיריית באר שבע",
+      "status": "available",
+      "location": {
+        "lat": 31.2496,
+        "lng": 34.7996
+      }
+    },
+    {
+      "id": "res-generator-d",
+      "type": "generator",
+      "name": "גנרטור נייד",
+      "base": "מחסן החירום העירוני",
+      "status": "available",
+      "location": {
+        "lat": 31.255,
+        "lng": 34.8
+      }
+    },
+    {
+      "id": "res-backup-hotline",
+      "type": "backup_facility",
+      "name": "מוקד חלופי (קווים נייחים)",
+      "status": "standby"
+    },
+    {
+      "id": "res-spokesperson",
+      "type": "communications",
+      "name": "דוברות העירייה",
+      "status": "available"
+    }
+  ],
+  "agencies": [
+    {
+      "id": "police",
+      "name": "משטרה",
+      "desk": "מוקד המשטרה",
+      "resource_types": [
+        "security_patrol"
+      ]
+    },
+    {
+      "id": "mda",
+      "name": "מד״א",
+      "desk": "מוקד מד״א",
+      "resource_types": [
+        "ambulance"
+      ]
+    },
+    {
+      "id": "fire",
+      "name": "כבאות והצלה",
+      "desk": "מוקד כבאות והצלה",
+      "resource_types": [
+        "fire_team"
+      ]
+    },
+    {
+      "id": "hfc",
+      "name": "פיקוד העורף",
+      "desk": "חמ״ל פיקוד העורף",
+      "resource_types": [
+        "search_rescue"
+      ]
+    },
+    {
+      "id": "iec",
+      "name": "חברת החשמל",
+      "desk": "מוקד חברת החשמל",
+      "resource_types": []
+    },
+    {
+      "id": "cyber",
+      "name": "מערך הסייבר הלאומי",
+      "desk": "מרכז הסייבר הלאומי (119)",
+      "resource_types": []
+    },
+    {
+      "id": "water",
+      "name": "תאגיד המים מי שבע",
+      "desk": "מוקד מי שבע",
+      "resource_types": []
+    },
+    {
+      "id": "engineering",
+      "name": "אגף ההנדסה בעירייה",
+      "desk": "אגף ההנדסה",
+      "resource_types": [
+        "engineer",
+        "field_team"
+      ]
+    },
+    {
+      "id": "spokesperson",
+      "name": "דוברות העירייה",
+      "desk": "דוברות העירייה",
+      "resource_types": [
+        "communications"
+      ]
+    },
+    {
+      "id": "it",
+      "name": "אגף המחשוב בעירייה",
+      "desk": "אגף המחשוב",
+      "resource_types": [
+        "it_team"
+      ]
+    },
+    {
+      "id": "logistics",
+      "name": "אגף הלוגיסטיקה בעירייה",
+      "desk": "אגף הלוגיסטיקה",
+      "resource_types": [
+        "generator",
+        "backup_facility"
+      ]
+    }
+  ],
+  "timeline": [
+    {
+      "seq": 1,
+      "time": "2026-12-03T11:40:20+02:00",
+      "type": "event",
+      "text": "התקבל דיווח (iot): רעידת אדמה בעוצמה 5.9 — מוקד כ-15 ק״מ מזרחית לבאר שבע",
+      "event_ids": [
+        "Q1"
+      ]
+    },
+    {
+      "seq": 2,
+      "time": "2026-12-03T11:41:00+02:00",
+      "type": "event",
+      "text": "התקבל דיווח (municipal_hotline): בניין מגורים קרס בשכונה ב׳ — יש אנשים מתחת להריסות",
+      "event_ids": [
+        "Q2"
+      ]
+    },
+    {
+      "seq": 3,
+      "time": "2026-12-03T11:41:10+02:00",
+      "type": "event",
+      "text": "התקבל דיווח (municipal_hotline): ריח חזק של גז ברחוב בעיר העתיקה",
+      "event_ids": [
+        "Q5"
+      ]
+    },
+    {
+      "seq": 4,
+      "time": "2026-12-03T11:41:25+02:00",
+      "type": "event",
+      "text": "התקבל דיווח (municipal_hotline): שומעים קריאות לעזרה מתוך ההריסות בשכונה ב׳",
+      "event_ids": [
+        "Q3"
+      ]
+    },
+    {
+      "seq": 5,
+      "time": "2026-12-03T11:41:25+02:00",
+      "type": "incident",
+      "text": "Q3 קושר ל-Q2: אותו מקום (כ-7 מטר)",
+      "event_ids": [
+        "Q3",
+        "Q2"
+      ],
+      "incident_id": "INC-Q2"
+    },
+    {
+      "seq": 6,
+      "time": "2026-12-03T11:41:30+02:00",
+      "type": "event",
+      "text": "התקבל דיווח (infrastructure): תחנת המשנה המזרחית נפלה — הפסקת חשמל ברמות ובשכונה ג׳",
+      "event_ids": [
+        "Q7"
+      ]
+    },
+    {
+      "seq": 7,
+      "time": "2026-12-03T11:41:30+02:00",
+      "type": "forecast",
+      "text": "תחזית: תחנת שאיבה — רמות: כנראה כבר נפגע, בלי שהתקבל דיווח (30,000 תושבים). שרשרת: תחנת המשנה המזרחית (תה״ר באר שבע) ← תחנת שאיבה — רמות",
+      "service_id": "svc-water-pump-d",
+      "event_ids": [
+        "Q7"
+      ]
+    },
+    {
+      "seq": 8,
+      "time": "2026-12-03T11:41:30+02:00",
+      "type": "forecast",
+      "text": "תחזית: אספקת מים — רמות ושכונה ג׳: צפוי להיפגע בתוך כ-30 דקות (30,000 תושבים). שרשרת: תחנת המשנה המזרחית (תה״ר באר שבע) ← תחנת שאיבה — רמות ← אספקת מים — רמות ושכונה ג׳",
+      "service_id": "svc-water-supply-d",
+      "event_ids": [
+        "Q7"
+      ]
+    },
+    {
+      "seq": 9,
+      "time": "2026-12-03T11:41:50+02:00",
+      "type": "event",
+      "text": "התקבל דיווח (police): ניידת במקום: קריסה חלקית של בניין מגורים, לפחות 6 לכודים",
+      "event_ids": [
+        "Q4"
+      ]
+    },
+    {
+      "seq": 10,
+      "time": "2026-12-03T11:41:50+02:00",
+      "type": "incident",
+      "text": "Q4 קושר ל-Q2, Q3: אותו מקום (כ-15 מטר); אותו מקום (כ-7 מטר)",
+      "event_ids": [
+        "Q4",
+        "Q2",
+        "Q3"
+      ],
+      "incident_id": "INC-Q2"
+    },
+    {
+      "seq": 11,
+      "time": "2026-12-03T11:42:00+02:00",
+      "type": "event",
+      "text": "התקבל דיווח (communications): עומס חריג ברשת הסלולרית — כ-40% מהשיחות נכשלות",
+      "event_ids": [
+        "Q8"
+      ]
+    },
+    {
+      "seq": 12,
+      "time": "2026-12-03T11:42:00+02:00",
+      "type": "forecast",
+      "text": "תחזית: מוקד 106 (עיריית באר שבע): צפוי להיפגע בתוך כ-5 דקות (215,000 תושבים). שרשרת: רשת סלולרית — באר שבע ← מוקד 106 (עיריית באר שבע)",
+      "service_id": "svc-hotline",
+      "event_ids": [
+        "Q8"
+      ]
+    },
+    {
+      "seq": 13,
+      "time": "2026-12-03T11:42:00+02:00",
+      "type": "forecast",
+      "text": "תחזית: מערכת הודעות לתושבים: צפוי להיפגע בתוך כ-5 דקות (215,000 תושבים). שרשרת: רשת סלולרית — באר שבע ← מוקד 106 (עיריית באר שבע) ← מערכת הודעות לתושבים",
+      "service_id": "svc-public-alerts",
+      "event_ids": [
+        "Q8"
+      ]
+    },
+    {
+      "seq": 14,
+      "time": "2026-12-03T11:42:15+02:00",
+      "type": "event",
+      "text": "התקבל דיווח (municipal_hotline): קריסה בבניין הראשי של מכללת סמי שמעון — סטודנטים לכודים",
+      "event_ids": [
+        "Q13"
+      ]
+    },
+    {
+      "seq": 15,
+      "time": "2026-12-03T11:42:30+02:00",
+      "type": "event",
+      "text": "התקבל דיווח (field_team): שריפה בבניין בעיר העתיקה, חשד לדליפת גז",
+      "event_ids": [
+        "Q6"
+      ]
+    },
+    {
+      "seq": 16,
+      "time": "2026-12-03T11:42:30+02:00",
+      "type": "incident",
+      "text": "Q6 קושר ל-Q5: אותו מקום (כ-11 מטר)",
+      "event_ids": [
+        "Q6",
+        "Q5"
+      ],
+      "incident_id": "INC-Q5"
+    },
+    {
+      "seq": 17,
+      "time": "2026-12-03T11:42:50+02:00",
+      "type": "event",
+      "text": "התקבל דיווח (field_team): סורוקה: כבר 35 פצועים בחדר המיון, צפי לעוד",
+      "event_ids": [
+        "Q9"
+      ]
+    },
+    {
+      "seq": 18,
+      "time": "2026-12-03T11:43:10+02:00",
+      "type": "event",
+      "text": "התקבל דיווח (police): שדרות רגר חסומה בהריסות — אמבולנסים לא עוברים לסורוקה",
+      "event_ids": [
+        "Q10"
+      ]
+    },
+    {
+      "seq": 19,
+      "time": "2026-12-03T11:43:10+02:00",
+      "type": "incident",
+      "text": "Q10 קושר ל-Q9: שירותים תלויים: המרכז הרפואי סורוקה ↔ ציר הגישה לסורוקה (שד׳ רגר); תוכן דומה (medical)",
+      "event_ids": [
+        "Q10",
+        "Q9"
+      ],
+      "incident_id": "INC-Q9"
+    },
+    {
+      "seq": 20,
+      "time": "2026-12-03T11:43:30+02:00",
+      "type": "event",
+      "text": "התקבל דיווח (social_media): פוסט ויראלי: מאגר המים העירוני נסדק, הצפה בדרך — לברוח מיד לגבעות",
+      "event_ids": [
+        "Q11"
+      ]
+    },
+    {
+      "seq": 21,
+      "time": "2026-12-03T11:43:50+02:00",
+      "type": "event",
+      "text": "התקבל דיווח (municipal_hotline): סדקים גדולים בקירות בית הספר מצפה בשכונה ד׳ — 400 תלמידים בחצר",
+      "event_ids": [
+        "Q12"
+      ]
+    },
+    {
+      "seq": 22,
+      "time": "2026-12-03T11:43:50+02:00",
+      "type": "task",
+      "text": "נוצרה משימה: חילוץ לכודים מהבניין שקרס (שכונה ב׳)",
+      "task_id": "T1",
+      "event_ids": [
+        "Q4",
+        "Q2",
+        "Q3"
+      ]
+    },
+    {
+      "seq": 23,
+      "time": "2026-12-03T11:43:50+02:00",
+      "type": "task",
+      "text": "פלוגת חילוץ — פיקוד העורף שויך למשימה: חילוץ לכודים מהבניין שקרס (שכונה ב׳)",
+      "task_id": "T1",
+      "resource_id": "res-rescue-hfc",
+      "event_ids": [
+        "Q4",
+        "Q2",
+        "Q3"
+      ]
+    },
+    {
+      "seq": 24,
+      "time": "2026-12-03T11:43:50+02:00",
+      "type": "task",
+      "text": "נוצרה משימה: תיאום פיזור הפצועים בין בתי החולים מול מד״א (סורוקה)",
+      "task_id": "T2",
+      "event_ids": [
+        "Q9"
+      ]
+    },
+    {
+      "seq": 25,
+      "time": "2026-12-03T11:43:50+02:00",
+      "type": "task",
+      "text": "צוות מד״א 2 שויך למשימה: תיאום פיזור הפצועים בין בתי החולים מול מד״א (סורוקה)",
+      "task_id": "T2",
+      "resource_id": "res-mda-2",
+      "event_ids": [
+        "Q9"
+      ]
+    },
+    {
+      "seq": 26,
+      "time": "2026-12-03T11:43:50+02:00",
+      "type": "field",
+      "text": "פלוגת חילוץ — פיקוד העורף בדרך אל שכונה ב׳",
+      "task_id": "T1",
+      "resource_id": "res-rescue-hfc",
+      "event_ids": [
+        "Q4",
+        "Q2",
+        "Q3"
+      ]
+    },
+    {
+      "seq": 27,
+      "time": "2026-12-03T11:43:50+02:00",
+      "type": "field",
+      "text": "צוות מד״א 2 דיווחה שהגיעה אל סורוקה, ממתין לאישור",
+      "task_id": "T2",
+      "resource_id": "res-mda-2",
+      "event_ids": [
+        "Q9"
+      ]
+    },
+    {
+      "seq": 28,
+      "time": "2026-12-03T11:43:50+02:00",
+      "type": "field",
+      "text": "הודעת קשר מחכה למפקד: הגענו, יש פה הרבה עשן",
+      "report_id": "R3"
+    }
+  ],
+  "field_reports": [
+    {
+      "id": "R1",
+      "ms": 1796216569379,
+      "time": "2026-12-03T11:43:50+02:00",
+      "source": "radio",
+      "text": "פלוגת חילוץ — פיקוד העורף: קיבלנו. יוצאים אל שכונה ב׳, זמן הגעה משוער 5 דקות.",
+      "simulated": false,
+      "classification": {
+        "task_id": "T1",
+        "unit_id": "res-rescue-hfc",
+        "unit": "פלוגת חילוץ — פיקוד העורף",
+        "phase": "en_route",
+        "eta_minutes": 5,
+        "by": "rules",
+        "confidence": 0.8,
+        "reason": "שם היחידה והמילים בהודעה",
+        "agreement": "rules_only"
+      },
+      "status": "applied"
+    },
+    {
+      "id": "R2",
+      "ms": 1796216569384,
+      "time": "2026-12-03T11:43:50+02:00",
+      "source": "radio",
+      "text": "צוות מד״א 2: הגענו לסורוקה, מתחילים לטפל.",
+      "simulated": false,
+      "classification": {
+        "task_id": "T2",
+        "unit_id": "res-mda-2",
+        "unit": "צוות מד״א 2",
+        "phase": "arrived",
+        "eta_minutes": null,
+        "by": "rules",
+        "confidence": 0.8,
+        "reason": "שם היחידה והמילים בהודעה",
+        "agreement": "rules_only"
+      },
+      "status": "applied"
+    },
+    {
+      "id": "R3",
+      "ms": 1796216569389,
+      "time": "2026-12-03T11:43:50+02:00",
+      "source": "radio",
+      "text": "הגענו, יש פה הרבה עשן",
+      "simulated": false,
+      "classification": {
+        "task_id": null,
+        "unit_id": null,
+        "unit": null,
+        "phase": "arrived",
+        "eta_minutes": null,
+        "by": "rules",
+        "confidence": 0.3,
+        "reason": "לא ברור מאיזו יחידה ההודעה",
+        "agreement": "unsure"
+      },
+      "status": "needs_review"
+    }
+  ],
+  "server_ms": 1796216569392,
+  "clock": {
+    "latest": "2026-12-03T11:43:50+02:00",
+    "server_ms": 1796216569392
+  },
+  "summary": {
+    "events": 13,
+    "incidents": 9,
+    "unassigned_critical_tasks": 6,
+    "pending_suggestions": 10,
+    "unverified_event_ids": [
+      "Q11"
+    ],
+    "arrivals_to_confirm": [
+      "T2"
+    ],
+    "reports_to_classify": [
+      "R3"
+    ],
+    "units_en_route": [
+      "res-rescue-hfc"
+    ]
+  },
+  "assistant": {
+    "enabled": false,
+    "model": null,
+    "writing": null,
+    "last_seconds": null,
+    "picks": {},
+    "ai_choices": {},
+    "notes": {},
+    "titles": {}
+  }
+}

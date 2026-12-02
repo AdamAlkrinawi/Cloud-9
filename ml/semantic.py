@@ -19,7 +19,10 @@ _NIQQUD = re.compile(r"[֑-ׇ]")
 # Stems are matched as substrings after normalisation (final letters folded,
 # punctuation turned into spaces). A stem written with spaces around it must match a whole word.
 DOMAINS: Dict[str, tuple] = {
-    "telecom": ("תקשורת", " רשת ", " ברשת ", " הרשת ", "טלפונ", "מוקד", "סלולר", "אינטרנט", "קווי"),
+    # Not "רשת" or "מוקד" on their own: "רשת החיישנים", "מתקשרת למוקד 106" (a resident reporting
+    # something else) and "מוקד הרעידה" (an epicentre) are not telecom faults.
+    "telecom": ("תקשורת", "טלפונ", "סלולר", "אינטרנט", "קווי", "מתנתק", "לא מקבל שיחות", "אין מענה",
+                "רכיבי רשת", "תקלת רשת", "רשת הסלולר", "רשת סלולר"),
     "cyber": ("סייבר", "כופר", "הצפנ", "נוזק", "פריצ", " soc ", "malware", "ransomware", "דלף"),
     "power": ("חשמל", " מתח ", "תחנת משנה", "תחנת המשנה", "גנרטור"),
     "water": (" מימ ", " המימ ", " במימ ", "משאב", " לחצ ", "ביוב", "ברזימ"),
@@ -29,7 +32,16 @@ DOMAINS: Dict[str, tuple] = {
     "traffic": ("רמזור", "תנועה", "פקק", "כביש", "תאונה", "התנגשות", "צומת"),
     "medical": ("נפגע", "פצוע", "אמבולנס", "בית חולימ", " מד א "),
     "fire": ("שריפה", "דליקה", "עשנ", "כיבוי", " אש "),
+    # Missiles, rockets, interceptions. Not "נפיל" on its own ("נפילת רשת" is a telecom outage), not "רקט"
+    # ("דירקטור") and not "התרעה" (sensors raise alerts too).
+    "strike": ("טיל", "רקטה", "רקטות", "יירוט", "יורט", "מיירט", "רסיס", "שיגור", "מטח ", "מטחי", "אזעק",
+               "צבע אדומ", "כיפת ברזל", "פגיעה ישירה", "פיצוצ", "תת חימוש", "פצצונ", "חבלנ"),
 }
+
+# The domains in Hebrew, for the explanation on screen ("תוכן דומה: אש, טילים").
+DOMAIN_HE = {"telecom": "תקשורת", "cyber": "סייבר", "power": "חשמל", "water": "מים", "crowd": "קהל",
+             "security": "ביטחון", "disinformation": "מידע כוזב", "traffic": "תנועה", "medical": "רפואה",
+             "fire": "אש", "strike": "טילים"}
 
 
 def normalise(text: str) -> str:

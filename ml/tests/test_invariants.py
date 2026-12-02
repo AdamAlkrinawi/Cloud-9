@@ -6,7 +6,7 @@ import copy
 import random
 import unittest
 
-from ml import Engine
+from ml import Engine, scoring
 from ml.eval.generator import generate
 from ml.eval.metrics import run
 from ml.run_scenario import replay
@@ -38,8 +38,10 @@ class ScoreInvariants(unittest.TestCase):
                 self.assertGreaterEqual(new, self.base_scores[event["id"]], event["id"])
 
     def test_more_people_never_lowers_the_score(self):
+        services = {s["id"]: s for s in self.scenario["services"]}
         for event in self.scenario["events"]:
-            people = event.get("affected_population") or 500
+            # a report without a number counts the residents of the services it hits
+            people = scoring.people(event, services) or 500
             new = self.changed(event["id"], affected_population=people * 10)
             self.assertGreaterEqual(new, self.base_scores[event["id"]], event["id"])
 

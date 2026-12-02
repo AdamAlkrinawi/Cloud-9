@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from . import config as cfg
-from .semantic import DomainLexicon
+from .semantic import DOMAIN_HE, DomainLexicon
 
 
 def parse_time(value) -> datetime:
@@ -58,6 +58,21 @@ class ServiceGraph:
 
     def name(self, service_id: str) -> str:
         return self.services.get(service_id, {}).get("name", service_id)
+
+    def downstream(self, service_ids: Iterable[str]) -> List[str]:
+        """Every service that depends on these, directly or through others (nearest first)."""
+        start = list(service_ids)
+        seen, order, frontier = set(start), [], start
+        while frontier:
+            nxt = []
+            for service_id in frontier:
+                for edge in self.dependents.get(service_id, []):
+                    if edge["to"] not in seen:
+                        seen.add(edge["to"])
+                        order.append(edge["to"])
+                        nxt.append(edge["to"])
+            frontier = nxt
+        return order
 
 
 _LEXICON = DomainLexicon()      # domain tags decide "local or city-wide", whatever scores the text
@@ -109,6 +124,45 @@ def rule_score(ev: dict) -> float:
     return _time_factor(ev["minutes"]) * evidence
 
 
+def _where(metres: Optional[float]) -> Optional[str]:
+    if metres is None:
+        return None
+    return "{:.0f} מ׳".format(metres) if metres < 1000 else "{:.1f} ק״מ".format(metres / 1000)
+
+
+def _when(minutes: float) -> str:
+    return "הפרש של פחות מדקה" if minutes < 1 else "הפרש של {:.0f} דק׳".format(minutes)
+
+
+def _detail(feature: str, ev: dict, graph: ServiceGraph) -> Optional[str]:
+    """The fact behind a feature, in words: how far, how long apart, which service, which words."""
+    where, when = _where(ev["metres"]), _when(ev["minutes"])
+    if feature in ("near", "same_area", "far"):
+        return where
+    if feature == "recent":
+        return when
+    if feature == "near_recent":
+        return "{}, {}".format(where, when) if where else when
+    if feature in ("service", "service_recent"):
+        if not ev["service_pair"]:
+            return None
+        hops, sa, sb = ev["service_pair"]
+        return graph.name(sa) if hops == 0 else "{} ↔ {}".format(graph.name(sa), graph.name(sb))
+    if feature.startswith("text"):
+        domains = ", ".join(DOMAIN_HE.get(d, d) for d in ev["shared_domains"])
+        return "דמיון {:.0f}%{}".format(100 * ev["semantic"], ": " + domains if domains else "")
+    return None
+
+
+def explain_pair(ev: dict, graph: ServiceGraph, model) -> dict:
+    """The model's reasoning for a pair, with the facts behind each feature (for the console)."""
+    from .link_model import LABELS
+    explained = model.explain(ev)
+    explained["effects"] = [dict(e, label=LABELS.get(e["feature"], e["feature"]), detail=_detail(e["feature"], ev, graph))
+                            for e in explained["effects"]]
+    return explained
+
+
 def pair_link(a: dict, b: dict, graph: ServiceGraph, semantic=None, model=None) -> dict:
     """Link between two events: a score, whether they are linked, and the reasons.
 
@@ -152,6 +206,8 @@ def pair_link(a: dict, b: dict, graph: ServiceGraph, semantic=None, model=None) 
         same_spot = shared_service and ev["semantic"] >= cfg.DUPLICATE_SEMANTIC
     duplicate = ev["same_category"] and same_spot and minutes <= cfg.DUPLICATE_MAX_MIN
 
+    # how the score was reached: the trained model's own numbers (or "more than 2 hours apart", a fixed rule)
+    explained = explain_pair(ev, graph, model) if model is not None and minutes <= cfg.TIME_MAX_MIN else None
     return {
         "a": a["id"], "b": b["id"],
         "score": round(score, 3),
@@ -160,6 +216,18 @@ def pair_link(a: dict, b: dict, graph: ServiceGraph, semantic=None, model=None) 
         # "same occurrence" evidence is what lets one source corroborate another
         "co_located": round(max(geo, 1.0 if shared_service else 0.0), 3),
         "reasons": reasons,
+        "scorer": "time_rule" if minutes > cfg.TIME_MAX_MIN else ("model" if model is not None else "rules"),
+        "threshold": model.threshold if model is not None else cfg.LINK_THRESHOLD,
+        "logit": explained["logit"] if explained else None,
+        "why": explained["effects"] if explained else [],
+        "evidence": {
+            "metres": round(metres) if metres is not None else None,
+            "minutes": round(minutes, 1),
+            "services": [ev["service_pair"][1], ev["service_pair"][2]] if ev["service_pair"] else [],
+            "semantic": round(ev["semantic"], 2),
+            "domains": ev["shared_domains"],
+            "same_category": ev["same_category"],
+        },
     }
 
 

@@ -1,0 +1,16 @@
+{
+  "_comment": "Who gets a report that the command center forwards. The commander forwards the report to the body responsible for it; that body decides which of its units goes (in the demo the simulated world answers for it: backend/field.py). A rule in playbook.json can name its body with \"agency\"; otherwise the body is the one whose units are of the rule's resource_type.",
+  "agencies": [
+    {"id": "police", "name": "משטרה", "desk": "מוקד המשטרה", "resource_types": ["security_patrol"]},
+    {"id": "mda", "name": "מד״א", "desk": "מוקד מד״א", "resource_types": ["ambulance"]},
+    {"id": "fire", "name": "כבאות והצלה", "desk": "מוקד כבאות והצלה", "resource_types": ["fire_team"]},
+    {"id": "hfc", "name": "פיקוד העורף", "desk": "חמ״ל פיקוד העורף", "resource_types": ["search_rescue"]},
+    {"id": "iec", "name": "חברת החשמל", "desk": "מוקד חברת החשמל", "resource_types": []},
+    {"id": "cyber", "name": "מערך הסייבר הלאומי", "desk": "מרכז הסייבר הלאומי (119)", "resource_types": []},
+    {"id": "water", "name": "תאגיד המים מי שבע", "desk": "מוקד מי שבע", "resource_types": []},
+    {"id": "engineering", "name": "אגף ההנדסה בעירייה", "desk": "אגף ההנדסה", "resource_types": ["engineer", "field_team"]},
+    {"id": "spokesperson", "name": "דוברות העירייה", "desk": "דוברות העירייה", "resource_types": ["communications"]},
+    {"id": "it", "name": "אגף המחשוב בעירייה", "desk": "אגף המחשוב", "resource_types": ["it_team"]},
+    {"id": "logistics", "name": "אגף הלוגיסטיקה בעירייה", "desk": "אגף הלוגיסטיקה", "resource_types": ["generator", "backup_facility"]}
+  ]
+}
