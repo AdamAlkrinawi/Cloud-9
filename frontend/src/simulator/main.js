@@ -27,6 +27,24 @@ const root = document.getElementById('app')
 const stage = document.getElementById('stage')
 const params = new URLSearchParams(location.search)
 const apiParam = params.get('api')
+// inside the dashboard's map ("תלת-ממד"): the dashboard asks the camera to look somewhere, a click on a report's
+// marker opens it in the dashboard, and the simulator's own side panels stay out of the way
+const EMBED = params.has('embed') && window.parent !== window
+if (EMBED) document.documentElement.classList.add('is-embed')
+const toDashboard = (msg) => { if (EMBED) window.parent.postMessage({ source: 'cloud9-sim', ...msg }, location.origin) }
+
+// one world at a time: a running simulation says so every 2 s; another window will not start a second world
+const SELF = Math.random().toString(36).slice(2)
+const LOCK = 'cloud9.sim.running'
+const otherWorld = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem(LOCK) || 'null')
+    return v && v.id !== SELF && Date.now() - v.ts < 5000 ? v : null
+  } catch { return null }
+}
+const holdWorld = () => { try { localStorage.setItem(LOCK, JSON.stringify({ id: SELF, ts: Date.now(), embed: EMBED })) } catch { /* private mode */ } }
+const dropWorld = () => { try { if (JSON.parse(localStorage.getItem(LOCK) || 'null')?.id === SELF) localStorage.removeItem(LOCK) } catch { /* private mode */ } }
+window.addEventListener('pagehide', dropWorld)
 const host = API.replace(/^https?:\/\//, '')
 // the scenario the simulator plays: missiles unless the address says ?mode=quake
 let mode = params.get('mode') === 'quake' ? 'quake' : 'missiles'
@@ -96,11 +114,12 @@ async function boot() {
   const mapP = fetchMap()
   const timeout = new Promise((r) => setTimeout(() => r(null), 1500))
   const [sc] = await Promise.all([Promise.race([fetchScenario(), timeout]), Promise.race([fetchMissiles(), timeout])])
-  if (sc?.city?.center) setCenter(sc.city.center)
-  else if (mScenario?.city?.center) setCenter(mScenario.city.center)
   if (!scenario || !mScenario) { hud.setScenario(null); ensureScenario() }
-  const layout = buildLayout(sc || scenario)
+  // the projection is centred where the map file's buildings are (beersheva.json "center"), so the same lat/lng is the
+  // same spot in the 3D world, on the dashboard's map and in every report; the scenario's centre only if the file has none
   const map = await mapP
+  setCenter(map.center || sc?.city?.center || mScenario?.city?.center)
+  const layout = buildLayout(sc || scenario)
   hud.setAttribution(map.attribution)
 
   const world = new World(stage).populate(layout, map)
@@ -225,7 +244,15 @@ async function boot() {
   }
 
   // ---- the earthquake
+  function busyElsewhere() {
+    const w = otherWorld()
+    if (!w) return false
+    hud.toast(w.embed ? 'העולם כבר רץ בלוח הבקרה (לשונית תלת-ממד). עצרו אותו שם, או המשיכו משם' : 'העולם כבר רץ בחלון אחר של הסימולטור. עצרו אותו שם, או המשיכו משם', 5200)
+    return true
+  }
+
   function start() {
+    if (busyElsewhere()) return
     if (!scenario) { hud.toast('התרחיש עוד לא נטען מהשרת'); return }
     sound.init()
     world.controls.autoRotate = false
@@ -282,6 +309,7 @@ async function boot() {
   }
 
   function flyToMarker(id) {
+    toDashboard({ type: 'pick', eventId: id })
     if (mode === 'missiles') { missile.focusEvent(id); return }
     const m = markers.get(id)
     if (!m) return
@@ -303,6 +331,7 @@ async function boot() {
   }
 
   function startMissiles(seed) {
+    if (busyElsewhere()) return
     if (!missile.ready) { hud.toast('התרחיש עוד לא נטען מהשרת'); return }
     sound.init()
     world.controls.autoRotate = false
@@ -399,6 +428,21 @@ async function boot() {
     const r = new Run(scenario, speed)
     return [r.clock, r.tplus]
   }
+
+  // ---- the dashboard: look at a place (the incident it opened); the world that runs says so every 2 s
+  window.addEventListener('message', (e) => {
+    if (!EMBED || e.origin !== location.origin || e.data?.source !== 'cloud9-console') return
+    if (e.data.type === 'focus' && typeof e.data.lat === 'number') {
+      const p = toLocal({ lat: e.data.lat, lng: e.data.lng })
+      world.flyTo(around(V(p.x, 0, p.z), 760, 620, -30), 1.6)
+      cam.pausedUntil = now() + 15000; cam.queue = null
+    }
+  })
+  setInterval(() => {
+    if ((run && !run.finished) || (missile.run && !missile.finished)) holdWorld()
+    else dropWorld()
+  }, 2000)
+  toDashboard({ type: 'ready' })
 
   // ---- frame loop
   // Visible: every animation frame advances the world and draws it. A frame counts at most FRAME_MAX_S, so a slow

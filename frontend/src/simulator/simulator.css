@@ -310,3 +310,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* missile salvo: labels that would overlap are faded out (declutter.js) */
 #app[data-mode='missiles'] #stage .labels > * { transition: opacity 0.25s; }
 #stage .labels > .dc-hide { opacity: 0 !important; pointer-events: none !important; }
+
+/* inside the dashboard's map ("תלת-ממד"): the dashboard has its own list of reports and its own link back */
+.is-embed .log, .is-embed .dash, .is-embed .seismo { display: none !important; }
