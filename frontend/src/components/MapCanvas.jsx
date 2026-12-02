@@ -30,8 +30,8 @@ const km = (a, b) => {
 
 // what the floating card and rail cover, so a framed place is never hidden under them
 function padding(wide) {
-  if (!wide) return { paddingTopLeft: [40, 40], paddingBottomRight: [40, 40] }
-  return { paddingTopLeft: [80, 150], paddingBottomRight: [452 + 16 + 80, 150] }
+  // the panels are docked beside the map, not over it: only keep the place off the edges
+  return wide ? { paddingTopLeft: [70, 90], paddingBottomRight: [70, 70] } : { paddingTopLeft: [40, 40], paddingBottomRight: [40, 40] }
 }
 
 function tipFor(e, lvl) {

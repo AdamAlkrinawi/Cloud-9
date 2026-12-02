@@ -171,10 +171,8 @@ export default function App() {
         <MapCanvas state={state} incident={inc} unitId={unitId} fresh={fresh} wide={wide} onPick={pick} clockOffset={clockOffset} />
       </div>
 
-      {state.events.length > 0 && (
-        <Inbox state={state} current={inc?.id} clockOffset={clockOffset} onPick={pick} toast={toast}
-          onOpenIncident={(id) => { setSelected(id); setFollow(false) }} />
-      )}
+      <Inbox state={state} current={inc?.id} clockOffset={clockOffset} onPick={pick} toast={toast}
+        onOpenIncident={(id) => { setSelected(id); setFollow(false) }} />
       <ArrivalPrompt state={state} onPick={pick} toast={toast} />
 
       <FlowRail state={state} fresh={fresh} open={sheet} setOpen={setSheet} current={inc?.id} onPick={pick} toast={toast} />
