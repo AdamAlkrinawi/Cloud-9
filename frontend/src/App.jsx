@@ -328,8 +328,8 @@ export default function App() {
           <span className={`brand__live${conn === 'live' ? ' is-on' : ''}`} title={conn === 'live' ? 'מחובר לשרת: כל שינוי מגיע מיד' : undefined}>
             <i />{conn === 'live' ? 'חי' : conn === 'fixture' ? 'קובץ מצב' : 'מתחבר'}
           </span>
-          <span className="hud__clock hud__clock--world" title="שעת המידע האחרון שהתקבל (דיווח, קשר או מיקום של יחידה)">
-            <small>מידע אחרון</small><WorldClock state={state} />
+          <span className="hud__clock hud__clock--world" title="שעת המידע האחרון שהתקבל (דיווח, קשר או מיקום של יחידה), בשעון העולם">
+            <small>דיווח אחרון</small><WorldClock state={state} />
           </span>
           <LiveClock compact />
         </div>
@@ -489,26 +489,23 @@ function Continuity({ state, open, onOpen }) {
   if (!c?.services) return null
   const s = c.services
   const hit = (s.down || 0) + (s.degraded || 0)
-  const parts = [
-    s.down > 0 && <span key="d" className="cstrip__bad">{s.down} מושבתים</span>,
-    s.degraded > 0 && <span key="g" className="cstrip__hit">{s.degraded} פגועים</span>,
-    s.at_risk > 0 && <span key="r">{s.at_risk} צפויים להיפגע</span>,
-    c.without_power > 0 && <span key="p">{thousands(c.without_power)} תושבים בלי חשמל</span>,
-    c.without_water > 0 && <span key="w">{thousands(c.without_water)} תושבים בלי מים</span>,
+  const stats = [
+    s.down > 0 && <span key="d" className="cstat cstat--bad"><b className="num">{s.down}</b> מושבתים</span>,
+    s.degraded > 0 && <span key="g" className="cstat cstat--hit"><b className="num">{s.degraded}</b> פגועים</span>,
+    s.at_risk > 0 && <span key="r" className="cstat"><b className="num">{s.at_risk}</b> בסיכון</span>,
+    c.without_power > 0 && <span key="p" className="cstat"><b className="num">{thousands(c.without_power)}</b> בלי חשמל</span>,
+    c.without_water > 0 && <span key="w" className="cstat"><b className="num">{thousands(c.without_water)}</b> בלי מים</span>,
   ].filter(Boolean)
+  const next = c.next ? `${c.next.name} · ${c.next.within_minutes > 0 ? `בעוד ${Math.round(c.next.within_minutes)} דק׳` : 'כבר עכשיו'}` : null
   return (
     <button type="button" className={`cstrip${hit ? ' is-hit' : s.at_risk ? ' is-risk' : ''}`} onClick={onOpen} aria-pressed={open}
-      title="רציפות תפקודית: כמה שירותים בעיר עובדים, מי בלי חשמל או מים, ומה ה-ML צופה שייפגע הבא. לחיצה: גרף התלויות">
-      <span className="cstrip__label">רציפות תפקודית</span>
-      <span className="cstrip__main"><b className="num">{s.ok}/{s.total}</b> שירותים תקינים</span>
-      {parts.map((p) => <span key={p.key} className="cstrip__part">{p}</span>)}
-      {c.next && (
-        <span className="cstrip__part cstrip__next">
-          הבא לפי ה-ML: <b>{c.next.name}</b> {c.next.within_minutes > 0 ? `בעוד ${Math.round(c.next.within_minutes)} דק׳` : 'כבר עכשיו'}
-        </span>
-      )}
-      <span className="grow" />
-      <span className="cstrip__open">גרף תלויות<Icon name="chevron" size={13} /></span>
+      title={`רציפות תפקודית: כמה שירותים בעיר עובדים, מי בלי חשמל או מים, ומה ה-ML צופה שייפגע הבא${next ? ` (${next})` : ''}. לחיצה: גרף התלויות`}>
+      <span className="cstrip__dot" aria-hidden="true" />
+      <span className="cstrip__label">רציפות</span>
+      <span className="cstat"><b className="num">{s.ok}/{s.total}</b> שירותים תקינים</span>
+      {stats}
+      {next && <span className="cstrip__next">הבא לפי ה-ML: <b>{next}</b></span>}
+      <span className="cstrip__open">גרף<Icon name="chevron" size={13} /></span>
     </button>
   )
 }

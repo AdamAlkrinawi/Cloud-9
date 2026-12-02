@@ -203,9 +203,6 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
       {/* the decision, always in reach */}
       {chosen && (
         <footer className="card__act">
-          <span className="card__act-what">
-            {chosen.rec ? 'מומלץ: ' : chosen.free ? 'המלצת ה-AI: ' : chosen.key === aiOther ? 'בחירת ה-AI: ' : ''}{chosen.kind === 'suggestion' ? chosen.s.title : chosen.title}
-          </span>
           <button type="button" className="btn btn--go btn--big" disabled={busy} onClick={() => approve(chosen)}>
             {busy ? <Spinner /> : <Icon name="check" />}
             {chosenTo ? `העברה ל${chosenTo.name}` : chosen.kind === 'verify' ? 'פתיחת משימת אימות' : 'אישור המשימה'}
@@ -225,17 +222,13 @@ function Choice({ c, i, on, onPick, to, aiOwn }) {
       <button type="button" className="choice__pick" role="radio" aria-checked={on} onClick={onPick}>
         <span className="choice__radio" aria-hidden="true" />
         <span className="choice__main">
-          <span className="choice__tags">
-            <span className="choice__letter">{'אבגדהוזח'[i] || i + 1}׳</span>
-            {c.rec && <span className="choice__rec" title={s?.life_why || 'לפי חיי אדם קודם'}>מומלץ</span>}
-            {c.altBody && <span className="choice__tag">גורם אחר</span>}
-            {c.free && <span className="choice__tag">הצעת ה-AI</span>}
-            {aiOwn && <span className="choice__tag choice__tag--ai" title="המשימה שה-AI המקומי היה מתחיל בה, כשבחר בעצמו">ה-AI היה מתחיל כאן</span>}
-          </span>
-          <b className="choice__title">{s ? s.title : c.title}</b>
+          <b className="choice__title"><span className="choice__letter">{'אבגדהוזח'[i] || i + 1}׳</span>{s ? s.title : c.title}</b>
           <span className="choice__who">
-            {to ? <>← <b>{to.name}</b>{c.altBody && s?.agency ? <span className="muted"> (במקום {s.agency.name})</span> : null}</>
-              : c.kind === 'verify' ? 'משימה פנימית: שום דבר לא נשלח' : 'משימה פנימית'}
+            {to ? <>← <b>{to.name}</b></> : c.kind === 'verify' ? 'משימה פנימית, שום דבר לא נשלח' : 'משימה פנימית'}
+            {c.rec && <span className="choice__rec" title={s?.life_why || 'לפי חיי אדם קודם'}>מומלץ</span>}
+            {c.altBody && <span className="choice__tag" title={s?.agency ? `במקום ${s.agency.name}` : undefined}>גורם חלופי</span>}
+            {c.free && <span className="choice__tag">הצעת ה-AI</span>}
+            {aiOwn && <span className="choice__tag choice__tag--ai" title="המשימה שה-AI המקומי היה מתחיל בה, כשבחר בעצמו">בחירת ה-AI</span>}
           </span>
           {s?.impact && !c.altBody && <span className="choice__who muted">מונע כ-{s.impact.harm_avoided_pct}% מהפגיעה הצפויה · {num(s.impact.residents_protected)} תושבים</span>}
         </span>
@@ -273,15 +266,14 @@ function Recommendation({ advice, loading, error, writing, onPick, first, aiOthe
   return (
     <div className="rec">
       {(advice.conflicts || []).map((c, i) => (
-        <div key={i} className="callout" role="alert">
-          <b>אין יחידת {unitWord(c.kind_of_unit)} פנויה לאירוע הזה.</b>{' '}
+        <p key={i} className="callout" role="alert" title="ההחלטה בין האתרים היא שלך">
+          <b>אין {unitWord(c.kind_of_unit)} פנויה.</b>{' '}
           {c.same_kind_suggested_for?.length
             ? c.same_kind_suggested_for.map((h, j) => (
-              <span key={j}>{h.unit} מוצעת ל"{h.task}" ({h.for_reports.map((id, k) => <span key={id}>{k ? ', ' : ''}<button type="button" className="card__back" onClick={() => onPick(id)}>{id}</button></span>)}). </span>
+              <span key={j}>{j ? '; ' : ''}{h.unit} מוצעת ל{h.for_reports.map((id, k) => <span key={id}>{k ? ', ' : ' '}<button type="button" className="card__back" onClick={() => onPick(id)}>{id}</button></span>)}</span>
             ))
-            : 'אין בעיר יחידה מהסוג הזה. '}
-          ההחלטה בין האתרים היא שלך.
-        </div>
+            : 'אין בעיר יחידה מהסוג הזה.'}
+        </p>
       ))}
       {byRule && lifeWhy && <p className="rec__line"><span className="rec__k">חיי אדם קודם</span>{lifeWhy}</p>}
       {advice.chosen_by === 'model' && <p className="rec__line"><span className="rec__k">ה-AI בחר</span>אין לאירוע הזה משימה מוכנה</p>}
