@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { API, connectLive, get, post } from './api'
 import { useBriefing, useToasts } from './hooks'
 import { clock, eventLevel, incidentLevel, minutesSince, rankedIncidents, thousands, worldClockText } from './util'
+import { cyberView, isCyberEvent } from './cyber'
 import { ArrivalList } from './components/ArrivalPrompt'
 import Compare from './components/Compare'
 import AiSuggestions from './components/AiSuggestions'
@@ -209,6 +210,9 @@ export default function App() {
   }, [loadScenarios])
 
   const { briefing, error: briefingError } = useBriefing(state, briefingTick)
+  // the map's tabs: everything, or only the cyber domain (the rest of the screen stays whole)
+  const [mapTab, setMapTab] = useState('map')
+  const mapState = useMemo(() => (state && mapTab === 'cyber' ? cyberView(state) : state), [state, mapTab])
 
   // the incident on the card: the one the commander picked (followed through merges), else the most urgent
   const ranked = state ? rankedIncidents(state) : []
@@ -407,7 +411,10 @@ export default function App() {
       )}
 
       <div className="mapwrap">
-        <MapCanvas state={state} incident={inc} unitId={unitId} fresh={fresh} wide={wide} onPick={pick} clockOffset={clockOffset}
+        <MapCanvas state={mapState} incident={mapTab === 'cyber' && !mapState.incidents.some((i) => i.id === inc?.id) ? null : inc}
+          domain={mapTab} onDomain={(t) => { setMapTab(t); if (t === 'cyber') { setFullMap(false); setDock('cyber') } }}
+          cyberCount={state.events.filter(isCyberEvent).length}
+          unitId={unitId} fresh={fresh} wide={wide} onPick={pick} clockOffset={clockOffset}
           fullMap={fullMap} onToggleFull={() => setFullMap((f) => !f)} levels={levels} onToggleLevel={toggleLevel} flyKey={flyKey}
           drawerOpen={drawer} pickMode={picking} draftLocation={reportDraft && !reportDraft.cityWide ? reportDraft.location : null}
           onMapPick={(loc) => setReportDraft((d) => ({ ...d, location: loc }))}
