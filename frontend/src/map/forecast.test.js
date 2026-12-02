@@ -41,7 +41,8 @@ describe('the forecast on the map', () => {
     expect(pill).toContain('בעוד ~26 דק׳')
     expect(pill).toContain('49%')
     expect(pill).not.toContain('כי:')                       // the why is the hover
-    expect(pillHtml(forecast[2], names)).toContain('>כבר<')
+    expect(pillHtml(forecast[2], names)).toContain('>כבר נפגע<')
+    expect(pill).toContain('ודאות 49%')
   })
   it('draws the chain once per step, only where both ends are on the map', () => {
     expect(chainEdges([forecast[0], forecast[2], forecast[1]], byId).map((e) => e.key)).toEqual(['scada>sub', 'sub>pump', 'pump>water'])
