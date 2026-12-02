@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { patch, post } from '../api'
 import { useAdvice, useElapsed } from '../hooks'
 import {
-  COMPONENT, FLAG, LEVEL_HE, RESOURCE_TYPE, SOURCE, SCOPE, agencyForType, clock, distinctCount, etaText, incidentLevel, isFree, isOpenTask, num, pct,
+  COMPONENT, FLAG, LEVEL_HE, RESOURCE_TYPE, SOURCE, SCOPE, agencyForType, clock, distinctCount, etaText, incidentLevel, incidentTitle, isFree, isOpenTask, num, pct,
   positionAge, shortUnit, thousands,
 } from '../util'
 import Connections from './Connections'
@@ -71,7 +71,8 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
   // facts; the commander can rewrite it before sending
   const [note, setNote] = useState(null)
   const area = lead?.location?.area
-  const draftText = advice?.message || `${inc.label}${area ? ` · ${area}` : ''} · ${clock(lead?.timestamp)}`
+  const title = incidentTitle(state, inc)
+  const draftText = advice?.message || `${title}${area && !title.includes(area) ? ` · ${area}` : ''} · ${clock(lead?.timestamp)}`
   const [busy, setBusy] = useState(false)
   const forward = async () => {
     if (!picked.length) return
@@ -88,7 +89,7 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
         const s = mine || viaAlt
         if (s) { used.add(s.id); await post('/tasks', { suggestion_id: s.id, forward: true, agency_id: id, note: text }) }
         else {
-          await post('/tasks', { title: aiFree?.title || recommended?.title || inc.label, priority: lvl === 'critical' ? 'critical' : 'high',
+          await post('/tasks', { title: aiFree?.title || recommended?.title || title, priority: lvl === 'critical' ? 'critical' : 'high',
             event_ids: inc.event_ids, forward: true, agency_id: id, note: text })
         }
         names.push(nameOf(id))
@@ -119,7 +120,7 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
           <button type="button" className="iconbtn" onClick={() => onStep(-1)} disabled={rank.index <= 0} aria-label="האירוע הדחוף יותר"><Icon name="prev" /></button>
           <button type="button" className="iconbtn" onClick={() => onStep(1)} disabled={rank.index >= rank.total - 1} aria-label="האירוע הבא"><Icon name="next" /></button>
         </div>
-        <h2 className="card__title">{inc.label}</h2>
+        <h2 className="card__title" title={title !== inc.label ? `בדיווח: ${inc.label}` : undefined}>{title}</h2>
         <div className="card__meta">
           <span className={`lvlword lvlword--${lvl}`}>{Math.round(inc.score)} · {LEVEL_HE[lvl]}</span>
           {lead?.location?.area && <span>{lead.location.area}</span>}
@@ -144,7 +145,7 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
         <section className="cs">
           <h3 className="cs__h cs__h--row">להעביר את הדיווח ל
             {onAskAi && (
-              <button type="button" className="linkish cs__ask" onClick={() => onAskAi(`מה חשוב לדעת עכשיו על "${inc.label}" (${inc.lead_event_id}), ולמי עוד כדאי להעביר?`)}
+              <button type="button" className="linkish cs__ask" onClick={() => onAskAi(`מה חשוב לדעת עכשיו על "${title}" (${inc.lead_event_id}), ולמי עוד כדאי להעביר?`)}
                 title="פותח את עוזר ה-AI ושואל אותו על האירוע הזה">
                 <Icon name="spark" size={12} /> שאלו את ה-AI
               </button>

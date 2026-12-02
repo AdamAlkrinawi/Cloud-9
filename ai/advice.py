@@ -27,6 +27,7 @@ Nothing here acts: the recommendation becomes a task only when the commander app
 from __future__ import annotations
 
 import json
+import re
 import time
 from typing import Callable, Dict, List, Optional
 
@@ -39,6 +40,8 @@ RESOURCE_WORDS = {
     "backup_facility": "מתקן גיבוי", "communications": "דוברות",
 }
 STEP_SECTIONS = ("צעדים מומלצים", "בדיקות והמלצות מותנות")
+# what a formal title never has: exclamation marks, calls to share, slang of a post
+INFORMAL = re.compile(r"!|תפיצו|שתפו|תשתפו|דחוף ביותר|חובה לשתף")
 PRIORITY_ORDER = {"critical": 0, "high": 1, "normal": 2}
 
 
@@ -152,6 +155,8 @@ Return JSON:
 - procedure: the id of the procedure FACTS.chosen follows (one of PROCEDURES).
 - message: if FACTS.chosen.forward_to is set, one Hebrew sentence under 30 words addressed to that body: what
   happened, where, and what is asked of it; otherwise "".
+- title: a short formal Hebrew title for this incident in the command center's log, under 10 words: what happened
+  and where, in an official register. No exclamation marks, no calls to share, no quotes from the reports.
 
 """ + RULES
 
@@ -163,8 +168,8 @@ def blind_schema() -> dict:
 
 def chosen_schema() -> dict:
     return {"type": "object", "properties": {"why": {"type": "string"}, "procedure": {"type": "string"},
-                                             "message": {"type": "string"}},
-            "required": ["why", "procedure", "message"]}
+                                             "message": {"type": "string"}, "title": {"type": "string"}},
+            "required": ["why", "procedure", "message", "title"]}
 
 
 def blind_facts(facts: dict) -> dict:
@@ -417,6 +422,10 @@ def _explain_chosen(state, incident, books, fallback, facts, types, procedures, 
     if procedure not in retrieved:
         notes.append("procedure not retrieved: {}".format(procedure))
         procedure = retrieved[0]
+    # a formal title for the incident (the reports' own words can be a social-media post): checked like any sentence,
+    # and refused if it shouts or calls to share
+    title = (answer.get("title") or "").strip()
+    title = knowledge.plain(title).strip().rstrip(".") if title and len(title) <= 90 and not INFORMAL.search(title) and ok(title) else None
     # the message to the body that gets the report: the model's draft, used only if it passes the same check
     message = (answer.get("message") or "").strip()
     message = knowledge.plain(message).strip() if message and (chosen.get("agency") or {}).get("name") and ok(message) else None
@@ -443,4 +452,5 @@ def _explain_chosen(state, incident, books, fallback, facts, types, procedures, 
         # chosen by the rule, explained by the model; and what the model picked blind (shown, never applied)
         "chosen_by": "life_first", "life_why": chosen.get("life_why"), "ai_choice": ai_choice,
         "message": message,     # the AI's draft of what to tell the body (checked), or None
+        "incident_title": title,  # a formal title for the incident (checked), or None
     }

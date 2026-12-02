@@ -158,7 +158,7 @@ class Assistant:
         (advice ai_choice: {suggestion_id, title, agrees, reason}; only where there was a real choice), and `notes`,
         the AI's checked sentence on why the first action comes first. The console uses them to say what to forward
         first, why, and where the AI would start elsewhere (shown, never applied)."""
-        picks, choices, notes = {}, {}, {}
+        picks, choices, notes, titles = {}, {}, {}, {}
         for incident in (state or {}).get("incidents", []):
             try:
                 key = incident_key(state, incident["id"])
@@ -173,8 +173,10 @@ class Assistant:
                 choices[incident["id"]] = choice
             if (advice or {}).get("source") == "ai" and option[0].get("why"):
                 notes[incident["id"]] = option[0]["why"]        # its checked sentence on why the first action comes first
+            if (advice or {}).get("incident_title"):
+                titles[incident["id"]] = advice["incident_title"]   # a formal title for the incident, checked
         return {"enabled": self.available(), "model": self.model(), "writing": self.writing,
-                "last_seconds": self.last_seconds, "picks": picks, "ai_choices": choices, "notes": notes}
+                "last_seconds": self.last_seconds, "picks": picks, "ai_choices": choices, "notes": notes, "titles": titles}
 
     # --- the briefing ------------------------------------------------------------------
 

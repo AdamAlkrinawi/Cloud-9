@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { patch, post } from '../api'
-import { LEVEL_HE, PRIORITY, RESOURCE_TYPE, SOURCE, TASK_STATUS, clock, eventLevel, incidentLevel, rankedIncidents } from '../util'
+import { LEVEL_HE, PRIORITY, RESOURCE_TYPE, SOURCE, TASK_STATUS, clock, eventLevel, incidentLevel, incidentTitle, rankedIncidents } from '../util'
 import { Icon } from './icons'
 
 const isOpen = (t) => t.status !== 'done' && t.status !== 'cancelled'
@@ -133,7 +133,7 @@ function Sheet({ stage, state, ranked, byId, current, onClose, onPick, toast }) 
       return (
         <Row key={i.id} current={current === i.id} onClick={() => onPick(i.lead_event_id)}
           lead={<span className={`row__n row__n--${lvl}`}>{Math.round(i.score)}</span>}
-          title={i.label} sub={`${i.event_ids.length === 1 ? 'דיווח אחד' : `${i.event_ids.length} דיווחים`} · ${LEVEL_HE[lvl]} · ${byId[i.lead_event_id]?.location?.area || i.id}`} />
+          title={incidentTitle(state, i)} sub={`${i.event_ids.length === 1 ? 'דיווח אחד' : `${i.event_ids.length} דיווחים`} · ${LEVEL_HE[lvl]} · ${byId[i.lead_event_id]?.location?.area || i.id}`} />
       )
     })
   } else if (stage.key === 'decide') {

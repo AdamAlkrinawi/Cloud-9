@@ -70,7 +70,7 @@ export function ArrivalList({ state, toast, onPick }) {
                 <span className="aisug__meta">{said?.time ? `${clock(said.time)} · ` : ''}{said ? (howClassified(said) || 'דיווחה שהגיעה') : 'דיווחה שהגיעה'}</span>
               </button>
               <span className="aisug__actions">
-                <button type="button" className="btn btn--sm btn--go" disabled={busy === task.id} onClick={() => answer(task, unit, true)}>במקום</button>
+                <button type="button" className="btn btn--sm" disabled={busy === task.id} onClick={() => answer(task, unit, true)}>במקום</button>
                 <button type="button" className="btn btn--sm" disabled={busy === task.id} onClick={() => answer(task, unit, false)}>עוד לא</button>
               </span>
             </li>

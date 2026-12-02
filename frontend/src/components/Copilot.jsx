@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { post } from '../api'
 import { useElapsed } from '../hooks'
-import { rankedIncidents } from '../util'
+import { incidentTitle, rankedIncidents } from '../util'
 import AiText, { RefButton, resolveRef } from './AiText'
 import { Icon, Spinner } from './icons'
 
@@ -155,8 +155,8 @@ function AiPerIncident({ state, onOpen }) {
       {list.map((i) => {
         const pick = picks[i.id]
         return (
-          <button type="button" key={i.id} className="aiinc__row" onClick={() => onOpen(i.lead_event_id, notes[i.id] || pick?.reason || i.label)}>
-            <span className="aiinc__title"><span className="num">{Math.round(i.score)}</span> {i.label}</span>
+          <button type="button" key={i.id} className="aiinc__row" onClick={() => onOpen(i.lead_event_id, notes[i.id] || pick?.reason || incidentTitle(state, i))}>
+            <span className="aiinc__title"><span className="num">{Math.round(i.score)}</span> {incidentTitle(state, i)}</span>
             {notes[i.id] && <span className="aiinc__note">{notes[i.id]}</span>}
             {pick && <span className={`aiinc__pick${pick.agrees ? '' : ' is-diff'}`}>{pick.agrees ? 'בבחירה עיוורת: מסכים עם ההמלצה' : `בבחירה עיוורת היה מתחיל ב: ${pick.title}`}</span>}
           </button>

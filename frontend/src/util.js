@@ -162,3 +162,27 @@ export function worldClockText(state) {
   const at = state?.clock?.latest || state?.generated_at
   return clock(at)
 }
+
+// ------------------------------------------------------------------ an incident's title, in a formal register
+// The incident's label is its lead report's words, and a lead report can be a social-media post ("...תפיצו!!").
+// Shown: the local AI's formal title (state.assistant.titles, checked like any AI sentence); until it wrote one, the
+// title of the incident's most trustworthy report (verified first, then official sources), without exclamation marks
+// or calls to share. The reports' own words stay in the reports.
+const SOURCE_TRUST = { police: 6, field_team: 6, soc: 5, gsoc: 5, infrastructure: 4, iot: 4, communications: 3, municipal_hotline: 2, social_media: 1 }
+export function formalText(t) {
+  return String(t || '')
+    .replace(/[,،\s]*(תפיצו|שתפו|תשתפו|דחוף לשתף)[^,]*$/u, '')
+    .replace(/!+/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/[\s,]+$/u, '')
+    .trim()
+}
+export function incidentTitle(state, inc) {
+  if (!inc) return ''
+  const ai = state.assistant?.titles?.[inc.id]
+  if (ai) return ai
+  const evs = inc.event_ids.map((id) => state.events.find((e) => e.id === id)).filter(Boolean)
+  const best = [...evs].sort((a, b) => (Number(!!b.verified) - Number(!!a.verified))
+    || ((SOURCE_TRUST[b.source] || 0) - (SOURCE_TRUST[a.source] || 0)) || ((b.source_reliability || 0) - (a.source_reliability || 0)))[0]
+  return formalText(best?.title || inc.label) || inc.label
+}

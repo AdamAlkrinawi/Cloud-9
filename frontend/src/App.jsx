@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { API, connectLive, get, post } from './api'
 import { useBriefing, useToasts } from './hooks'
-import { clock, eventLevel, incidentLevel, minutesSince, rankedIncidents, thousands, worldClockText } from './util'
+import { clock, eventLevel, incidentLevel, incidentTitle, minutesSince, rankedIncidents, thousands, worldClockText } from './util'
 import { cyberView, isCyberEvent } from './cyber'
 import { ArrivalList } from './components/ArrivalPrompt'
 import Compare from './components/Compare'
@@ -320,7 +320,7 @@ export default function App() {
   const suggestionsBox = (
     <>
       <ArrivalList state={state} toast={toast} onPick={openEvent} />
-      <AiSuggestions items={nudges} onForward={forwardNow} onOpen={openIncident} onSnooze={snooze} />
+      <AiSuggestions state={state} items={nudges} onForward={forwardNow} onOpen={openIncident} onSnooze={snooze} />
     </>
   )
 
@@ -350,7 +350,11 @@ export default function App() {
         <div className="brand">
           <span className="brand__logo" aria-hidden="true"><span className="brand__mark" /></span>
           <span className="brand__titles">
-            <b className="brand__name">CLOUD-9</b>
+            <b className="brand__name">CLOUD-9
+              <i className={`brand__dot brand__dot--${conn === 'live' ? 'on' : conn === 'fixture' ? 'file' : 'off'}`} role="status"
+                title={conn === 'live' ? 'מחובר לשרת: כל שינוי מגיע מיד' : conn === 'fixture' ? 'תצוגה מקובץ מצב' : 'מתחבר לשרת…'}
+                aria-label={conn === 'live' ? 'מחובר' : conn === 'fixture' ? 'קובץ מצב' : 'מתחבר'} />
+            </b>
             <span className="brand__sub">UNIFIED EMERGENCY COMMAND CENTER</span>
           </span>
         </div>
@@ -368,9 +372,6 @@ export default function App() {
         )}
         <div className="hud__status">
           {state.city?.name && <span className="brand__city" title="העיר שעל המפה">{state.city.name}</span>}
-          <span className={`brand__live${conn === 'live' ? ' is-on' : ''}`} title={conn === 'live' ? 'מחובר לשרת: כל שינוי מגיע מיד' : undefined}>
-            <i />{conn === 'live' ? 'חי' : conn === 'fixture' ? 'קובץ מצב' : 'מתחבר'}
-          </span>
           <span className="hud__clock hud__clock--world" title="שעת המידע האחרון שהתקבל (דיווח, קשר או מיקום של יחידה), בשעון העולם">
             <small>דיווח אחרון</small><WorldClock state={state} />
           </span>
@@ -412,7 +413,7 @@ export default function App() {
 
       <div className="mapwrap">
         <MapCanvas state={mapState} incident={mapTab === 'cyber' && !mapState.incidents.some((i) => i.id === inc?.id) ? null : inc}
-          domain={mapTab} onDomain={(t) => { setMapTab(t); if (t === 'cyber') { setFullMap(false); setDock('cyber') } }}
+          domain={mapTab} onDomain={setMapTab}
           cyberCount={state.events.filter(isCyberEvent).length}
           unitId={unitId} fresh={fresh} wide={wide} onPick={pick} clockOffset={clockOffset}
           fullMap={fullMap} onToggleFull={() => setFullMap((f) => !f)} levels={levels} onToggleLevel={toggleLevel} flyKey={flyKey}
@@ -492,7 +493,7 @@ export default function App() {
         ))}
         {newcomerInc && (
           <Floating title="חשד חדש" tone="critical" icon="alert" onClose={() => setNewcomer(null)}>
-            <p className="float__text"><b>{newcomerInc.label}</b> · ציון <span className="num">{Math.round(newcomerInc.score)}</span></p>
+            <p className="float__text"><b>{incidentTitle(state, newcomerInc)}</b> · ציון <span className="num">{Math.round(newcomerInc.score)}</span></p>
             <div className="float__actions">
               <button type="button" className="btn btn--sm btn--go" onClick={() => { setSelected(newcomerInc.id); setFollow(false); setNewcomer(null); setDrawer(true) }}>פתיחה</button>
               <button type="button" className="btn btn--sm" onClick={() => { setCompare(newcomerInc.id); setModels(false) }}>השוואה לאירוע הפתוח</button>
