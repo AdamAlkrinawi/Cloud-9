@@ -145,7 +145,8 @@
       { "name": "אירוע ביטחוני בעומס קהל", "event_ids": ["E4", "E5", "E7"], "reason": "אותו מקום; E7 עלול להחמיר את הפינוי ומחייב תגובת דוברות" }
     ],
     "standalone": ["E6"],
-    "top_priority_order": ["E5", "E3", "E7", "E6", "E1"],
+    "top_priority_order": ["E5", "E2", "E3", "E7", "E6"],
+    "priority_note": "E2 עלה למקום השני (החלטה D8): מתקפת הסייבר כבר זוהתה על ידי ה-SOC, והיא הסיבה לנפילת המוקד (E3) ומאיימת גם על מערכת ההודעות לתושבים. מתקפה מסוכנת כמו השירותים שהיא יכולה להפיל.",
     "forecast_30_min": [
       "אם המשאבה בשכונה ד׳ לא תקבל חשמל יציב: פגיעה באספקת המים ל-18,000 תושבים",
       "כל עוד המוקד מושבת, דיווחי תושבים על האירוע הביטחוני לא מגיעים"
@@ -153,8 +154,9 @@
     "critical_tasks": [
       { "task": "הפעלת צוותי שטח ופינוי הכיכר", "suggested_resource": "res-security-1" },
       { "task": "העברת המוקד לקווים חלופיים", "suggested_resource": "res-backup-hotline" },
-      { "task": "הכחשה רשמית של ההודעה המזויפת", "suggested_resource": "res-spokesperson" },
-      { "task": "הצבת גנרטור ליד המשאבה בשכונה ד׳", "suggested_resource": "res-generator-d" }
+      { "task": "אימות ההודעה; תיקון רשמי רק אחרי אימות", "suggested_resource": "res-spokesperson" },
+      { "task": "הצבת גנרטור ליד המשאבה בשכונה ד׳", "suggested_resource": "res-generator-d" },
+      { "task": "בלימת הכופרה: בידוד שירות הטלפוניה בענן בתיאום ה-SOC", "suggested_resource": "res-it" }
     ],
     "decision_options": [
       {

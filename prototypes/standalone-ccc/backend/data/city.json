@@ -1,0 +1,54 @@
+{
+  "name": "רמת-אופק",
+  "note": "עיר בדיונית לצורכי סימולציה בלבד",
+  "map": {"width": 1000, "height": 640},
+  "districts": [
+    {"id": "north", "name": "צפון", "x": 120, "y": 40, "w": 420, "h": 200},
+    {"id": "east", "name": "שכונת המזרח", "x": 700, "y": 150, "w": 260, "h": 240},
+    {"id": "center", "name": "מרכז העיר", "x": 330, "y": 240, "w": 340, "h": 220},
+    {"id": "south", "name": "דרום", "x": 520, "y": 440, "w": 340, "h": 170},
+    {"id": "west", "name": "מערב ואזור המים", "x": 60, "y": 380, "w": 300, "h": 230}
+  ],
+  "sectors": {
+    "power": {"name": "חשמל", "icon": "⚡"},
+    "comms": {"name": "תקשורת", "icon": "📡"},
+    "it": {"name": "מחשוב עירוני", "icon": "🖥"},
+    "traffic": {"name": "תנועה", "icon": "🚦"},
+    "water": {"name": "מים", "icon": "💧"},
+    "health": {"name": "בריאות", "icon": "✚"},
+    "emergency": {"name": "חירום", "icon": "🚨"},
+    "weather": {"name": "מזג אוויר", "icon": "☀"}
+  },
+  "assets": [
+    {"id": "PWR-N", "name": "תחנת משנה צפון", "sector": "power", "x": 300, "y": 120, "district": "north", "criticality": 5, "population": 60000},
+    {"id": "PWR-S", "name": "תחנת משנה דרום", "sector": "power", "x": 640, "y": 540, "district": "south", "criticality": 5, "population": 55000},
+    {"id": "MUNI-NET", "name": "רשת המחשוב העירונית", "sector": "it", "x": 470, "y": 290, "district": "center", "criticality": 4, "population": 20000},
+    {"id": "COM-E", "name": "מתג תקשורת – שכונת המזרח", "sector": "comms", "x": 810, "y": 250, "district": "east", "criticality": 3, "population": 18000},
+    {"id": "TRF-CTRL", "name": "בקר הרמזורים המרכזי", "sector": "traffic", "x": 420, "y": 370, "district": "center", "criticality": 4, "population": 30000},
+    {"id": "TRF-J1", "name": "צומת הרצל–העצמאות", "sector": "traffic", "x": 350, "y": 430, "district": "center", "criticality": 3, "population": 8000},
+    {"id": "TRF-J2", "name": "צומת שדרות הנשיא", "sector": "traffic", "x": 570, "y": 230, "district": "center", "criticality": 3, "population": 8000},
+    {"id": "CALL-106", "name": "מוקד עירוני 106", "sector": "emergency", "x": 540, "y": 340, "district": "center", "criticality": 4, "population": 40000},
+    {"id": "EMS-DISP", "name": "תיאום ושיגור כוחות חירום", "sector": "emergency", "x": 600, "y": 410, "district": "center", "criticality": 5, "population": 120000},
+    {"id": "WTR-SCADA", "name": "מערכת בקרת המים (SCADA)", "sector": "water", "x": 260, "y": 470, "district": "west", "criticality": 5, "population": 0},
+    {"id": "WTR-PUMP", "name": "תחנת השאיבה הראשית", "sector": "water", "x": 170, "y": 550, "district": "west", "criticality": 5, "population": 120000},
+    {"id": "HOSP", "name": "מרכז רפואי אופק", "sector": "health", "x": 740, "y": 450, "district": "south", "criticality": 5, "population": 50000},
+    {"id": "CLINIC-E", "name": "מרפאה אזורית מזרח", "sector": "health", "x": 880, "y": 340, "district": "east", "criticality": 3, "population": 12000}
+  ],
+  "edges": [
+    {"from": "PWR-N", "to": "MUNI-NET", "kind": "power", "delay": 5, "prob": 0.9, "label": "הזנת חשמל"},
+    {"from": "PWR-N", "to": "COM-E", "kind": "power", "delay": 10, "prob": 0.9, "label": "הזנת חשמל"},
+    {"from": "PWR-S", "to": "WTR-PUMP", "kind": "power", "delay": 15, "prob": 0.85, "label": "הזנת חשמל"},
+    {"from": "PWR-S", "to": "HOSP", "kind": "power", "delay": 20, "prob": 0.6, "label": "הזנת חשמל (יש גנרטור)"},
+    {"from": "MUNI-NET", "to": "COM-E", "kind": "network", "delay": 5, "prob": 0.8, "label": "רשת ניהול"},
+    {"from": "MUNI-NET", "to": "TRF-CTRL", "kind": "network", "delay": 13, "prob": 0.85, "label": "רשת ניהול רמזורים"},
+    {"from": "MUNI-NET", "to": "CALL-106", "kind": "network", "delay": 23, "prob": 0.8, "label": "מערכות המוקד"},
+    {"from": "MUNI-NET", "to": "WTR-SCADA", "kind": "network", "delay": 38, "prob": 0.7, "label": "חיבור IT–OT למים"},
+    {"from": "TRF-CTRL", "to": "TRF-J1", "kind": "control", "delay": 2, "prob": 0.95, "label": "שליטה בצומת"},
+    {"from": "TRF-CTRL", "to": "TRF-J2", "kind": "control", "delay": 2, "prob": 0.95, "label": "שליטה בצומת"},
+    {"from": "TRF-J1", "to": "EMS-DISP", "kind": "routing", "delay": 12, "prob": 0.6, "label": "צירי פינוי"},
+    {"from": "CALL-106", "to": "EMS-DISP", "kind": "coordination", "delay": 15, "prob": 0.7, "label": "קליטת קריאות"},
+    {"from": "WTR-SCADA", "to": "WTR-PUMP", "kind": "control", "delay": 8, "prob": 0.8, "label": "בקרת משאבות"},
+    {"from": "WTR-PUMP", "to": "HOSP", "kind": "water", "delay": 25, "prob": 0.7, "label": "אספקת מים"},
+    {"from": "COM-E", "to": "CLINIC-E", "kind": "comms", "delay": 15, "prob": 0.7, "label": "קישוריות"}
+  ]
+}

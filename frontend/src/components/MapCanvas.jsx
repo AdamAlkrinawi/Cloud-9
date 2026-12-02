@@ -1,0 +1,338 @@
+import { useEffect, useRef, useState } from 'react'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import { useMapData } from '../hooks'
+import { VectorCity, vectorShapes } from '../map/vectorCity'
+import {
+  LEVEL_HE, LEVEL_RANK, PHASE, RESOURCE_STATUS, RESOURCE_TYPE, SOURCE, STALE_AFTER_S, clock, eventLevel, etaText,
+  positionAge, restOfRoute, shortUnit, taskOfUnit,
+} from '../util'
+import { RESOURCE_ICON, serviceIcon, svgIcon } from './icons'
+
+// The city is the screen: the real street map (OpenStreetMap), darkened so that only danger has colour.
+// Each report is a pin: red = critical, amber = high, white = the rest. Every unit is on the map too: at its
+// base, on its way (moving along the streets of its route, minutes left), reported there (waiting for the
+// commander), or at the scene working. The incident on the decision card is in focus: its pins, the building
+// a report names, the services it hits. Nothing is computed here: it is the state, drawn.
+
+const OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+const OSM_ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+const LOCAL_ATTRIBUTION = '© OpenStreetMap contributors (ODbL)'
+const HEX = { critical: '#ff4b4b', high: '#f2a33a', medium: '#c9ccd2', low: '#c9ccd2' }
+const CLOSED = new Set(['resolved', 'false_alarm'])
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))
+const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const km = (a, b) => {
+  const k = Math.cos(((a.lat + b.lat) / 2) * Math.PI / 180)
+  return Math.hypot((a.lng - b.lng) * 111.32 * k, (a.lat - b.lat) * 110.54)
+}
+
+// what the floating card and rail cover, so a framed place is never hidden under them
+function padding(wide) {
+  // the panels are docked beside the map, not over it: only keep the place off the edges
+  return wide ? { paddingTopLeft: [70, 90], paddingBottomRight: [70, 70] } : { paddingTopLeft: [40, 40], paddingBottomRight: [40, 40] }
+}
+
+function tipFor(e, lvl) {
+  return `<div class="tip" dir="rtl"><b>${esc(e.id)} · ${Math.round(e.risk?.score ?? 0)} ${LEVEL_HE[lvl]}</b>`
+    + `<div>${esc(e.title)}</div><span>${esc(SOURCE[e.source] || e.source)} · ${clock(e.timestamp)}${e.location?.area ? ` · ${esc(e.location.area)}` : ''}</span></div>`
+}
+
+function unitTip(r, task) {
+  const f = task?.field
+  const what = f ? `${PHASE[f.phase]?.he || f.phase}${f.to?.name ? ` · אל ${esc(f.to.name)}` : ''}` : (RESOURCE_STATUS[r.status]?.he || r.status)
+  return `<div class="tip" dir="rtl"><b>${esc(r.name)}</b><div>${what}</div>`
+    + `<span>${esc(RESOURCE_TYPE[r.type] || r.type)}${r.base ? ` · בסיס: ${esc(r.base)}` : ''}${task ? ` · ${esc(task.id)}: ${esc(task.title)}` : ''}</span></div>`
+}
+
+// A unit is drawn where it last reported its position (resources[].position), or at its base if it never did.
+// Nothing is moved in between: between two reports the marker only glides to the new point (display smoothing).
+function glide(m, to) {
+  const from = m.getLatLng()
+  if (!from || (from.lat === 0 && from.lng === 0) || (Math.abs(from.lat - to[0]) + Math.abs(from.lng - to[1])) > 0.05) { m.setLatLng(to); return }
+  const t0 = performance.now(), ms = 700
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / ms)
+    m.setLatLng([from.lat + (to[0] - from.lat) * k, from.lng + (to[1] - from.lng) * k])
+    if (k < 1) requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+}
+
+function placeUnit(u, offset) {
+  const { r, field } = u
+  const phase = field?.phase || 'idle'
+  const at = r.position ? [r.position.lat, r.position.lng] : r.location ? [r.location.lat, r.location.lng]
+    : field?.to ? [field.to.lat, field.to.lng] : null
+  if (!at) return
+  const key = at.join(',')
+  if (u.at !== key) { glide(u.m, at); u.at = key }
+  const ahead = (phase === 'dispatched' || phase === 'en_route') && field?.route?.length ? restOfRoute(field.route, at) : []
+  u.line.setLatLngs(ahead.length > 1 ? ahead : [])
+  const small = u.m.getElement()?.querySelector('.unit__tag small')
+  if (small) {
+    const age = positionAge(r, offset)
+    const old = (phase === 'en_route' || phase === 'dispatched') && age != null && age > STALE_AFTER_S ? ` · מיקום מלפני ${Math.round(age)} ש׳` : ''
+    small.textContent = (phase === 'en_route'
+      ? (field.eta_left_minutes != null ? `בדרך · ~${field.eta_left_minutes} דק׳` : 'בדרך')
+      : PHASE[phase]?.short || '') + old
+  }
+}
+
+export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick, clockOffset = 0 }) {
+  const elRef = useRef(null)
+  const mapRef = useRef(null)
+  const layers = useRef(null)
+  const pins = useRef(new Map())
+  const units = useRef(new Map())
+  const offset = useRef(clockOffset)
+  offset.current = clockOffset
+  const pick = useRef(onPick)
+  pick.current = onPick
+  const framed = useRef(null)
+  const lastFresh = useRef(null)
+  const [ready, setReady] = useState(false)
+  const [tilesFailed, setTilesFailed] = useState(false)
+
+  const events = state.events || []
+  const mapData = useMapData(state.city?.map || (tilesFailed || events.some((e) => e.raw?.osm_building) ? 'maps/beersheva.json' : null))
+
+  // ---------------------------------------------------------------- the map, once
+  useEffect(() => {
+    const c = state.city?.center || { lat: 31.2518, lng: 34.7913 }
+    const map = L.map(elRef.current, { zoomControl: false, zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 110, minZoom: 10, maxZoom: 19 })
+      .setView([c.lat, c.lng], 14)
+    map.attributionControl.setPrefix(false)
+    map.attributionControl.setPosition('bottomleft')
+    const osm = L.tileLayer(OSM_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION, className: 'tiles-osm' }).addTo(map)
+    let loaded = 0, failed = 0
+    osm.on('tileload', () => { loaded++; setTilesFailed(false) })        // slow, not gone: back to the street map
+    osm.on('tileerror', () => { failed++; if (!loaded && failed >= 3) setTilesFailed(true) })
+    const timer = setTimeout(() => { if (!loaded) setTilesFailed(true) }, 9000)
+    if (navigator.onLine === false) setTilesFailed(true)
+    layers.current = {
+      osm,
+      local: new VectorCity({ attribution: LOCAL_ATTRIBUTION }),
+      footprints: L.layerGroup().addTo(map),
+      route: L.layerGroup().addTo(map),
+      routes: L.layerGroup().addTo(map),
+      services: L.layerGroup().addTo(map),
+      units: L.layerGroup().addTo(map),
+      pins: L.layerGroup().addTo(map),
+    }
+    mapRef.current = map
+    const ro = new ResizeObserver(() => map.invalidateSize())
+    ro.observe(elRef.current)
+    setReady(true)
+    // units on their way move a little every quarter second
+    // only to age the "position from N seconds ago" note; positions themselves come with the state
+    const tick = setInterval(() => { for (const u of units.current.values()) if (u.field) placeUnit(u, offset.current) }, 5000)
+    return () => {
+      clearTimeout(timer); clearInterval(tick); ro.disconnect(); map.remove()
+      mapRef.current = null; layers.current = null; pins.current = new Map(); units.current = new Map()
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---------------------------------------------------------------- no internet: the city from the local file
+  useEffect(() => {
+    const map = mapRef.current, g = layers.current
+    if (!map || !g) return
+    // the local map goes on top while the street tiles fail; the tile layer stays, so it can recover
+    if (tilesFailed) {
+      g.local.addTo(map)
+      if (mapData) g.local.setShapes(vectorShapes(mapData))
+    } else if (map.hasLayer(g.local)) map.removeLayer(g.local)
+  }, [tilesFailed, mapData, ready])
+
+  // ---------------------------------------------------------------- frame the whole city when the scenario changes
+  const fitCity = () => {
+    const map = mapRef.current
+    if (!map) return
+    const pts = [...(state.services || []), ...(state.resources || []), ...events].filter((x) => x.location).map((x) => [x.location.lat, x.location.lng])
+    if (pts.length) map.fitBounds(L.latLngBounds(pts), { ...padding(wide), maxZoom: 15, animate: false })
+    else if (state.city?.center) map.setView([state.city.center.lat, state.city.center.lng], 14, { animate: false })
+  }
+  useEffect(() => {
+    if (!mapRef.current || framed.current === state.scenario_id) return
+    framed.current = state.scenario_id
+    fitCity()
+  }, [state.scenario_id, ready]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---------------------------------------------------------------- draw
+  useEffect(() => {
+    const map = mapRef.current, g = layers.current
+    if (!map || !g) return
+    const byId = Object.fromEntries(events.map((e) => [e.id, e]))
+    const focus = incident ? new Set(incident.event_ids) : null
+    // reports whose incident has a unit at the scene, working: "בביצוע" on the map
+    const handled = new Set((state.tasks || []).filter((t) => t.status === 'in_progress' && t.field?.phase === 'on_scene')
+      .flatMap((t) => (state.incidents.find((i) => i.event_ids.some((x) => t.event_ids.includes(x)))?.event_ids || t.event_ids)))
+    const lead = incident ? byId[incident.lead_event_id] : null
+
+    // ---- pins
+    const seen = new Set()
+    const located = events.filter((e) => e.location)
+    located.forEach((e) => {
+      seen.add(e.id)
+      const lvl = eventLevel(e)
+      let pin = pins.current.get(e.id)
+      if (!pin) {
+        const icon = L.divIcon({ className: 'pin-anchor', iconSize: [0, 0], html: '<div class="pin"><i class="pin__ring"></i><b class="pin__dot"></b><span class="pin__tag" dir="rtl"></span></div>' })
+        const m = L.marker([e.location.lat, e.location.lng], { icon, riseOnHover: true, keyboard: true })
+        m.bindTooltip('', { direction: 'top', offset: [0, -14], className: 'map-tip', opacity: 1 })
+        m.on('click', () => pick.current?.(e.id))
+        m.addTo(g.pins)
+        pin = { m, tip: null, lat: e.location.lat, lng: e.location.lng }
+        pins.current.set(e.id, pin)
+      }
+      const root = pin.m.getElement()?.firstChild
+      if (root) {
+        Object.keys(LEVEL_HE).forEach((k) => root.classList.toggle(`pin--${k}`, k === lvl))
+        root.classList.toggle('is-focus', !!focus?.has(e.id))
+        root.classList.toggle('is-dim', (!!focus && !focus.has(e.id)) || CLOSED.has(e.status))
+        root.classList.toggle('is-lead', !!lead && lead.id === e.id)
+        root.classList.toggle('is-unverified', (e.confidence?.flags || []).length > 0)
+        root.classList.toggle('is-handled', handled.has(e.id))
+        if (lead && lead.id === e.id) root.querySelector('.pin__tag').textContent = `${e.id} · ${Math.round(e.risk?.score ?? 0)}`
+      }
+      const z = (focus?.has(e.id) ? 4000 : 0) + LEVEL_RANK[lvl] * 1000 + Math.round(e.risk?.score || 0)
+      pin.m.setZIndexOffset(z)
+      const tip = tipFor(e, lvl)
+      if (pin.tip !== tip) { pin.m.setTooltipContent(tip); pin.tip = tip }
+      if (pin.lat !== e.location.lat || pin.lng !== e.location.lng) {
+        pin.m.setLatLng([e.location.lat, e.location.lng]); pin.lat = e.location.lat; pin.lng = e.location.lng
+      }
+    })
+    for (const [id, pin] of pins.current) if (!seen.has(id)) { g.pins.removeLayer(pin.m); pins.current.delete(id) }
+
+    // ---- a report just arrived: it bursts
+    if (fresh && fresh.key !== lastFresh.current) {
+      lastFresh.current = fresh.key
+      if (!reducedMotion()) {
+        fresh.ids.forEach((id) => {
+          const root = pins.current.get(id)?.m.getElement()?.firstChild
+          if (!root) return
+          root.classList.remove('is-new'); void root.offsetWidth; root.classList.add('is-new')
+          setTimeout(() => root.classList.remove('is-new'), 3700)
+        })
+      }
+    }
+
+    // ---- the buildings reports name (raw.osm_building): the worst report's colour; the focus stays bright
+    g.footprints.clearLayers()
+    if (mapData) {
+      const best = new Map()
+      events.forEach((e) => {
+        const id = e.raw?.osm_building
+        if (!id || CLOSED.has(e.status)) return
+        const prev = best.get(id)
+        if (!prev || LEVEL_RANK[eventLevel(e)] > LEVEL_RANK[eventLevel(prev)]) best.set(id, e)
+      })
+      best.forEach((e, id) => {
+        const ring = mapData.building(id)
+        if (!ring) return
+        const lvl = eventLevel(e)
+        const dim = !!focus && !focus.has(e.id)
+        L.polygon(ring, { color: HEX[lvl], weight: 2, fillColor: HEX[lvl], fillOpacity: dim ? 0.15 : 0.42, opacity: dim ? 0.3 : 0.95 })
+          .bindTooltip(`<div class="tip" dir="rtl"><b>${esc(mapData.buildingName(id) || e.raw?.site || 'הבניין מהדיווח')}</b><span>${esc(e.id)}: ${esc(e.title)}</span></div>`, { sticky: true, className: 'map-tip', opacity: 1 })
+          .on('click', () => pick.current?.(e.id))
+          .addTo(g.footprints)
+      })
+    }
+
+    // ---- every unit: at its base, on its way along the streets, at the scene
+    const seenUnits = new Set()
+    ;(state.resources || []).forEach((r) => {
+      const task = taskOfUnit(state, r.id)
+      const field = task?.field?.unit_id === r.id ? task.field : null
+      if (!r.location && !field?.to) return                  // nowhere to draw it (the spokesperson, a phone line)
+      seenUnits.add(r.id)
+      let u = units.current.get(r.id)
+      if (!u) {
+        const html = `<div class="unit"><span class="unit__box">${svgIcon(RESOURCE_ICON[r.type] || 'dot', 15)}</span>`
+          + `<span class="unit__tag" dir="rtl"><b>${esc(shortUnit(r.name))}</b><small></small></span></div>`
+        const m = L.marker([0, 0], { icon: L.divIcon({ className: 'unit-anchor', iconSize: [0, 0], html }), keyboard: false, zIndexOffset: 6000 })
+        m.bindTooltip('', { direction: 'top', offset: [0, -16], className: 'map-tip', opacity: 1 })
+        m.on('click', () => { const id = units.current.get(r.id)?.task?.event_ids?.[0]; if (id) pick.current?.(id) })
+        m.addTo(g.units)
+        const line = L.polyline([], { color: '#f3f4f6', weight: 2.5, dashArray: '6 7', opacity: 0.9, interactive: false, className: 'route' }).addTo(g.routes)
+        u = { m, line }
+        units.current.set(r.id, u)
+      }
+      Object.assign(u, { r, task, field })
+      const phase = field?.phase || 'idle'
+      const root = u.m.getElement()?.firstChild
+      if (root) {
+        root.className = `unit unit--${phase}${unitId === r.id ? ' is-focus' : ''}${focus && task && task.event_ids.some((x) => focus.has(x)) ? ' is-mine' : ''}`
+      }
+      u.m.setZIndexOffset(phase === 'idle' ? 5000 : 7000)
+      u.line.setStyle({ opacity: phase === 'dispatched' ? 0.35 : 0.9 })
+      u.m.setTooltipContent(unitTip(r, task))
+      placeUnit(u, offset.current)
+    })
+    for (const [id, u] of units.current) if (!seenUnits.has(id)) { g.units.removeLayer(u.m); g.routes.removeLayer(u.line); units.current.delete(id) }
+
+    // ---- the unit the decision would send, if it is still at its base: a faint straight line to the incident
+    g.route.clearLayers()
+    const chosen = unitId ? (state.resources || []).find((r) => r.id === unitId) : null
+    if (chosen?.location && lead?.location && !taskOfUnit(state, chosen.id)) {
+      const ll = [[chosen.location.lat, chosen.location.lng], [lead.location.lat, lead.location.lng]]
+      L.polyline(ll, { color: '#f3f4f6', weight: 2, dashArray: '2 8', opacity: 0.55, interactive: false }).addTo(g.route)
+    }
+
+    // ---- the services this incident hits now, or is expected to hit
+    g.services.clearLayers()
+    if (focus) {
+      const fc = Object.fromEntries((state.forecast || []).filter((f) => f.event_ids.some((x) => focus.has(x))).map((f) => [f.service_id, f]))
+      ;(state.services || []).filter((s) => s.location && ((s.event_ids || []).some((x) => focus.has(x)) || fc[s.id])).forEach((s) => {
+        const f = fc[s.id]
+        const when = (s.event_ids || []).some((x) => focus.has(x)) ? 'נפגע' : etaText(f)
+        L.marker([s.location.lat, s.location.lng], {
+          interactive: false, keyboard: false, zIndexOffset: 8000,
+          icon: L.divIcon({ className: 'svc-anchor', iconSize: [0, 0], html: `<div class="svc"><span class="svc__box">${svgIcon(serviceIcon(s.id), 14)}</span><span class="svc__name" dir="rtl">${esc(s.name)} · <b>${esc(when)}</b></span></div>` }),
+        }).addTo(g.services)
+      })
+    }
+  }, [state, incident, unitId, fresh, mapData, ready]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---------------------------------------------------------------- fly to the incident on the card
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !incident) return undefined
+    const pts = incident.event_ids.map((id) => events.find((e) => e.id === id)).filter((e) => e?.location).map((e) => e.location)
+    if (!pts.length) { fitCity(); return undefined }      // a city-wide report (the quake itself, a network): the whole city
+    const unit = unitId ? (state.resources || []).find((r) => r.id === unitId) : null
+    if (unit?.location && km(unit.location, pts[0]) < 4) pts.push(unit.location)
+    const t = setTimeout(() => {
+      map.invalidateSize()
+      const b = L.latLngBounds(pts.map((p) => [p.lat, p.lng]))
+      const opts = { ...padding(wide), maxZoom: 16.25 }
+      if (reducedMotion()) map.fitBounds(b, { ...opts, animate: false })
+      else map.flyToBounds(b, { ...opts, duration: 0.9 })
+    }, 80)
+    return () => clearTimeout(t)
+  }, [incident?.id, unitId, wide]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const unplaced = events.filter((e) => !e.location)
+  return (
+    <div className="map">
+      <div ref={elRef} style={{ position: 'absolute', inset: 0 }} dir="ltr" />
+      <div className="map__chips">
+        <div className="legend glass" aria-label="מקרא">
+          <span><i className="dot dot--critical" /> קריטי</span>
+          <span><i className="dot dot--high" /> גבוה</span>
+          <span><i className="dot" /> אחר</span>
+        </div>
+        <button type="button" className="mapchip glass" onClick={fitCity}>כל העיר</button>
+        {unplaced.length > 0 && (
+          <div className="mapchip glass">
+            {unplaced.length === 1 ? 'דיווח אחד' : `${unplaced.length} דיווחים`} בלי מיקום:
+            {unplaced.slice(0, 4).map((e) => <button type="button" key={e.id} onClick={() => onPick(e.id)}>{e.id}</button>)}
+          </div>
+        )}
+        {tilesFailed && <div className="mapchip glass">אין חיבור לשרת המפות: מפה מקומית</div>}
+      </div>
+    </div>
+  )
+}

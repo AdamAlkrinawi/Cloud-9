@@ -19,6 +19,7 @@ from . import cascade, config as cfg, scoring
 from .grouping import ServiceGraph, build_incidents, pair_link, parse_time
 from .link_model import LinkModel
 from .semantic import DomainLexicon
+from .triage.model import TriageModel
 
 EDGE_PARAMS_FILE = Path(__file__).with_name("edge_params.json")
 
@@ -38,6 +39,8 @@ class Engine:
         if link_model == "auto":
             link_model = LinkModel.load() if cfg.USE_TRAINED_LINK_MODEL else None
         self.link_model = link_model
+        # danger learned from real 911 calls for fire / collapse / gas / rescue / traffic reports
+        self.triage = TriageModel.load() if cfg.USE_TRIAGE_MODEL else None
         self.events: Dict[str, dict] = {}       # insertion order = arrival order
         self._links: Dict[tuple, dict] = {}
         self.actions: List[dict] = []           # commander actions that are already in effect
@@ -76,6 +79,14 @@ class Engine:
 
     def _forced(self) -> Dict[str, Optional[float]]:
         return {a["service_id"]: None for a in self.actions}
+
+    def _exposure(self, event: dict) -> dict:
+        """What the event can take down: the services it hits and everything that depends on them."""
+        hit = [s for s in event.get("affected_services", []) if s in self.graph.services]
+        below = self.graph.downstream(hit)
+        levels = [self.graph.services[s].get("criticality") or 0 for s in hit + below]
+        return {"service_ids": hit + below, "criticality": max(levels or [0]),
+                "dependent_names": [self.graph.name(s) for s in below]}
 
     # --- output --------------------------------------------------------------------
 
@@ -128,13 +139,35 @@ class Engine:
         forecast = cascade.forecast(self.graph, direct, {k: v["value"] for k, v in conf.items()},
                                     self.edge_overrides, forced_ok=forced)
 
+        # copies of one report (duplicate links) count once: ten identical posts are one report
+        copy_of = {e["id"]: e["id"] for e in events}
+
+        def root(eid):
+            while copy_of[eid] != eid:
+                copy_of[eid] = copy_of[copy_of[eid]]
+                eid = copy_of[eid]
+            return eid
+
+        for link in links:
+            if link["linked"] and link["kind"] == "duplicate":
+                copy_of[root(link["a"])] = root(link["b"])
+        copies: Dict[str, List[str]] = {}
+        for event in events:
+            copies.setdefault(root(event["id"]), []).append(event["id"])
+        for members in copies.values():
+            weak = [m for m in members
+                    if float(self.events[m].get("source_reliability", 0.5)) <= cfg.FLOOD_MAX_RELIABILITY]
+            if len(members) >= cfg.FLOOD_MIN_COPIES and len(weak) >= cfg.FLOOD_MIN_COPIES:
+                for m in members:
+                    conf[m]["flags"].append("suspected_flooding")
+
         growth: Dict[str, float] = {}
         for group in groups:
-            recent = sum(
-                1 for eid in group
+            recent = len({
+                root(eid) for eid in group
                 if scoring.is_active(self.events[eid]) and
                 (now_dt - parse_time(self.events[eid]["timestamp"])).total_seconds() / 60
-                <= cfg.GROWTH_WINDOW_MIN)
+                <= cfg.GROWTH_WINDOW_MIN})
             for eid in group:
                 growth[eid] = scoring.incident_growth(recent)
 
@@ -155,7 +188,9 @@ class Engine:
                 "duplicate_of": duplicates,
                 "confidence": conf[eid],
                 "risk": scoring.risk(event, self.graph.services, self.city_population, conf[eid],
-                                     growth[eid], scoring.cascade_pressure(eid, forecast)),
+                                     growth[eid], scoring.cascade_pressure(eid, forecast),
+                                     self._exposure(event),
+                                     self.triage.assess(event) if self.triage else None),
             })
         by_id = {e["id"]: e for e in out_events}
         priority = sorted(by_id, key=lambda i: -by_id[i]["risk"]["score"])

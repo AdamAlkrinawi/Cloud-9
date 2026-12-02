@@ -29,7 +29,8 @@ def _pick_resource(rule: dict, resources: Dict[str, dict], taken: set, near: Opt
     if not candidates:
         return None
     if near:
-        candidates.sort(key=lambda r: distance_m(near, r["location"]) if r.get("location") else 1e9)
+        # where the unit is now (its last reported position), else its base
+        candidates.sort(key=lambda r: distance_m(near, r.get("position") or r["location"]) if (r.get("position") or r.get("location")) else 1e9)
     return candidates[0]["id"]
 
 
@@ -46,6 +47,13 @@ def suggest(state: dict, resources: Dict[str, dict], tasks: List[dict], what_if=
     services = {s["id"]: s for s in state["services"]}
     handled = {t.get("suggestion_id") for t in tasks if t.get("status") != "cancelled"}
 
+    # services only forecast to be hit: the events that start the chain stand behind the rule
+    forecast_events = {f["service_id"]: f["event_ids"] for f in state.get("forecast", [])}
+
+    def says(event: dict, keywords: List[str]) -> bool:
+        text = "{} {}".format(event.get("title") or "", event.get("description") or "")
+        return any(k in text for k in keywords)
+
     found: List[dict] = []
     for rule in rules:
         when = rule["when"]
@@ -54,7 +62,9 @@ def suggest(state: dict, resources: Dict[str, dict], tasks: List[dict], what_if=
             by_incident: Dict[str, List[dict]] = {}
             for event in active.values():
                 if (event.get("category") == when["category"]
-                        and (event.get("severity_reported") or 3) >= when.get("min_severity", 1)):
+                        and (event.get("severity_reported") or 3) >= when.get("min_severity", 1)
+                        and ("keywords" not in when or says(event, when["keywords"]))
+                        and "suspected_prompt_injection" not in event.get("confidence", {}).get("flags", [])):
                     by_incident.setdefault(event["incident_id"], []).append(event)
             for incident_id, matched in by_incident.items():
                 matched.sort(key=lambda e: -e["risk"]["score"])
@@ -67,14 +77,17 @@ def suggest(state: dict, resources: Dict[str, dict], tasks: List[dict], what_if=
         elif "service_id" in when:
             service = services.get(when["service_id"])
             if service and service["status"] in when.get("status", ["degraded", "down"]):
-                related = [events[i] for i in service.get("event_ids", []) if i in active]
+                ids = service.get("event_ids") or (
+                    forecast_events.get(service["id"], []) if service["status"] == "at_risk" else [])
+                related = [events[i] for i in ids if i in active]
                 if not related:
                     continue
                 related.sort(key=lambda e: -e["risk"]["score"])
                 found.append({
                     "id": "{}:{}".format(rule["id"], service["id"]), "rule": rule, "lead": related[0],
                     "event_ids": [e["id"] for e in related],
-                    "reason": "{}: {}".format(service["name"], "מושבת" if service["status"] == "down" else "פגוע"),
+                    "reason": "{}: {}".format(service["name"], {"down": "מושבת", "degraded": "פגוע",
+                                                                 "at_risk": "צפוי להיפגע"}[service["status"]]),
                 })
 
     found = [f for f in found if f["id"] not in handled]
@@ -86,12 +99,19 @@ def suggest(state: dict, resources: Dict[str, dict], tasks: List[dict], what_if=
     for item in found:
         rule, lead = item["rule"], item["lead"]
         place = (lead.get("location") or {}).get("area") or "האזור"
+        hit = []
+        for event_id in item["event_ids"]:
+            for service_id in events[event_id].get("affected_services") or []:
+                name = services.get(service_id, {}).get("name")
+                if name and name not in hit:
+                    hit.append(name)
+        service = ", ".join(hit) or "המערכת המותקפת"
         resource_id = _pick_resource(rule, resources, taken, lead.get("location"))
         if resource_id:
             taken.add(resource_id)
         suggestion = {
             "id": item["id"],
-            "title": rule["title"].format(place=place),
+            "title": rule["title"].format(place=place, service=service),
             "priority": rule.get("priority", "normal"),
             "event_ids": item["event_ids"],
             "reason": item["reason"],

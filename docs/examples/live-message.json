@@ -4,11 +4,59 @@
   "state": {
     "generated_at": "2026-12-03T10:19:00+02:00",
     "scenario_id": "scenario-1020",
+    "city": {
+      "name": "עיר הדגמה",
+      "center": {
+        "lat": 31.252,
+        "lng": 34.791
+      },
+      "population": 210000,
+      "map": null
+    },
     "priority": [
-      "E1",
-      "E2"
+      "E2",
+      "E1"
     ],
     "events": [
+      {
+        "id": "E2",
+        "timestamp": "2026-12-03T10:19:00+02:00",
+        "source": "soc",
+        "source_reliability": 0.9,
+        "category": "cyber",
+        "title": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן",
+        "description": "ה-SOC מדווח על פעילות הצפנה חשודה אצל ספק הטלפוניה. נתיב הכניסה בבדיקה.",
+        "affected_services": [
+          "svc-telephony"
+        ],
+        "severity_reported": 4,
+        "verified": true,
+        "status": "new",
+        "related_event_ids": [
+          "E1"
+        ],
+        "incident_id": "INC-E1",
+        "duplicate_of": [],
+        "confidence": {
+          "value": 0.97,
+          "base": 0.97,
+          "corroborated_by": [],
+          "flags": []
+        },
+        "risk": {
+          "score": 84.5,
+          "level": "critical",
+          "components": {
+            "criticality": 80.0,
+            "life_safety": 80.0,
+            "population": 100.0,
+            "trend": 72.0,
+            "certainty": 97.0
+          },
+          "explanation": "ציון 84: בעיקר קריטיות השירות 80 וסכנת חיים וביטחון 80. מתקפה על שירות שתלויים בו: מוקד עירוני, מערכת הודעות לתושבים. צפויה פגיעה בשירות נוסף.",
+          "real_data": null
+        }
+      },
       {
         "id": "E1",
         "timestamp": "2026-12-03T10:18:00+02:00",
@@ -43,6 +91,7 @@
         },
         "risk": {
           "score": 60.5,
+          "level": "high",
           "components": {
             "criticality": 80.0,
             "life_safety": 18.0,
@@ -50,44 +99,8 @@
             "trend": 39.3,
             "certainty": 94.0
           },
-          "explanation": "ציון 61: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 84. האירוע חלק מתקרית שמתרחבת."
-        }
-      },
-      {
-        "id": "E2",
-        "timestamp": "2026-12-03T10:19:00+02:00",
-        "source": "soc",
-        "source_reliability": 0.9,
-        "category": "cyber",
-        "title": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן",
-        "description": "ה-SOC מדווח על פעילות הצפנה חשודה אצל ספק הטלפוניה. נתיב הכניסה בבדיקה.",
-        "affected_services": [
-          "svc-telephony"
-        ],
-        "severity_reported": 4,
-        "verified": true,
-        "status": "new",
-        "related_event_ids": [
-          "E1"
-        ],
-        "incident_id": "INC-E1",
-        "duplicate_of": [],
-        "confidence": {
-          "value": 0.97,
-          "base": 0.97,
-          "corroborated_by": [],
-          "flags": []
-        },
-        "risk": {
-          "score": 51.7,
-          "components": {
-            "criticality": 80.0,
-            "life_safety": 16.0,
-            "population": 16.0,
-            "trend": 72.0,
-            "certainty": 97.0
-          },
-          "explanation": "ציון 52: בעיקר קריטיות השירות 80 ומגמת הידרדרות 72. צפויה פגיעה בשירות נוסף."
+          "explanation": "ציון 61: בעיקר קריטיות השירות 80 ואוכלוסייה מושפעת 84. האירוע חלק מתקרית שמתרחבת.",
+          "real_data": null
         }
       }
     ],
@@ -98,9 +111,9 @@
           "E1",
           "E2"
         ],
-        "lead_event_id": "E1",
-        "label": "תקלה ברשת התקשורת העירונית בצפון",
-        "score": 60.5,
+        "lead_event_id": "E2",
+        "label": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן",
+        "score": 84.5,
         "standalone": false,
         "explanation": "תוכן דומה (telecom)",
         "links": [
@@ -327,6 +340,44 @@
     ],
     "suggested_tasks": [
       {
+        "id": "hotline-backup:svc-hotline",
+        "title": "העברת המוקד לקווים חלופיים",
+        "priority": "critical",
+        "event_ids": [
+          "E2"
+        ],
+        "reason": "מוקד עירוני: צפוי להיפגע",
+        "suggested_resource_id": "res-backup-hotline",
+        "suggested_resource_name": "מוקד חלופי (קווי טלפון רגילים)",
+        "resource_type": "backup_facility",
+        "action": {
+          "type": "backup",
+          "service_id": "svc-hotline"
+        },
+        "impact": {
+          "services_protected": [
+            "svc-hotline",
+            "svc-public-alerts"
+          ],
+          "residents_protected": 210000,
+          "harm_avoided_pct": 55
+        }
+      },
+      {
+        "id": "contain-cyber:INC-E1",
+        "title": "בלימת המתקפה: בידוד שירות טלפוניה בענן (ספק צד ג׳) בתיאום ה-SOC ובדיקת התפשטות",
+        "priority": "critical",
+        "event_ids": [
+          "E2"
+        ],
+        "reason": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן (ציון 84)",
+        "suggested_resource_id": "res-it",
+        "suggested_resource_name": "צוות מערכות מידע",
+        "resource_type": "it_team",
+        "action": null,
+        "impact": null
+      },
+      {
         "id": "network-check:INC-E1",
         "title": "בדיקת רכיבי הרשת בשטח (צפון)",
         "priority": "high",
@@ -337,20 +388,6 @@
         "suggested_resource_id": "res-field-2",
         "suggested_resource_name": "צוות שטח 2",
         "resource_type": "field_team",
-        "action": null,
-        "impact": null
-      },
-      {
-        "id": "contain-cyber:INC-E1",
-        "title": "תיאום מול ה-SOC ובדיקת התפשטות למערכות נוספות",
-        "priority": "high",
-        "event_ids": [
-          "E2"
-        ],
-        "reason": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן (ציון 52)",
-        "suggested_resource_id": "res-it",
-        "suggested_resource_name": "צוות מערכות מידע",
-        "resource_type": "it_team",
         "action": null,
         "impact": null
       }
@@ -467,12 +504,27 @@
         ]
       }
     ],
+    "field_reports": [],
+    "server_ms": 1796195602239,
+    "clock": {
+      "latest": "2026-12-03T10:19:00+02:00",
+      "server_ms": 1796195602239
+    },
     "summary": {
       "events": 2,
       "incidents": 1,
-      "unassigned_critical_tasks": 0,
-      "pending_suggestions": 2,
-      "unverified_event_ids": []
+      "unassigned_critical_tasks": 2,
+      "pending_suggestions": 3,
+      "unverified_event_ids": [],
+      "arrivals_to_confirm": [],
+      "reports_to_classify": [],
+      "units_en_route": []
+    },
+    "assistant": {
+      "enabled": false,
+      "model": null,
+      "writing": null,
+      "last_seconds": null
     }
   }
 }

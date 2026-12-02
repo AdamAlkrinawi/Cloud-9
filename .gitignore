@@ -29,3 +29,5 @@ yarn-error.log*
 .idea/
 .DS_Store
 Thumbs.db
+ai/knowledge_base/procedures.tmp
+data/maps/beersheva-osm-raw.json

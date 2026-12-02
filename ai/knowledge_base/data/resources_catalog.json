@@ -1,0 +1,31 @@
+{
+  "doc_id": "DATA-02",
+  "doc_type": "integration_reference",
+  "version": "2.0",
+  "index_in_rag": false,
+  "purpose": "מיפוי מקור מידע בלבד; אין מלאי משאבים עצמאי.",
+  "authoritative_sources": {
+    "resources": "state.resources[]",
+    "suggestions": "state.suggested_tasks[]",
+    "approved_tasks": "state.tasks[]",
+    "task_rules": "backend/playbook.json (owned by backend team)"
+  },
+  "availability": {
+    "candidate_statuses": [
+      "available",
+      "standby"
+    ],
+    "not_free_statuses": [
+      "assigned",
+      "in_use"
+    ],
+    "null_suggested_resource_id": "no suitable free resource selected by backend"
+  },
+  "use": [
+    "Read id, name, type, status and location when present from current state.",
+    "Use suggested_resource_id and suggested_resource_name from the existing suggestion; match to resources.",
+    "Use impact.services_protected, impact.residents_protected and impact.harm_avoided_pct without recalculation.",
+    "Do not invent ETA, capacities, personnel, alternative resources or actual assignments."
+  ],
+  "missing_data": "unknown; do not import the former RES catalog."
+}

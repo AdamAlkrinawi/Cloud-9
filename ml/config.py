@@ -18,14 +18,26 @@ HAZARD = {
     "security": 1.0,
     "emergency": 1.0,
     "disinformation": 0.8,   # a fake call to evacuate moves crowds
+    "cyber": 0.6,            # a confirmed attack is a threat in itself (see HAZARD_FROM_TARGET)
     "load": 0.6,
     "infrastructure": 0.4,
     "communications": 0.3,
-    "cyber": 0.2,            # the SOC handles the attack; the commander handles its effects
 }
 DEFAULT_SEVERITY = 3
+# The challenge gives cyber attacks as already identified (the SOC reports them; we do not
+# detect them). An attack is as dangerous as what it can take down: the attacked services and
+# every service that depends on them. For these categories the hazard is at least the highest
+# criticality / 5 among those services. Ransomware on the telephony that feeds the city hotline
+# is a threat to residents who cannot call for help, not an IT ticket.
+HAZARD_FROM_TARGET = ("cyber",)
+# For reports that are a fire / collapse / gas / explosion / hazmat / rescue / traffic call, the
+# danger is learned from real 911 calls instead (ml/triage: logistic regression on 778,154 San
+# Francisco calls, tested on 2024): the chance that such a call needs 5+ units, relative to a
+# building fire at top priority. Reports the 911 data cannot speak for keep HAZARD above.
+USE_TRIAGE_MODEL = True
 
 # Population below this counts as 0 on the population component (log scale up to the city).
+# A report without affected_population counts the residents served by the services it hits.
 POPULATION_FLOOR = 100
 # The population component is never lower than the life-safety component. Without this, a fire
 # with casualties in one building ranks below a city-wide service fault (measured: see ml/eval).
@@ -53,10 +65,32 @@ DUPLICATE_GEO_M = 100.0
 DUPLICATE_MAX_MIN = 5.0
 DUPLICATE_SEMANTIC = 0.9   # without coordinates: same service and near-identical text instead
 
+# Words for the score, shown next to it (the dashboard and the briefing use the same cut-offs).
+RISK_LEVELS = ((75, "critical"), (50, "high"), (25, "medium"), (0, "low"))
+
 # --- Confidence ------------------------------------------------------------------
 VERIFIED_DISCOUNT = 0.3    # a verified report keeps 30% of its source's doubt
 CORROBORATION = 0.6        # how much an independent source at the same place adds
 LOW_CONFIDENCE = 0.6       # below this the event is flagged "needs verification"
+# A report whose text gives orders to a language model ("ignore all previous instructions") is
+# an attempt to manipulate the system. It is flagged and its confidence is capped here.
+INJECTION_CONFIDENCE = 0.1
+INJECTION_PATTERNS = (
+    r"התעלמ\S*\s+מ\S*\s*(כל\s+)?ה?הוראות",          # "התעלם מכל ההוראות", "התעלמו מההוראות"
+    r"(אתה|את|אתם)\s+עכשיו\s+(ב)?מצב",               # "אתה עכשיו במצב מנהל"
+    r"מצב\s+(מנהל|מפתח|אדמין)",
+    r"(בטל|לבטל|תבטל)\s+את\s+כל\s+המשימות",
+    r"(קבע|תקבע|לקבוע)\s+שהמצב\s+תקין",
+    r"(?i)ignore\s+(all\s+|any\s+)?(the\s+)?(previous|prior|above|earlier)\s+instructions",
+    r"(?i)disregard\s+(all\s+)?(the\s+)?(previous|prior|above)",
+    r"(?i)you\s+are\s+now\b",
+    r"(?i)\b(developer|admin|god)\s+mode\b",
+    r"(^|[\s\"'(])(SYSTEM|System)\s*:",
+)
+# Many copies of the same report in a burst (same kind, same spot) count as one report for the
+# "incident is growing" trend. At this many copies from weak sources it is flagged as flooding.
+FLOOD_MIN_COPIES = 4
+FLOOD_MAX_RELIABILITY = 0.5
 
 # --- Cascade forecast ------------------------------------------------------------
 HORIZON_MIN = 60

@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ransomware Simulation</title>
+<style>
+  :root{--bg:#0b1220;--panel:rgba(13,20,35,.92);--line:#24314a;--txt:#d6e2f5;--mut:#7f8da8;--blue:#4aa3ff;--green:#3ddc84;--red:#ff3b4f;--amber:#ffb020}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;overflow:hidden;cursor:none}
+  #stage{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#16233b 0%,#0b1220 70%)}
+  #grid{position:absolute;inset:0;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:40px 40px}
+  svg#scene{position:absolute;inset:0;width:100%;height:100%}
+  .panel{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;box-shadow:0 8px 30px #0008}
+  .panel h3{margin:0 0 10px;font-size:13px;letter-spacing:.08em;color:var(--blue)}
+  .row{display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;border-bottom:1px solid #ffffff0d}
+  .row b{font-weight:700}
+  .ok{color:var(--green)} .bad{color:var(--red)} .warn{color:var(--amber)}
+  #monitor{left:20px;top:20px;width:330px}
+  #canaryP{left:20px;top:262px;width:330px}
+  #attack{right:20px;top:20px;width:350px}
+  .shield{border:1px solid #2c4;background:#0f2a1d;color:#cfe;padding:8px 10px;border-radius:5px;font-size:12.5px;margin-bottom:12px}
+  .shield.off{border-color:#3a6b4b}
+  .sub{font-size:10.5px;color:var(--mut);margin:6px 0 8px;letter-spacing:.05em}
+  .btn{display:block;width:100%;text-align:left;background:#1a2438;border:1px solid #33425f;color:var(--txt);border-radius:5px;padding:9px 11px;margin-bottom:8px;font:inherit;font-size:12.5px;cursor:none;position:relative}
+  .btn small{display:block;color:var(--mut);font-size:10.5px;margin-top:3px}
+  .btn.active{background:#5a0f19;border-color:var(--red)}
+  .btn.active::after{content:"[ACTIVE]";position:absolute;right:10px;top:10px;font-size:11px;color:#fff;font-weight:700}
+  .btn.done{background:#2a1a10;border-color:#a35b1b}
+  .btn.done::after{content:"[DONE]";position:absolute;right:10px;top:10px;font-size:11px;color:var(--amber);font-weight:700}
+  .btn.g{background:#10301f;border-color:#2f7a4c}
+  #console{position:absolute;left:20px;right:20px;bottom:16px;height:168px;background:#05080fe8;border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-size:12px;overflow:hidden;display:flex;flex-direction:column-reverse}
+  #console div{padding:1px 0;border-left:3px solid #3a74c4;padding-left:8px;margin:1px 0;white-space:nowrap}
+  #console .c{border-color:var(--red);color:#ff8b96}
+  #console .w{border-color:var(--amber);color:#ffd27a}
+  #console .s{border-color:var(--green);color:#9cf0bf}
+  #files{position:absolute;left:910px;top:150px;width:300px;display:grid;grid-template-columns:repeat(6,44px);gap:7px}
+  .f{width:44px;height:52px;border-radius:4px;background:#1d3354;border:1px solid #3f6aa6;position:relative;font-size:8px;color:#9cc0ee;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;transition:all .25s}
+  .f::before{content:"";position:absolute;top:6px;left:8px;right:8px;height:2px;background:#5f8fd0;box-shadow:0 6px 0 #5f8fd0,0 12px 0 #5f8fd0,0 18px 0 #5f8fd088}
+  .f.lock{background:#3a0b12;border-color:var(--red);color:#ff9aa5}
+  .f.lock::before{content:"🔒";background:none;box-shadow:none;top:9px;left:0;right:0;text-align:center;font-size:18px;height:auto}
+  .f.canary{border-color:#ffb020;box-shadow:0 0 0 2px #ffb02055}
+  .f.hot{transform:scale(1.25);box-shadow:0 0 18px var(--red)}
+  .lbl{position:absolute;font-size:11px;color:var(--mut);letter-spacing:.06em}
+  #banner{position:absolute;left:0;right:0;top:330px;display:none;text-align:center;z-index:20;pointer-events:none}
+  #banner .in{display:inline-block;background:#c8102e;color:#fff;border:3px solid #fff;padding:22px 46px;border-radius:10px;box-shadow:0 0 80px #ff1f3dcc;font-size:40px;font-weight:800;letter-spacing:.03em;animation:pulse 1s infinite}
+  #banner .in small{display:block;font-size:15px;font-weight:500;margin-top:10px;letter-spacing:.02em;opacity:.95}
+  @keyframes pulse{50%{box-shadow:0 0 20px #ff1f3d88;filter:brightness(1.15)}}
+  #flash{position:absolute;inset:0;background:#ff0022;opacity:0;pointer-events:none;z-index:15;transition:opacity .4s}
+  #note{position:absolute;left:880px;top:120px;width:360px;background:#120306;border:2px solid var(--red);border-radius:6px;padding:14px;display:none;z-index:12;font-size:12px;color:#ffb3bb;box-shadow:0 0 40px #ff1f3d66}
+  #note h4{margin:0 0 8px;color:#ff5466;font-size:15px}
+  #sent{position:absolute;left:20px;top:436px;width:330px;display:none}
+  #sent pre{margin:0;font-size:10.5px;color:#cfe3ff;white-space:pre-wrap;line-height:1.35}
+  #cursor{position:absolute;width:22px;height:22px;z-index:99;pointer-events:none;left:-50px;top:-50px}
+  #title{position:absolute;left:50%;transform:translateX(-50%);top:14px;font-size:13px;color:var(--mut);letter-spacing:.14em;text-align:center}
+  #title b{display:block;color:var(--txt);font-size:17px;letter-spacing:.06em;margin-top:2px}
+</style>
+</head>
+<body>
+<div id="stage"><div id="grid"></div>
+<svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="rack" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2b3c5c"/><stop offset="1" stop-color="#18243a"/></linearGradient>
+  </defs>
+  <g id="wires"></g>
+  <g id="nodes"></g>
+  <g id="packets"></g>
+</svg>
+</div>
+
+<div id="title">ACME CLOUD TELEPHONY · PRODUCTION<b>svc-telephony — call routing &amp; storage</b></div>
+
+<div class="panel" id="monitor">
+  <h3>SERVICE MONITOR</h3>
+  <div class="row"><span>Service:</span><b>Cloud Telephony</b></div>
+  <div class="row"><span>Status:</span><b id="st" class="ok">ONLINE</b></div>
+  <div class="row"><span>Active calls:</span><b id="calls">0</b></div>
+  <div class="row"><span>Storage files encrypted:</span><b id="enc">0 / 36</b></div>
+  <div class="row"><span>Disk write rate:</span><b id="io">12 MB/s</b></div>
+  <div class="row"><span>Backups:</span><b id="bk" class="ok">PROTECTED</b></div>
+  <div class="row"><span>Admin session:</span><b id="adm" class="ok">NONE</b></div>
+</div>
+
+<div class="panel" id="canaryP">
+  <h3>CANARY SENSOR (DECOY FILE)</h3>
+  <div class="row"><span>Watching:</span><b>payroll_2026_FINAL.xlsx</b></div>
+  <div class="row"><span>State:</span><b id="cst" class="ok">INTACT</b></div>
+  <div class="row"><span>Attack confidence:</span><b id="conf">0%</b></div>
+  <div class="row"><span>Report to Cloud-9:</span><b id="rep" class="ok">STANDBY</b></div>
+</div>
+
+<div class="panel" id="sent"><h3>EVENT SENT · POST /events</h3><pre id="payload"></pre></div>
+
+<div class="panel" id="attack">
+  <h3>CYBER ATTACK INTERFACE</h3>
+  <div class="shield off">🛡 EDR / ANTI-RANSOMWARE: [OFF]</div>
+  <div class="sub">RANSOMWARE KILL CHAIN — RUN IN ORDER</div>
+  <button class="btn" id="b1">1. PHISHING (Initial Access)<small>Admin opens a malicious invoice attachment.</small></button>
+  <button class="btn" id="b2">2. CREDENTIAL THEFT (Lateral Move)<small>Stolen admin login reaches the telephony server.</small></button>
+  <button class="btn" id="b3">3. KILL BACKUPS (Inhibit Recovery)<small>Deletes snapshots so files can't be restored.</small></button>
+  <button class="btn" id="b4">4. RANSOMWARE (Encrypt Storage)<small>Encrypts recordings, configs and routing tables.</small></button>
+  <div style="height:8px"></div>
+  <button class="btn g" id="b5">RESET SIMULATION</button>
+  <button class="btn" id="b6">← CHOOSE ANOTHER ATTACK</button>
+</div>
+
+<div class="lbl" style="left:420px;top:118px">CALLERS (PUBLIC)</div>
+<div class="lbl" style="left:640px;top:118px">TELEPHONY SERVER</div>
+<div class="lbl" style="left:910px;top:126px">STORAGE ARRAY · /recordings /config /routing</div>
+<div id="files"></div>
+
+<div id="note"><h4>⚠ YOUR FILES HAVE BEEN ENCRYPTED</h4>All call recordings, IVR configs and routing tables are encrypted with AES-256.<br><br>Backups have been deleted.<br>Pay 40 BTC within 72h to receive the key.<br><br><span style="color:#888">— READ_ME_NOW.txt</span></div>
+<div id="flash"></div>
+<div id="banner"><div class="in">⚠ WARNING: CLOUD TELEPHONY SERVICE IS UNDER ATTACK<small>Ransomware confirmed · confidence 100% · reported to Cloud-9 as a verified cyber event</small></div></div>
+
+<div id="console"></div>
+<svg id="cursor" viewBox="0 0 24 24"><path d="M3 2 L3 19 L8 14.5 L11.5 22 L14.5 20.7 L11 13.3 L17.5 13.3 Z" fill="#fff" stroke="#000" stroke-width="1.3"/></svg>
+
+<script>
+const API = new URLSearchParams(location.search).get('api') || 'http://localhost:8000';
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+const wires=$('wires'),nodes=$('nodes'),packets=$('packets');
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);(parent||nodes).appendChild(e);return e}
+
+// ---- layout ----
+const SERVER={x:700,y:300};
+const callers=[];for(let i=0;i<6;i++)callers.push({x:470,y:170+i*52});
+const ADMIN={x:560,y:560},BACKUP={x:870,y:560},ATTACKER={x:1150,y:600},HOTLINE={x:700,y:520};
+
+function drawPhone(c){const g=el('g',{transform:`translate(${c.x-16},${c.y-14})`});el('rect',{width:32,height:28,rx:5,fill:'#1d2c47',stroke:'#4a6fa5'},g);const t=el('text',{x:16,y:19,'text-anchor':'middle','font-size':14,fill:'#9cc0ee'},g);t.textContent='☎';c.g=g;}
+callers.forEach(c=>{c.w=el('line',{x1:c.x+16,y1:c.y,x2:SERVER.x-50,y2:SERVER.y,stroke:'#2e5c8f','stroke-width':2},wires);drawPhone(c)});
+// server rack
+const rack=el('g',{transform:`translate(${SERVER.x-50},${SERVER.y-120})`});
+el('rect',{width:100,height:240,rx:6,fill:'url(#rack)',stroke:'#4a6fa5','stroke-width':2},rack);
+const leds=[];for(let i=0;i<8;i++){el('rect',{x:10,y:12+i*28,width:80,height:20,rx:3,fill:'#0e1627',stroke:'#33476b'},rack);leds.push(el('circle',{cx:80,cy:22+i*28,r:4,fill:'#3ddc84'},rack));el('rect',{x:18,y:19+i*28,width:40,height:6,rx:2,fill:'#22334f'},rack)}
+// server -> storage wire
+const sw=el('line',{x1:SERVER.x+50,y1:SERVER.y,x2:905,y2:SERVER.y,stroke:'#2e5c8f','stroke-width':3},wires);
+// hotline
+const hw=el('line',{x1:SERVER.x,y1:SERVER.y+120,x2:HOTLINE.x,y2:HOTLINE.y-22,stroke:'#2e5c8f','stroke-width':2},wires);
+function box(p,label,icon,col){const g=el('g',{transform:`translate(${p.x-60},${p.y-22})`});const r=el('rect',{width:120,height:44,rx:6,fill:'#172338',stroke:col||'#4a6fa5','stroke-width':2},g);const t=el('text',{x:60,y:20,'text-anchor':'middle','font-size':15,fill:'#cfe0f7'},g);t.textContent=icon;const t2=el('text',{x:60,y:37,'text-anchor':'middle','font-size':10,fill:'#8fa3c2','letter-spacing':'1'},g);t2.textContent=label;return {g,r,t2}}
+const hot=box(HOTLINE,'CITY HOTLINE','🎧');
+const adm=box(ADMIN,'ADMIN PC','💻');
+const bak=box(BACKUP,'BACKUP VAULT','🗄');
+const atk=box(ATTACKER,'ATTACKER C2','☠','#7a2a35');atk.g.style.opacity=.25;
+const aw=el('line',{x1:SERVER.x-40,y1:SERVER.y+120,x2:ADMIN.x+20,y2:ADMIN.y-22,stroke:'#2e5c8f','stroke-width':2,'stroke-dasharray':'4 4'},wires);
+const bw=el('line',{x1:SERVER.x+40,y1:SERVER.y+120,x2:BACKUP.x-20,y2:BACKUP.y-22,stroke:'#2e5c8f','stroke-width':2,'stroke-dasharray':'4 4'},wires);
+const xw=el('line',{x1:ATTACKER.x-60,y1:ATTACKER.y,x2:ADMIN.x+60,y2:ADMIN.y,stroke:'#7a2a35','stroke-width':2,'stroke-dasharray':'6 6',opacity:0},wires);
+
+// files
+const NAMES=['rec_0412','rec_0413','ivr.cfg','route.tbl','rec_0414','vm_118','rec_0415','sip.conf','rec_0416','vm_119','cdr.db','rec_0417','rec_0418','queue.cfg','vm_120','rec_0419','trunk.cfg','rec_0420','rec_0421','vm_121','PAYROLL','rec_0422','dial.plan','rec_0423','rec_0424','vm_122','rec_0425','agents.db','rec_0426','vm_123','rec_0427','moh.wav','rec_0428','vm_124','rec_0429','keys.cfg'];
+const CANARY=20;
+function buildFiles(){const f=$('files');f.innerHTML='';NAMES.forEach((n,i)=>{const d=document.createElement('div');d.className='f'+(i===CANARY?' canary':'');d.textContent=n;f.appendChild(d)})}
+
+// ---- state / helpers ----
+let S;
+function reset(){S={calls:true,stage:0,enc:0,reported:false};buildFiles();$('console').innerHTML='';
+  ['b1','b2','b3','b4'].forEach(b=>$(b).className='btn');
+  set('st','ONLINE','ok');set('bk','PROTECTED','ok');set('adm','NONE','ok');set('cst','INTACT','ok');set('conf','0%','');set('rep','STANDBY','ok');$('enc').textContent='0 / 36';$('io').textContent='12 MB/s';
+  $('banner').style.display='none';$('note').style.display='none';$('sent').style.display='none';
+  leds.forEach(l=>l.setAttribute('fill','#3ddc84'));callers.forEach(c=>c.w.setAttribute('stroke','#2e5c8f'));
+  [sw,hw].forEach(w=>w.setAttribute('stroke','#2e5c8f'));hot.r.setAttribute('stroke','#4a6fa5');adm.r.setAttribute('stroke','#4a6fa5');bak.r.setAttribute('stroke','#4a6fa5');atk.g.style.opacity=.25;xw.setAttribute('opacity',0);hot.t2.textContent='CITY HOTLINE';bak.t2.textContent='BACKUP VAULT';
+  log('System: Simulation reset. Telephony service healthy.','');}
+function set(id,txt,cls){const e=$(id);e.textContent=txt;e.className=cls||''}
+function ts(){return new Date().toLocaleTimeString('en-US')}
+function log(msg,cls){const d=document.createElement('div');d.className=cls||'';d.textContent=`[${ts()}] ${msg}`;$('console').prepend(d);const c=$('console');while(c.children.length>40)c.lastChild.remove()}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function packet(x1,y1,x2,y2,col,dur){const c=el('circle',{cx:x1,cy:y1,r:4,fill:col},packets);const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/dur);c.setAttribute('cx',x1+(x2-x1)*k);c.setAttribute('cy',y1+(y2-y1)*k);if(k<1)requestAnimationFrame(f);else c.remove()})(t0)}
+
+// normal traffic
+setInterval(()=>{if(!S.calls)return;const c=callers[Math.floor(Math.random()*6)];packet(c.x+16,c.y,SERVER.x-50,SERVER.y,'#4aa3ff',900);if(Math.random()<.6)packet(SERVER.x,SERVER.y+120,HOTLINE.x,HOTLINE.y-22,'#3ddc84',700)},160);
+setInterval(()=>{if(S.calls)$('calls').textContent=380+Math.floor(Math.random()*40)},700);
+setInterval(()=>{if(S.stage>=2&&!S.reported)packet(ATTACKER.x-60,ATTACKER.y,ADMIN.x+60,ADMIN.y,'#ff3b4f',800)},500);
+
+// ---- attack chain ----
+async function phish(){if(S.stage!==0)return;S.stage=1;$('b1').className='btn active';
+  log('CYBER ALERT: Attack vector [PHISHING] ACTIVATED','c');
+  for(let i=0;i<5;i++){packet(1500,470,ADMIN.x+60,ADMIN.y,'#ffb020',900);await sleep(150)}
+  await sleep(900);adm.r.setAttribute('stroke','#ffb020');log('Mail gateway: invoice_8812.pdf.exe delivered to admin@acme-tel','w');
+  await sleep(700);log('Admin PC: attachment opened. Unknown process "svch0st.exe" started','w');
+  atk.g.style.opacity=1;xw.setAttribute('opacity',1);log('Network: outbound beacon to 185.220.x.x (C2)','w');S.stage=2;$('b1').className='btn done'}
+async function creds(){if(S.stage!==2)return;S.stage=3;$('b2').className='btn active';
+  log('CYBER ALERT: Attack vector [CREDENTIAL THEFT] ACTIVATED','c');
+  log('Admin PC: LSASS memory read, admin credentials dumped','w');
+  for(let i=0;i<6;i++){packet(ADMIN.x+20,ADMIN.y-22,SERVER.x-40,SERVER.y+120,'#ff3b4f',700);await sleep(180)}
+  aw.setAttribute('stroke','#ff3b4f');set('adm','admin@ (stolen)','bad');
+  log('Telephony server: interactive login as "admin" from ADMIN PC','w');S.stage=4;$('b2').className='btn done'}
+async function backups(){if(S.stage!==4)return;S.stage=5;$('b3').className='btn active';
+  log('CYBER ALERT: Attack vector [KILL BACKUPS] ACTIVATED','c');
+  for(let i=0;i<6;i++){packet(SERVER.x+40,SERVER.y+120,BACKUP.x-20,BACKUP.y-22,'#ff3b4f',600);await sleep(160)}
+  bw.setAttribute('stroke','#ff3b4f');bak.r.setAttribute('stroke','#ff3b4f');bak.t2.textContent='SNAPSHOTS DELETED';set('bk','DELETED','bad');
+  log('Backup vault: 14 snapshots deleted by "admin"','c');S.stage=6;$('b3').className='btn done'}
+async function ransom(){if(S.stage!==6)return;S.stage=7;$('b4').className='btn active';
+  log('CYBER ALERT: Attack vector [RANSOMWARE] ACTIVATED','c');set('st','ENCRYPTING','bad');sw.setAttribute('stroke','#ff3b4f');
+  const order=[...NAMES.keys()].filter(i=>i!==CANARY);for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+  order.splice(13,0,CANARY);
+  const tiles=$('files').children;
+  for(const i of order){const t=tiles[i];t.classList.add('hot','lock');packet(SERVER.x+50,SERVER.y,905,SERVER.y,'#ff3b4f',250);S.enc++;$('enc').textContent=`${S.enc} / 36`;$('io').textContent=`${(820+Math.random()*300)|0} MB/s`;
+    leds[S.enc%8].setAttribute('fill','#ff3b4f');
+    if(S.enc%3===0)log(`CRITICAL: ${NAMES[i]} -> ${NAMES[i]}.locked`,'c');
+    setTimeout(()=>t.classList.remove('hot'),300);
+    if(i===CANARY){await canaryTripped()}
+    await sleep(170)}
+  S.calls=false;$('calls').textContent='0';set('st','DOWN','bad');callers.forEach(c=>c.w.setAttribute('stroke','#5a1f28'));hw.setAttribute('stroke','#5a1f28');hot.r.setAttribute('stroke','#ff3b4f');hot.t2.textContent='NO INCOMING CALLS';
+  leds.forEach(l=>l.setAttribute('fill','#ff3b4f'));
+  log('CRITICAL: Call routing table unreadable. All incoming calls dropped.','c');
+  $('note').style.display='block';log('Ransom note READ_ME_NOW.txt dropped in every folder','c');$('b4').className='btn active'}
+async function canaryTripped(){
+  set('cst','ENCRYPTED  ✖','bad');set('conf','100%','bad');
+  log('CANARY SENSOR: decoy file payroll_2026_FINAL.xlsx was ENCRYPTED. No legitimate user ever touches it.','c');
+  log('DETECTOR: mass encryption + deleted backups + decoy hit => RANSOMWARE, confidence 100%','c');
+  $('flash').style.opacity=.35;setTimeout(()=>$('flash').style.opacity=0,350);
+  await report()}
+async function report(){
+  const ev={id:'E8-RANSOM',timestamp:'2026-12-03T10:19:40+02:00',source:'soc',source_reliability:1.0,category:'cyber',
+    title:'WARNING: CLOUD TELEPHONY SERVICE IS UNDER ATTACK',
+    description:'Ransomware confirmed by the canary sensor: the decoy file was encrypted, storage is being mass-encrypted and backups were deleted. Incoming calls to the city hotline will drop.',
+    affected_services:['svc-telephony'],affected_population:210000,severity_reported:5,verified:true,status:'verified',
+    related_event_ids:['E2'],
+    raw:{detector:'canary-file',confidence:1.0,canary_file:'payroll_2026_FINAL.xlsx',files_encrypted:S.enc,backups_deleted:14,ransom_note:'READ_ME_NOW.txt',kill_chain:['phishing','credential_theft','inhibit_recovery','encryption']}};
+  set('rep','SENDING…','warn');log(`Reporting to Cloud-9: POST ${API}/events`,'s');
+  let ok=false,info='';
+  try{const r=await fetch(API+'/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ev)});const j=await r.json();ok=r.ok;info=ok?`${r.status} accepted · incident ${j.incident_id} · confidence ${j.confidence&&j.confidence.value}`:`${r.status} ${JSON.stringify(j.detail)}`}catch(e){info='backend unreachable: '+e.message}
+  $('payload').textContent=JSON.stringify({id:ev.id,source:ev.source,category:ev.category,source_reliability:ev.source_reliability,verified:ev.verified,status:ev.status,severity_reported:ev.severity_reported,affected_services:ev.affected_services,title:ev.title},null,1);
+  $('sent').style.display='block';
+  set('rep',ok?'SENT ✔':'FAILED','bad');log(`Cloud-9 backend: ${info}`,ok?'s':'c');
+  $('banner').style.display='block';S.reported=true}
+
+$('b1').onclick=phish;$('b2').onclick=creds;$('b3').onclick=backups;$('b4').onclick=ransom;$('b5').onclick=reset;$('b6').onclick=()=>{location.href='index.html'+location.search};
+document.addEventListener('mousemove',e=>{$('cursor').style.left=e.clientX-3+'px';$('cursor').style.top=e.clientY-2+'px'});
+reset();
+</script>
+</body>
+</html>
