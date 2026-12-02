@@ -1458,3 +1458,10 @@ body { background: var(--bg); }
   .pin.is-new .pin__dot, .pin.is-new .pin__arc, .mlfeed__row { animation: none; }
   .mlcall { animation: mlcall 5s step-end forwards; }
 }
+
+/* ---- the simulated 3D world inside the map ("תלת-ממד"): kept rendering behind the 2D map, so the world goes on */
+.map__world { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #05070c; z-index: 0; opacity: 0; pointer-events: none; }
+.map__world.is-on { z-index: 1100; opacity: 1; pointer-events: auto; }
+.map.is-world .mlfeed, .map.is-world .map__chips { z-index: 1150; }
+.map.is-world .mlfeed { inset-inline-start: auto; inset-inline-end: 10px; top: auto; bottom: 10px; }
+.maphead__world { flex: 1; min-width: 0; font-size: var(--fs-s); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { API } from '../api'
 import { useMapData } from '../hooks'
 import { FORECAST_TOP, ForecastLayer, forecastItems } from '../map/forecastLayer'
 import { shortName } from '../map/forecast'
@@ -155,6 +156,39 @@ export default function MapCanvas({
   const [tilesFailed, setTilesFailed] = useState(false)
   const [forecastOn, setForecastOn] = useState(true)
   const [keyOpen, setKeyOpen] = useState(false)          // "מה רואים במפה": what every mark on the map means
+  // the simulated 3D world ("תלת-ממד"): the simulator itself, inside the map; once opened it stays, so the world goes
+  // on while the 2D map is in front. It looks where the dashboard looks, and a report clicked in 3D opens here.
+  const world3d = domain === 'world'
+  const [worldOn, setWorldOn] = useState(false)
+  useEffect(() => { if (world3d) setWorldOn(true) }, [world3d])
+  const frame = useRef(null)
+  const worldReady = useRef(false)
+  const worldSrc = useMemo(() => {
+    const q = new URLSearchParams({ embed: '1' })
+    // the same server as the dashboard (the simulator's default is this host's port 8000)
+    if (API !== `http://${location.hostname || 'localhost'}:8000`) q.set('api', API)
+    return `/simulator.html?${q}`
+  }, [])
+  const lookAt = (p) => {
+    if (p && frame.current?.contentWindow && worldReady.current) {
+      frame.current.contentWindow.postMessage({ source: 'cloud9-console', type: 'focus', lat: p.lat, lng: p.lng }, location.origin)
+    }
+  }
+  const focusPoint = () => {
+    if (!incident) return null
+    const at = incident.event_ids.map((id) => events.find((e) => e.id === id)).find((e) => e?.location)
+    return at?.location || null
+  }
+  useEffect(() => {
+    const k = (e) => {
+      if (e.origin !== location.origin || e.data?.source !== 'cloud9-sim') return
+      if (e.data.type === 'ready') { worldReady.current = true; lookAt(focusPoint()) }
+      if (e.data.type === 'pick' && e.data.eventId) pick.current?.(e.data.eventId)
+    }
+    window.addEventListener('message', k)
+    return () => window.removeEventListener('message', k)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (world3d) lookAt(focusPoint()) }, [incident?.id, flyKey, world3d]) // eslint-disable-line react-hooks/exhaustive-deps
   const [mlFeed, setMlFeed] = useState([])               // what the ML just did, newest first (from the state as it arrives)
   const feedKey = useRef(0)
   const timers = useRef([])
@@ -268,7 +302,7 @@ export default function MapCanvas({
   const firstDomain = useRef(true)
   useEffect(() => {
     if (firstDomain.current) { firstDomain.current = false; return }
-    fitCity()
+    if (domain !== 'world') fitCity()
   }, [domain]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!mapRef.current || framed.current === state.scenario_id) return
@@ -709,7 +743,7 @@ export default function MapCanvas({
     </button>
   )
   return (
-    <div className={`map${fullMap ? ' is-full' : ''}${pickMode ? ' is-picking' : ''}`}>
+    <div className={`map${fullMap ? ' is-full' : ''}${pickMode ? ' is-picking' : ''}${world3d ? ' is-world' : ''}`}>
       {/* command center mode: a compact panel header; full map mode: the same controls float on the map */}
       {!fullMap && (
         <header className="maphead">
@@ -722,10 +756,14 @@ export default function MapCanvas({
                 title="רק מה שקשור לסייבר: דיווחי SOC ו-GSOC, מידע כוזב, המערכות שנפגעו ומה הן מפילות">
                 <Icon name="monitor" size={14} /> סייבר{cyberCount > 0 && <b className="num">{cyberCount}</b>}
               </button>
+              <button type="button" role="tab" aria-selected={domain === 'world'} className={`maptab${domain === 'world' ? ' is-on' : ''}`} onClick={() => onDomain('world')}
+                title="העולם המדומה בתלת-ממד: באר שבע האמיתית מ-OpenStreetMap, ומה שקורה בה. הדיווחים ממנו נכנסים למערכת כמו מכל מקור">
+                <Icon name="cube" size={14} /> תלת-ממד
+              </button>
             </div>
           ) : <span className="maphead__icon" aria-hidden="true"><Icon name="map" size={16} /></span>}
           <h2 className="maphead__title">מפה מבצעית</h2>
-          {legend}
+          {world3d ? <span className="maphead__world">העולם המדומה: אותה באר שבע, אותן קואורדינטות. מה שהמערכת יודעת עליו מגיע רק מהדיווחים</span> : legend}
           <span className="grow" />
           {unplacedChip}
           {keyButton}
@@ -735,6 +773,10 @@ export default function MapCanvas({
       )}
       <div className="map__body">
         <div ref={elRef} style={{ position: 'absolute', inset: 0 }} dir="ltr" />
+        {worldOn && (
+          <iframe ref={frame} src={worldSrc} title="העולם המדומה בתלת-ממד" className={`map__world${world3d ? ' is-on' : ''}`}
+            allow="autoplay" tabIndex={world3d ? 0 : -1} aria-hidden={!world3d} />
+        )}
         {domain === 'cyber' && !events.length && (
           <div className="map__empty glass" role="status">
             <b>אין דיווח על מתקפת סייבר</b>
