@@ -645,6 +645,7 @@ async function boot() {
     return [r.clock, r.tplus]
   }
 
+  const paceSaved = {}
   // ---- the dashboard: look at a place (the incident it opened); the world that runs says so every 2 s
   window.addEventListener('message', (e) => {
     if (!EMBED || e.origin !== location.origin || e.data?.source !== 'cloud9-console') return
@@ -660,6 +661,21 @@ async function boot() {
     }
     // a unit picked in the dashboard's list of field teams: follow it here
     if (e.data.type === 'follow' && e.data.unitId) startFollow(e.data.unitId)
+    // the judges' tour (DemoTour): the world's pace, so the whole story fits in about a minute; reset: back to normal
+    if (e.data.type === 'pace') {
+      const P = missile.P
+      if (P && !('tourSky' in paceSaved)) paceSaved.tourSky = P.sky_rate
+      const next = e.data.reset ? SPEED[mode] : Number(e.data.speed) || speed
+      if (P) P.sky_rate = e.data.reset ? paceSaved.tourSky : (e.data.sky ?? P.sky_rate)
+      if (next !== speed) {
+        speed = next
+        hud.setSpeed(speed)
+        if (run) run.speed = speed
+        if (missile.run) missile.run.speed = speed
+        sender.speed(speed)
+      }
+      if (e.data.reset) delete paceSaved.tourSky
+    }
     // the incident on the dashboard's card and the unit its decision would send: bright in 3D too
     if (e.data.type === 'select') stateMarks?.select({ incidentId: e.data.incidentId || null, unitId: e.data.unitId || null })
     // the cyber attack button, now in the dashboard's "כיפת ברזל" panel
