@@ -570,7 +570,7 @@ function useRoom(panelRef, bodyRef) {
 
 // ------------------------------------------------------------------ the panel
 
-export default function DependencyGraph({ state, focus, onPick, onClose }) {
+export default function DependencyGraph({ state, focus, onPick, onClose, compact = false }) {
   const uid = `dg${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const fonts = useFontsLoaded()
   const panelRef = useRef(null)
@@ -632,9 +632,9 @@ export default function DependencyGraph({ state, focus, onPick, onClose }) {
   }
 
   return (
-    <section ref={panelRef} className="depgraph glass" aria-labelledby={`${uid}-t`}
-      onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose?.() } }}>
-      <header className="depgraph__head">
+    <section ref={panelRef} className={`depgraph glass${compact ? ' depgraph--compact' : ''}`} aria-labelledby={`${uid}-t`}
+      onKeyDown={(e) => { if (e.key === 'Escape' && onClose) { e.stopPropagation(); onClose() } }}>
+      {compact ? <h3 id={`${uid}-t`} className="sr-only">גרף תלויות</h3> : <header className="depgraph__head">
         <div className="depgraph__titles">
           <div className="depgraph__row">
             <h3 id={`${uid}-t`}>גרף תלויות</h3>
@@ -648,7 +648,7 @@ export default function DependencyGraph({ state, focus, onPick, onClose }) {
           </p>
         </div>
         <button type="button" className="iconbtn" onClick={onClose} aria-label="סגירת גרף התלויות" title="סגירה (Esc)">×</button>
-      </header>
+      </header>}
 
       <div ref={bodyRef} className="depgraph__body" onClick={() => setPin(null)}>
         {!model.nodes.length && <p className="depgraph__empty">אין שירותים בתרחיש הזה</p>}

@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 from ml import Engine
+from ml import plan as ml_plan
 
 from . import playbook, routing
 
@@ -196,6 +197,15 @@ class Store:
             alts = [self.agency(x) for x in s.pop("alt_agency_ids", [])]
             s["alternatives"] = [{"id": x["id"], "name": x["name"]} for x in alts if x and (not a or x["id"] != a["id"])]
         return out
+
+    def plan(self, exclude: Optional[List[str]] = None) -> dict:
+        """Two futures of the next hour (ml/plan.py): as things stand, and with the city's free backup units placed
+        where they cut the projected harm the most. The playbook's own placement is judged the same way."""
+        playbook_placement = [{"unit_type": s["resource_type"], "service_id": s["action"]["service_id"]}
+                              for s in self.suggestions()
+                              if (s.get("action") or {}).get("type") == "backup" and s.get("resource_type")]
+        return ml_plan.best_plan(self.engine, list(self.resources.values()), list(self.tasks.values()),
+                                 exclude=exclude or [], playbook=playbook_placement)
 
     def create_task(self, data: dict) -> dict:
         """Create a task. With `suggestion_id`, missing fields come from that suggestion."""

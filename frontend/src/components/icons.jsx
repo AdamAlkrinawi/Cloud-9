@@ -4,6 +4,7 @@ export const ICON_PATHS = {
   next: 'M15 6l-6 6 6 6',
   close: 'M6 6l12 12M18 6 6 18',
   play: 'M8 5v14l11-7z',
+  pause: 'M8 5h3v14H8zM13 5h3v14h-3z',
   reset: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4 4.5v4h4',
   cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12 4 7.5',
   more: 'M5 12h.01M12 12h.01M19 12h.01',

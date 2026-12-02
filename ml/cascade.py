@@ -27,19 +27,23 @@ def edge_params(edge: dict, overrides: Optional[dict] = None) -> dict:
 
 
 def simulate(graph: ServiceGraph, direct: Dict[str, dict], overrides: Optional[dict] = None,
-             horizon: int = cfg.HORIZON_MIN, forced_ok: Optional[Dict[str, Optional[float]]] = None
-             ) -> Dict[str, dict]:
+             horizon: int = cfg.HORIZON_MIN, forced_ok: Optional[Dict[str, Optional[float]]] = None,
+             restored_at: Optional[Dict[str, float]] = None) -> Dict[str, dict]:
     """Propagate damage along the graph.
 
     direct     {service_id: {"level": 0..1, "at": minutes from now (<=0 = already), "event_ids": [...]}}
                damage that events report directly.
     forced_ok  {service_id: minutes | None} services kept healthy by a commander action,
                for that many minutes from now (None = for the whole horizon).
+    restored_at {service_id: minutes} a unit gets there at that minute and keeps the service running from then on
+               (a mobile generator at a pump): damage that would reach it later never arrives, and it passes on
+               only what its dependents feel before that minute (ml/plan.py).
 
     Returns {service_id: {"level", "at", "chain", "event_ids", "hops"}} - the worst damage
     each service reaches inside the horizon, when it arrives, and through which chain.
     """
     forced_ok = forced_ok or {}
+    restored_at = restored_at or {}
     best: Dict[str, dict] = {}
     queue: List[tuple] = []
     counter = 0
@@ -51,6 +55,9 @@ def simulate(graph: ServiceGraph, direct: Dict[str, dict], overrides: Optional[d
             if until is None:
                 return                      # protected for the whole horizon
             at = max(at, until)             # protection only postpones the damage
+        back = restored_at.get(service_id)
+        if back is not None and at >= back:
+            return                          # the unit is there first: this damage never arrives
         if at > horizon or level <= 0:
             return
         current = best.get(service_id)
@@ -71,12 +78,16 @@ def simulate(graph: ServiceGraph, direct: Dict[str, dict], overrides: Optional[d
         state = best.get(service_id)
         if not state or abs(state["level"] + neg_level) > 1e-9 or state["at"] != at:
             continue                        # a better entry replaced this one
+        back = restored_at.get(service_id)
         for edge in graph.dependents.get(service_id, []):
             target = edge["to"]
             if target in state["chain"]:
                 continue                    # no loops
             p = edge_params(edge, overrides)
-            offer(target, state["level"] * p["impact"], at + p["delay_min"] + p["backup_min"],
+            reach = at + p["delay_min"] + p["backup_min"]
+            if back is not None and reach >= back:
+                continue                    # back up before its dependents feel the loss
+            offer(target, state["level"] * p["impact"], reach,
                   state["chain"] + [target], state["event_ids"], state["hops"] + 1)
     return best
 
