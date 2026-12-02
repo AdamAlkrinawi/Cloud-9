@@ -310,6 +310,24 @@ class Api(unittest.TestCase):
         self.assertEqual(ok.status_code, 200)
         self.assertEqual(self.client.post("/scenario/start", params={"scenario_id": "nope"}).status_code, 404)
 
+    def test_the_simulator_sets_the_pace_of_the_simulated_world(self):
+        from backend.main import world
+        before = world.speed
+        try:
+            reset = self.client.post("/scenario/reset", params={"scenario_id": "scenario-missiles", "speed": 30}).json()
+            self.assertEqual(reset["speed"], 30)
+            self.assertEqual(self.client.get("/scenario/status").json()["speed"], 30)
+            # the simulator's HUD changed the speed: units, radio and the bodies' answers follow
+            self.assertEqual(self.client.post("/scenario/speed", params={"speed": 10}).json(), {"speed": 10})
+            self.assertEqual(self.client.get("/scenario/status").json()["speed"], 10)
+            # a reset without a pace keeps the one the world has
+            self.assertEqual(self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"}).json()["speed"], 10)
+            for bad in (0, -5, 500):
+                self.assertEqual(self.client.post("/scenario/speed", params={"speed": bad}).status_code, 422)
+            self.assertEqual(self.client.post("/scenario/speed").status_code, 422)
+        finally:
+            world.speed = before
+
     def test_advice_without_a_model_gives_the_procedures(self):
         self.assertEqual(self.client.get("/incidents/INC-E1/advice").status_code, 409)
         self.load_all()
@@ -506,14 +524,14 @@ class AgencyAnswers(unittest.TestCase):
             async def announce(reason):
                 pass
             radio = field.RadioSim(store, field.FieldDesk(store, None, announce), WorldClock(), enabled=True)
-            wait, field.ANSWER_AFTER_S = field.ANSWER_AFTER_S, 0
+            wait, field.ANSWER_AFTER_WORLD_S = field.ANSWER_AFTER_WORLD_S, 0
             try:
                 for step in steps:
                     step()
                     radio.sync()
                     await asyncio.sleep(0.05)
             finally:
-                field.ANSWER_AFTER_S = wait
+                field.ANSWER_AFTER_WORLD_S = wait
                 radio.reset()
 
         asyncio.run(run([lambda: None]))
@@ -525,6 +543,21 @@ class AgencyAnswers(unittest.TestCase):
         # the patrol finishes: the police sends it to the report in its queue
         asyncio.run(run([lambda: store.update_task(first["id"], {"status": "done"})]))
         self.assertEqual(store.tasks[second["id"]]["resource_id"], "res-security-1")
+
+
+class WorldPace(unittest.TestCase):
+    """The simulated world's waits are in its own time: they follow the pace the simulator set (backend/field.py)."""
+
+    def test_the_radio_and_the_bodies_wait_in_the_worlds_time(self):
+        from backend import field
+        from backend.store import Store
+        from backend.world import WorldClock
+        store = Store()
+        radio = field.RadioSim(store, field.FieldDesk(store, None, None), WorldClock(speed=30), enabled=False)
+        self.assertAlmostEqual(radio._real_s(field.DEPART_AFTER_WORLD_S), 2.0)    # a world minute at x30
+        self.assertAlmostEqual(radio._real_s(field.ANSWER_AFTER_WORLD_S), 1.5)
+        radio.world.speed = 5                                                       # a slow world still moves
+        self.assertEqual(radio._real_s(field.DEPART_AFTER_WORLD_S), field.LONGEST_WAIT_S)
 
 
 class BackgroundAssistant(unittest.TestCase):

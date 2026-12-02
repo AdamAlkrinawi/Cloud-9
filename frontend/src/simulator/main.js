@@ -30,7 +30,7 @@ const apiParam = params.get('api')
 const host = API.replace(/^https?:\/\//, '')
 // the scenario the simulator plays: missiles unless the address says ?mode=quake
 let mode = params.get('mode') === 'quake' ? 'quake' : 'missiles'
-const SPEED = { missiles: 20, quake: 10 }
+const SPEED = { missiles: 30, quake: 20 } // the default pace: how many times faster than real time
 const scenarioIdOf = (m) => (m === 'missiles' ? MISSILE_ID : SCENARIO_ID)
 const hud = new Hud(root, { api: API, dashboardHref: '/' + (apiParam ? `?api=${encodeURIComponent(apiParam)}` : ''), mode })
 
@@ -236,6 +236,7 @@ async function boot() {
     run = new Run(scenario, speed)
     sender.clear()
     sender.reset(SCENARIO_ID, {
+      speed,
       done: () => hud.note('השרת עבר לתרחיש רעידת האדמה (באר שבע) ונוקה', 'info'),
       fail: (e) => hud.note('איפוס השרת נכשל: ' + e.message, 'warn'),
     })
@@ -253,6 +254,7 @@ async function boot() {
     hud.clearLog()
     hud.setRunState('idle')
     sender.reset(SCENARIO_ID, {
+      speed,
       done: () => hud.note('השרת אופס: תרחיש רעידת האדמה, בלי דיווחים', 'info'),
       fail: (e) => hud.note('איפוס השרת נכשל: ' + e.message, 'warn'),
     })
@@ -310,6 +312,7 @@ async function boot() {
     doneNoted = false
     sender.clear()
     sender.reset(MISSILE_ID, {
+      speed,
       done: () => hud.note('השרת עבר לתרחיש מטח הטילים (באר שבע) ונוקה', 'info'),
       fail,
     })
@@ -328,7 +331,7 @@ async function boot() {
     hud.clearLog()
     hud.setRunState('idle')
     showSalvo()
-    sender.reset(MISSILE_ID, { done: () => hud.note('השרת אופס: תרחיש מטח הטילים, בלי דיווחים', 'info'), fail })
+    sender.reset(MISSILE_ID, { speed, done: () => hud.note('השרת אופס: תרחיש מטח הטילים, בלי דיווחים', 'info'), fail })
     cam.queue = null
     missile.view(missile.presets.overview, 1.4)
     cam.current = 'overview'
@@ -358,6 +361,7 @@ async function boot() {
     applyMode()
     keepSeedInUrl()
     sender.reset(scenarioIdOf(m), {
+      speed,
       done: () => hud.note(m === 'missiles' ? 'השרת עבר לתרחיש מטח הטילים (באר שבע), בלי דיווחים' : 'השרת עבר לתרחיש רעידת האדמה (באר שבע), בלי דיווחים', 'info'),
       fail,
     })
@@ -375,7 +379,7 @@ async function boot() {
   hud.on('newSalvo', () => { if (mode === 'missiles') startMissiles((missile.seed || 0) + 1) })
   hud.on('cyber', () => { if (mode === 'missiles' && !missile.cyberAttack('button')) hud.toast('מתקפת הסייבר זמינה במהלך מטח') })
   hud.on('mode', setMode)
-  hud.on('speed', (s) => { speed = s; if (run) run.speed = s; if (missile.run) missile.run.speed = s })
+  hud.on('speed', (s) => { speed = s; if (run) run.speed = s; if (missile.run) missile.run.speed = s; sender.speed(s) })
   hud.on('camera', (name) => {
     const p = mode === 'missiles' ? (name === 'impact' ? missile.impactView() : missile.presets[name]) : presets[name]
     if (!p) { hud.toast('עוד אין פגיעות בקרקע'); return }
@@ -397,15 +401,27 @@ async function boot() {
   }
 
   // ---- frame loop
+  // Visible: every animation frame advances the world and draws it. A frame counts at most FRAME_MAX_S, so a slow
+  // machine (10 frames a second) still runs at the chosen speed, and a long pause is not one giant jump.
+  // In a background tab (the commander watching the console) the browser stops animation frames; the world must
+  // not stop with them, so a timer advances it by the real time that passed, without drawing.
+  const FRAME_MAX_S = 0.1, BACKGROUND_STEP_S = 0.25, BACKGROUND_MAX_S = 30
   let last = now(), frameNo = 0, simT = 0
   const loop = () => {
     const tNow = now()
-    const dt = Math.min(0.05, (tNow - last) / 1000)
+    const dt = Math.min(FRAME_MAX_S, (tNow - last) / 1000)
     last = tNow
     step(dt)
     requestAnimationFrame(loop)
   }
-  function step(dt) {
+  setInterval(() => {
+    if (!document.hidden) return
+    const tNow = now()
+    let left = Math.min(BACKGROUND_MAX_S, (tNow - last) / 1000)
+    last = tNow
+    while (left > 0.001) { const d = Math.min(BACKGROUND_STEP_S, left); step(d, false); left -= d }
+  }, 500)
+  function step(dt, draw = true) {
     simT += dt
     const t = simT
     const tNow = now()
@@ -467,7 +483,7 @@ async function boot() {
         cl.toggle('hidden', far && cl.contains('landmark') && !cl.contains('major'))
       }
     }
-    world.render(dt)
+    if (draw) world.render(dt)
   }
   requestAnimationFrame(loop)
 

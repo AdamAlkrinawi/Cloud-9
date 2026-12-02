@@ -63,6 +63,8 @@ export class Run {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const resetPath = (sid, speed) => `/scenario/reset?scenario_id=${encodeURIComponent(sid)}${speed ? `&speed=${speed}` : ''}`
+
 const withTimeout = (p, ms) => Promise.race([p, sleep(ms).then(() => { throw new TypeError('timeout') })])
 
 // Sequential job queue. Network errors: keep the job and retry. HTTP errors: report and move on.
@@ -77,9 +79,18 @@ export class Sender {
 
   clear() { this.q = []; this.gen++; this.delivered = []; this.busy = false }
 
-  reset(scenarioId = SCENARIO_ID, cb = {}) {
+  // the server switches to the scenario's city; with `speed` its simulated world (units driving, radio, the bodies'
+  // answers) runs at the simulator's pace
+  reset(scenarioId = SCENARIO_ID, { speed, ...cb } = {}) {
     this.scenarioId = scenarioId
-    this.push({ kind: 'reset', run: () => post(`/scenario/reset?scenario_id=${encodeURIComponent(scenarioId)}`), ...cb })
+    if (speed) this.pace = speed
+    this.push({ kind: 'reset', run: () => post(resetPath(scenarioId, this.pace)), ...cb })
+  }
+
+  // the pace changed in the HUD: the server's simulated world follows
+  speed(s) {
+    this.pace = s
+    this.push({ kind: 'speed', run: () => post(`/scenario/speed?speed=${s}`) })
   }
 
   event(ev, cb = {}) {
@@ -128,7 +139,7 @@ export class Sender {
     } catch { return false }
     const again = this.delivered.slice()
     this.delivered = []
-    const jobs = [{ kind: 'reset', run: () => post(`/scenario/reset?scenario_id=${encodeURIComponent(sid)}`) }, ...again.map((ev) => ({ kind: 'event', ev, run: () => post('/events', ev) }))]
+    const jobs = [{ kind: 'reset', run: () => post(resetPath(sid, this.pace)) }, ...again.map((ev) => ({ kind: 'event', ev, run: () => post('/events', ev) }))]
     this.q.unshift(...jobs)
     this.pump()
     return true

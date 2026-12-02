@@ -16,6 +16,7 @@ export const ATTACK_DEFAULTS = {
   seed: 1,
   calm_s: 3,
   approach_s: 90,
+  sky_rate: 1.5, // how fast the clock runs while missiles are in the sky (1 = real time)
   salvo: {
     missiles: 10,
     splitting: 3,
@@ -637,14 +638,16 @@ export class Battle {
 }
 
 // the scenario clock for a salvo: t (scenario seconds since the alert) -> how fast the clock runs.
-// Quiet approach at the chosen speed, real time while missiles are in the sky, fast again for the calls.
-export function clockRate(t, { approach, speed, quietAt }) {
+// Quiet approach at the chosen speed, close to real time while missiles are in the sky (sky: 1.5 by default, so
+// every interception can still be followed), fast again for the calls.
+export function clockRate(t, { approach, speed, quietAt, sky = 1.5 }) {
   if (t < 0) return 1
+  const slow = Math.max(1, Math.min(sky, speed))
   const slowFrom = approach - 9, slowTo = approach - 2
   let r
   if (t < slowFrom) r = speed
-  else if (t < slowTo) r = Math.exp(Math.log(speed) * (1 - (t - slowFrom) / (slowTo - slowFrom)))
-  else r = 1
-  if (quietAt != null && t > quietAt) r = Math.max(r, Math.min(speed, Math.exp(Math.log(speed) * Math.min(1, (t - quietAt) / 6))))
+  else if (t < slowTo) r = Math.exp(Math.log(speed) + (Math.log(slow) - Math.log(speed)) * ((t - slowFrom) / (slowTo - slowFrom)))
+  else r = slow
+  if (quietAt != null && t > quietAt) r = Math.max(r, Math.min(speed, Math.exp(Math.log(slow) + (Math.log(speed) - Math.log(slow)) * Math.min(1, (t - quietAt) / 6))))
   return Math.max(1, r)
 }
