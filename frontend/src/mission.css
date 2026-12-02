@@ -1465,3 +1465,80 @@ body { background: var(--bg); }
 .map.is-world .mlfeed, .map.is-world .map__chips { z-index: 1150; }
 .map.is-world .mlfeed { inset-inline-start: auto; inset-inline-end: 10px; top: auto; bottom: 10px; }
 .maphead__world { flex: 1; min-width: 0; font-size: var(--fs-s); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- the open incident's card can be closed; over the 3D world the dashboard keeps off the simulator's own controls */
+.mapcard__k { width: 100%; }
+.mapcard__x { margin-inline-start: auto; width: 22px; height: 22px; }
+.map.is-world .mlfeed { top: 64px; bottom: auto; inset-inline-start: 10px; inset-inline-end: auto; width: min(340px, 46%); }
+.map.is-world .map__chips { bottom: 72px; }
+
+/* ---- the 3D world, loading: a quiet line over the dark map until the city is built */
+.map__worldwait { position: absolute; inset: 0; z-index: 1101; display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: #05070c; color: var(--text-2); font-size: 14px; }
+
+/* ---- the rail's lists (reports, incidents, urgent, tasks) float over the map: see-through black, so the map shows */
+.mc .sheet { background: rgba(5, 6, 8, 0.58); border-color: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(1.5px); -webkit-backdrop-filter: blur(1.5px); }
+.mc .sheet__head { border-bottom-color: rgba(255, 255, 255, 0.1); }
+.mc .sheet .row__main, .mc .sheet__head { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75); }
+.mc .sheet .row:hover { background: rgba(255, 255, 255, 0.07); }
+
+/* ---- "כיפת ברזל · המטח": the salvo of the simulated world, in the side dock */
+.dome { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px 16px; }
+.dome--empty { color: var(--text-3); font-size: 13px; align-items: flex-start; }
+.dome--empty p { margin: 0; }
+.dome__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 12.5px; color: var(--text-3); }
+.dome__run { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text-2); }
+.dome__run i { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); }
+.dome__run--live { color: var(--crit); }
+.dome__run--live i { background: var(--crit); animation: dome-blink 1.2s infinite; }
+@keyframes dome-blink { 50% { opacity: 0.25; } }
+.dome__run--done i { background: var(--ok); }
+.dome__alert { padding: 7px 10px; border-radius: 8px; background: var(--crit-soft); border: 1px solid rgba(255, 75, 75, 0.45); color: #ffc9c9; font-weight: 600; font-size: 13px; }
+.dome__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dome__tile { display: flex; flex-direction: column; gap: 2px; padding: 9px 11px; border-radius: 10px; background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--line); border-inline-start: 3px solid var(--text-3); }
+.dome__tile span { font-size: 12.5px; color: var(--text-2); }
+.dome__tile b { font-size: 24px; font-weight: 700; line-height: 1.15; color: var(--text); }
+.dome__tile small { font-size: 11px; color: var(--text-3); line-height: 1.35; }
+.dome__tile--int { border-inline-start-color: var(--ok); }
+.dome__tile--not { border-inline-start-color: #f5c542; }
+.dome__tile--imp { border-inline-start-color: var(--crit); }
+.dome__bats h3 { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+.dome__bat { display: grid; grid-template-columns: minmax(70px, auto) 1fr auto; align-items: center; gap: 8px; font-size: 12px; padding: 3px 0; }
+.dome__bat-n { color: var(--text-2); white-space: nowrap; }
+.dome__bat-v { color: var(--text-3); white-space: nowrap; }
+.dome__bar { position: relative; display: flex; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.dome__bar i { background: var(--ok); }
+.dome__bar s { background: rgba(70, 201, 139, 0.35); }
+.dome__bat.is-empty .dome__bat-n { color: var(--crit); }
+.dome__cyber { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.dome__cyber small { font-size: 11.5px; color: var(--text-3); }
+.dome__cyber--hit .dome__cyberbtn { color: var(--crit); border-color: rgba(255, 75, 75, 0.5); opacity: 1; }
+.dome__note { margin: 0; font-size: 11px; color: var(--text-3); line-height: 1.45; }
+
+/* ================================================================== every menu: see-through black
+   The side menu, the docks, the incident column, the top bar, the status bar, the lists and pop-ups: black at about
+   55-60%, so whatever lies under them (the map, the 3D world) shows through. Text keeps its contrast; the controls
+   inside a panel (inputs, chips, rows) are a faint white over it. */
+:root {
+  --bg: #050607;
+  --hud-bg: rgba(0, 0, 0, 0.62);
+  --nav-bg: rgba(0, 0, 0, 0.55);
+  --panel: rgba(0, 0, 0, 0.55);
+  --panel-2: rgba(255, 255, 255, 0.06);
+  --glass: rgba(0, 0, 0, 0.55);
+  --glass-2: rgba(0, 0, 0, 0.8);
+  --line: rgba(255, 255, 255, 0.1);
+  --line-2: rgba(255, 255, 255, 0.17);
+}
+.mc select option, .mc option { background: #0b0c0e; color: var(--text); }
+/* what floats over the map: a light blur keeps the words readable, the map still shows */
+.mc .mapcard, .mc .mlfeed, .mc .mapkey, .mc .map__chips .mapchip, .mc .map__empty, .mc .pickbar, .mc .copilot__drop, .mc .toast,
+.mc .sidestack > *, .map-tip, .site-pop .leaflet-popup-content-wrapper {
+  background: rgba(0, 0, 0, 0.6) !important; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+.site-pop .leaflet-popup-tip { background: rgba(0, 0, 0, 0.6); }
+.mc .rmodal { background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.mc .sheet { background: rgba(0, 0, 0, 0.55); }
+@media (max-width: 1279px) { .mc > .dock { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); } }

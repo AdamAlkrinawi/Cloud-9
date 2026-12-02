@@ -7,6 +7,7 @@ import { ArrivalList } from './components/ArrivalPrompt'
 import Compare from './components/Compare'
 import AiSuggestions from './components/AiSuggestions'
 import Copilot from './components/Copilot'
+import DomePanel from './components/DomePanel'
 import CyberPanel from './components/CyberPanel'
 import Debrief from './components/Debrief'
 import DecisionCard from './components/DecisionCard'
@@ -207,7 +208,8 @@ export default function App() {
 
   const { briefing, error: briefingError } = useBriefing(state, briefingTick)
   // the map's tabs: everything, or only the cyber domain (the rest of the screen stays whole)
-  const [mapTab, setMapTab] = useState('map')
+  // the map opens on the 3D world (?tab=map or ?tab=cyber opens another tab)
+  const [mapTab, setMapTab] = useState(() => new URLSearchParams(location.search).get('tab') || 'world')
   const mapState = useMemo(() => (state && mapTab === 'cyber' ? cyberView(state) : state), [state, mapTab])
 
   // the incident on the card: the one the commander picked (followed through merges), else the most urgent
@@ -269,6 +271,7 @@ export default function App() {
     const e = state.events.find((x) => x.id === eventId)
     if (!e?.incident_id) return
     setSelected(e.incident_id); setFollow(false)
+    setFlyKey((n) => n + 1)            // a click always takes the map (and the 3D world) there, even to the open incident
   }
   const rank = { index: inc ? ranked.findIndex((i) => i.id === inc.id) : -1, total: ranked.length }
   const newcomerInc = newcomer && inc && newcomer !== inc.id ? state.incidents.find((i) => i.id === newcomer) || null : null
@@ -404,12 +407,13 @@ export default function App() {
           {dock === 'units' && <UnitsPanel state={state} onOpen={openEvent} focused={unitFocus?.id} toast={toast}
             onFocus={(id) => { setFullMap(false); setUnitFocus({ id, key: Date.now() }) }} />}
           {dock === 'ai' && <Copilot state={state} briefing={briefing} error={briefingError} docked onOpen={openFromAi} ask={aiAsk} top={suggestionsBox} />}
+          {dock === 'dome' && <DomePanel onWorld={() => { setFullMap(false); setMapTab('world') }} />}
         </Dock>
       )}
 
       <div className="mapwrap">
         <MapCanvas state={mapState} incident={mapTab === 'cyber' && !mapState.incidents.some((i) => i.id === inc?.id) ? null : inc}
-          domain={mapTab} onDomain={setMapTab}
+          domain={mapTab} onDomain={setMapTab} autoPick={follow || !selected}
           cyberCount={state.events.filter(isCyberEvent).length}
           unitId={unitId} fresh={fresh} wide={wide} onPick={pick} clockOffset={clockOffset}
           fullMap={fullMap} onToggleFull={() => setFullMap((f) => !f)} levels={levels} onToggleLevel={toggleLevel} flyKey={flyKey}

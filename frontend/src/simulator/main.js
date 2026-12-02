@@ -21,6 +21,7 @@ import { Hud } from './hud.js'
 import { loadMap } from './osm.js'
 import { MissileMode, MISSILE_ID } from './missilerun.js'
 import { Declutter } from './declutter.js'
+import { StateMarks } from './statemarks.js'
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
 const root = document.getElementById('app')
@@ -51,6 +52,36 @@ let mode = params.get('mode') === 'quake' ? 'quake' : 'missiles'
 const SPEED = { missiles: 30, quake: 20 } // the default pace: how many times faster than real time
 const scenarioIdOf = (m) => (m === 'missiles' ? MISSILE_ID : SCENARIO_ID)
 const hud = new Hud(root, { api: API, dashboardHref: '/' + (apiParam ? `?api=${encodeURIComponent(apiParam)}` : ''), mode })
+
+// inside the dashboard, the salvo's panel ("כיפת ברזל · המטח") is in the dashboard's side bar: its numbers go there.
+// They are the simulated world's own (what the salvo did), shown as such there.
+let sendDome = () => {}
+if (EMBED) {
+  const dome = { stats: null, cyber: null, salvo: null, run: 'idle', alert: null }
+  let timer = 0
+  sendDome = () => {
+    if (timer) return
+    timer = setTimeout(() => {
+      timer = 0
+      try { toDashboard({ type: 'dome', mode, ...dome }) } catch (e) { console.warn('dome →', e) }
+    }, 250)
+  }
+  const wrap = (name, take) => {
+    const own = hud[name].bind(hud)
+    hud[name] = (...a) => { const r = own(...a); take(...a); sendDome(); return r }
+  }
+  // the numbers only (the stats object also carries a formatter, which a message cannot hold)
+  wrap('setMissileStats', (s) => {
+    dome.stats = s ? {
+      seed: s.seed, detected: { ...s.detected }, intercepted: s.intercepted, fired: s.fired, notIntercepted: { ...s.notIntercepted }, impacts: { ...s.impacts },
+      batteries: (s.batteries || []).map(({ name, ready, spare, cap, reloading }) => ({ name, ready, spare, cap, reloading: !!reloading })),
+    } : null
+  })
+  wrap('setCyber', (state, text = '') => { dome.cyber = state ? { state, text } : null })
+  wrap('setSalvo', (P, seed, city) => { dome.salvo = P ? { seed, city, missiles: P.salvo.missiles, splitting: P.salvo.splitting, batteries: P.iron_dome.batteries.length } : null })
+  wrap('setRunState', (s) => { dome.run = s })
+  wrap('setAlert', (s) => { dome.alert = s })
+}
 
 let scenario = null // scenario-quake: the earthquake's reports (and the layout of its sites)
 let mScenario = null // scenario-missiles: the city, its services and the salvo ("attack")
@@ -166,7 +197,11 @@ async function boot() {
     if (!name || !cam.auto || now() < cam.pausedUntil) return
     cam.queue = name
   }
-  const userCam = () => { cam.pausedUntil = now() + 12000; world.fly = null; cam.queue = null; world.controls.autoRotate = false }
+  // the user takes the camera (drag, wheel, keys, a place picked): the automatic camera steps aside until 🎥 is on again
+  const userCam = () => {
+    world.fly = null; cam.queue = null; world.controls.autoRotate = false
+    if (cam.auto) { cam.auto = false; hud.setAuto(false) }
+  }
   // idle "attract mode": the camera slowly circles the city until the run starts
   world.controls.autoRotate = true
   world.controls.autoRotateSpeed = 0.22
@@ -191,7 +226,7 @@ async function boot() {
   let online = null
   const sender = new Sender({ onOnline: (ok) => { if (ok !== online) setOnline(ok) } })
   const dispatch = new Dispatch({
-    world, scenes, sound, focus: focusPath, stations: layout.stations,
+    world, scenes, sound, focus: focusPath, stations: layout.stations, follow: EMBED,
     note: (text, kind) => hud.note(text, kind),
   })
   // the missile salvo: same world, same markers, log and sender
@@ -201,6 +236,15 @@ async function boot() {
   })
   if (mScenario) missile.setScenario(mScenario)
   const declutter = new Declutter(world, root) // missile mode: labels never pile up
+  // inside the dashboard: the 3D view shows what the system knows (the state), the way the dashboard's map does;
+  // the simulator's own markers (the reports it sent) step aside, and a unit's vehicle goes where its tracker reports
+  const stateMarks = EMBED ? new StateMarks(world.scene, {
+    onPick: (id) => toDashboard({ type: 'pick', eventId: id }),
+    onUnitMove: (id, x, z, heading, phase) => dispatch.follow(id, x, z, heading, phase),
+    onFly: (p, kind) => flyOver(p, kind),
+    onFollow: (id) => startFollow(id),
+  }) : null
+  if (EMBED) markers.group.visible = false
   function setOnline(ok) {
     const was = online
     online = ok
@@ -211,6 +255,7 @@ async function boot() {
   connectLive((msg) => {
     const st = msg.state
     dispatch.onState(st)
+    stateMarks?.update(st, msg.reason || '')
     if (st?.scenario_id === scenarioIdOf(mode) && (run || missile.run)) for (const e of st.events || []) markers.get(e.id)?.setResult(e)
   }, (status) => setOnline(status === 'live'))
 
@@ -409,14 +454,134 @@ async function boot() {
   hud.on('cyber', () => { if (mode === 'missiles' && !missile.cyberAttack('button')) hud.toast('מתקפת הסייבר זמינה במהלך מטח') })
   hud.on('mode', setMode)
   hud.on('speed', (s) => { speed = s; if (run) run.speed = s; if (missile.run) missile.run.speed = s; sender.speed(s) })
+  // places in the real city, by their names in the map file (OpenStreetMap): the camera bar flies there
+  const areaNamed = (re) => world.map.areas.find((a) => re.test(a.name || ''))
+  const placeNamed = (re) => world.map.places.find((p) => re.test(p.name || ''))
+  const over = (o, dist, h, deg) => (o ? around(V(o.cx ?? o.x, 8, o.cz ?? o.z), dist, h, deg) : null)
+  const places = {
+    sce: over(areaNamed(/סמי שמעון/), 430, 270, -30),
+    soroka: over(areaNamed(/סורוקה/), 540, 330, -34),
+    bgu: over(areaNamed(/^אוניברסיטת בן גוריון בנגב$/), 980, 600, -28),
+    center: over(placeNamed(/^מרכז העיר$/), 780, 500, -26),
+    oldcity: over(placeNamed(/^העיר העתיקה$/), 760, 480, -22),
+    power: over(placeNamed(/תה.ר באר שבע/), 520, 330, -40),
+    industry: over(placeNamed(/^אזור התעשייה/), 950, 600, -28),
+  }
   hud.on('camera', (name) => {
-    const p = mode === 'missiles' ? (name === 'impact' ? missile.impactView() : missile.presets[name]) : presets[name]
-    if (!p) { hud.toast('עוד אין פגיעות בקרקע'); return }
+    const p = mode === 'missiles' ? (name === 'impact' ? missile.impactView() : missile.presets[name] || places[name]) : presets[name] || places[name]
+    if (!p) { hud.toast(name === 'impact' ? 'עוד אין פגיעות בקרקע' : 'המקום לא נמצא במפה'); return }
+    stopFollow()
+    userCam()
     if (mode === 'missiles') missile.view(p, 1.6)
     else world.flyTo(p, 1.6)
-    cam.current = name; cam.pausedUntil = now() + 15000; cam.queue = null
+    cam.current = name; cam.queue = null
   })
-  hud.on('auto', (on) => { cam.auto = on; if (on) cam.pausedUntil = 0 })
+  hud.on('auto', (on) => { cam.auto = on; if (on) { cam.pausedUntil = 0; stopFollow() } })
+  hud.on('unfollow', () => stopFollow())
+
+  // ---- a click on something in the city takes the camera there: an incident's marker, a site, a warning in the world
+  let lastFly = 0                     // when a click here flew the camera (the dashboard's echo of it is not flown again)
+  function flyOver(p, kind = 'incident') {
+    stopFollow()
+    userCam()
+    const c = V(p.x, 8, p.z)
+    const v = kind === 'site' ? around(c, 430, 270, -32) : kind === 'warn' ? around(c, 620, 400, -28) : around(c, 540, 340, -30)
+    if (mode === 'missiles') missile.view(v, 1.4)
+    else world.flyTo(v, 1.4)
+    cam.current = null
+    lastFly = now()
+  }
+  // the world's own warnings (a threat's predicted impact, a blackout, a battery, a zone): a click flies there
+  world.labels.domElement.addEventListener('pointerdown', (e) => {
+    const el = e.button === 0 && e.target.closest?.('.mlabel, .power-label, .battery-label, .zone-label')
+    if (!el) return
+    let at = null
+    world.scene.traverse((o) => { if (!at && o.isCSS2DObject && o.element === el) at = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld) })
+    if (!at) return
+    e.stopPropagation()
+    flyOver(at, 'warn')
+  })
+
+  // ---- following a unit: a click on its chip; the camera keeps it in the middle as it drives (turn and zoom around it
+  // as usual); W/A/S/D, the arrows, Esc, a place picked or ✕ end it
+  let follow = null
+  function startFollow(id) {
+    const u = stateMarks?.unitAt(id)
+    if (!u) { hud.toast('ליחידה הזאת אין מיקום על המפה'); return }
+    userCam()
+    follow = { id, tick: 0 }
+    stateMarks.setFollowed(id)
+    // from behind the way it faces, a little above
+    const v = around(V(u.x, 6, u.z), 240, 150, (u.heading * 180) / Math.PI + 180)
+    if (mode === 'missiles') missile.view(v, 1.2)
+    else world.flyTo(v, 1.2)
+    cam.current = null
+    hud.setFollow(u)
+  }
+  function stopFollow() {
+    if (!follow) return
+    follow = null
+    stateMarks?.setFollowed(null)
+    hud.setFollow(null)
+  }
+  function followStep(dt) {
+    const u = stateMarks?.unitAt(follow.id)
+    if (!u) { stopFollow(); return }
+    if ((follow.tick = (follow.tick + 1) % 15) === 0) hud.setFollow(u)
+    if (world.flying) return
+    const tg = world.controls.target, c = world.camera.position
+    const k = Math.min(1, dt * 5)
+    const dx = (u.x - tg.x) * k, dz = (u.z - tg.z) * k
+    tg.x += dx; tg.z += dz; c.x += dx; c.z += dz
+  }
+
+  // ---- moving freely: drag to turn, right-drag or Shift+drag to slide, wheel to zoom (OrbitControls); and the keys:
+  // W/A/S/D or the arrows slide over the city, Q/E turn around, R/F (or +/-) zoom. Shift: faster.
+  const keys = new Set()
+  let shift = false
+  const MOVE = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract'])
+  window.addEventListener('keydown', (e) => {
+    shift = e.shiftKey
+    if (e.code === 'Escape') stopFollow()
+    // sliding over the city ends a follow; turning and zooming go on around the unit
+    if (follow && /^(Key[WASD]|Arrow)/.test(e.code)) stopFollow()
+    if (!MOVE.has(e.code) || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable]')) return
+    e.preventDefault()
+    if (!keys.size) userCam()
+    keys.add(e.code)
+  })
+  window.addEventListener('keyup', (e) => { shift = e.shiftKey; keys.delete(e.code) })
+  window.addEventListener('blur', () => keys.clear())
+  const ext = world.map.extent
+  const moveCam = (dt, fast) => {
+    const c = world.camera.position, tg = world.controls.target
+    const off = c.clone().sub(tg)
+    const dist = off.length()
+    const k = (fast ? 1.8 : 0.75) * dt
+    const fwd = V(-off.x, 0, -off.z)
+    if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1)
+    fwd.normalize()
+    const right = V(-fwd.z, 0, fwd.x)
+    const step = V()
+    const on = (...codes) => codes.some((x) => keys.has(x))
+    if (on('KeyW', 'ArrowUp')) step.add(fwd)
+    if (on('KeyS', 'ArrowDown')) step.sub(fwd)
+    if (on('KeyD', 'ArrowRight')) step.add(right)
+    if (on('KeyA', 'ArrowLeft')) step.sub(right)
+    if (step.lengthSq()) {
+      step.normalize().multiplyScalar(Math.max(60, dist) * k)
+      // the target stays over the city (the map file's extent)
+      const nx = Math.min(ext.x1, Math.max(ext.x0, tg.x + step.x)), nz = Math.min(ext.z1, Math.max(ext.z0, tg.z + step.z))
+      c.x += nx - tg.x; c.z += nz - tg.z; tg.x = nx; tg.z = nz
+    }
+    const turn = (on('KeyE') ? 1 : 0) - (on('KeyQ') ? 1 : 0)
+    if (turn) { off.applyAxisAngle(V(0, 1, 0), turn * (fast ? 1.6 : 0.9) * dt); c.copy(tg).add(off) }
+    const zoom = (on('KeyF', 'Minus', 'NumpadSubtract') ? 1 : 0) - (on('KeyR', 'Equal', 'NumpadAdd') ? 1 : 0)
+    if (zoom) {
+      const d = Math.min(world.controls.maxDistance, Math.max(world.controls.minDistance, dist * (1 + zoom * (fast ? 1.6 : 0.9) * dt)))
+      c.copy(tg).add(off.setLength(d))
+    }
+  }
   hud.on('mute', (m) => sound.setMuted(m))
   hud.on('focus', flyToMarker)
   applyMode()
@@ -432,17 +597,29 @@ async function boot() {
   // ---- the dashboard: look at a place (the incident it opened); the world that runs says so every 2 s
   window.addEventListener('message', (e) => {
     if (!EMBED || e.origin !== location.origin || e.data?.source !== 'cloud9-console') return
-    if (e.data.type === 'focus' && typeof e.data.lat === 'number') {
+    // the incident opened in the dashboard: look at it (not again when a click here opened it: the camera is there)
+    // (the card moving to a new most-urgent incident by itself does not take a camera the user drives, or a follow)
+    if (e.data.type === 'focus' && typeof e.data.lat === 'number' && now() - lastFly > 2500 && !(e.data.auto && (follow || !cam.auto))) {
       const p = toLocal({ lat: e.data.lat, lng: e.data.lng })
-      world.flyTo(around(V(p.x, 0, p.z), 760, 620, -30), 1.6)
+      stopFollow()
+      const v = around(V(p.x, 0, p.z), 760, 620, -30)
+      if (mode === 'missiles') missile.view(v, 1.6)
+      else world.flyTo(v, 1.6)
       cam.pausedUntil = now() + 15000; cam.queue = null
     }
+    // a unit picked in the dashboard's list of field teams: follow it here
+    if (e.data.type === 'follow' && e.data.unitId) startFollow(e.data.unitId)
+    // the incident on the dashboard's card and the unit its decision would send: bright in 3D too
+    if (e.data.type === 'select') stateMarks?.select({ incidentId: e.data.incidentId || null, unitId: e.data.unitId || null })
+    // the cyber attack button, now in the dashboard's "כיפת ברזל" panel
+    if (e.data.type === 'cyber' && !(mode === 'missiles' && missile.cyberAttack('button'))) hud.toast('מתקפת הסייבר זמינה במהלך מטח')
   })
   setInterval(() => {
     if ((run && !run.finished) || (missile.run && !missile.finished)) holdWorld()
     else dropWorld()
   }, 2000)
   toDashboard({ type: 'ready' })
+  sendDome()
 
   // ---- frame loop
   // Visible: every animation frame advances the world and draws it. A frame counts at most FRAME_MAX_S, so a slow
@@ -497,6 +674,8 @@ async function boot() {
       }
       cam.queue = null
     }
+    if (keys.size) moveCam(dt, shift)
+    if (follow) followStep(dt)
     world.update(dt)
     quake.update(dt)
     traffic.update(dt, t)
@@ -505,6 +684,7 @@ async function boot() {
     fx.syncFog(world.fog)
     fx.update(dt, t)
     markers.update(t, world.camera)
+    stateMarks?.animate(dt)
     dispatch.update(dt, t, world.camera)
     if (frameNo % 3 === 0) {
       if (mode === 'missiles') {

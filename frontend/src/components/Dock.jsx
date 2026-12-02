@@ -9,6 +9,7 @@ export const DOCK = {
   graph: { icon: 'pulse', title: 'גרף תלויות', sub: '' },
   infra: { icon: 'bolt', title: 'תשתיות', sub: 'שירותי העיר: מצב עכשיו ותחזית ה-ML' },
   units: { icon: 'truck', title: 'צוותי שטח', sub: 'איפה כל יחידה, לפי המיקום האחרון שדווח' },
+  dome: { icon: 'shield', title: 'כיפת ברזל · המטח', sub: 'המטח בעולם המדומה: כמה זוהו, יורטו ונפלו, ומצב הסוללות' },
   ai: { icon: 'spark', title: 'עוזר AI', sub: 'מודל מקומי · התשובה רק מהנתונים במערכת' },
 }
 
