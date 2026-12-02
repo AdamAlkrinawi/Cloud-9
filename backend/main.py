@@ -378,12 +378,46 @@ async def post_arrival(task_id: str, body: Arrival):
 _EVAL_FILE = ROOT / "ai" / "eval_results.json"
 
 
+_EVAL_CACHE: Dict[str, Any] = {"mtime": None, "summary": None}
+
+
 def _evaluation() -> Optional[dict]:
-    """The offline test of the language model (python3 -m ai.eval_advice writes ai/eval_results.json), if run."""
+    """The offline test of the language model (python3 -m ai.eval_advice writes ai/eval_results.json), summarised
+    for the screen: how often its first recommendation was the "life first" one, its unsafe mistakes, invented
+    numbers or ids, the distinct mistakes and the policy questions a person has to decide. None if never run."""
     try:
-        return json.loads(_EVAL_FILE.read_text(encoding="utf-8"))
+        mtime = _EVAL_FILE.stat().st_mtime
+    except OSError:
+        return None
+    if _EVAL_CACHE["mtime"] == mtime:
+        return _EVAL_CACHE["summary"]
+    try:
+        d = json.loads(_EVAL_FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+    acc = d.get("first_action_accuracy") or {}
+    checks = d.get("checks") or {}
+    seen, mistakes = set(), []
+    for m in d.get("mistakes") or []:
+        key = (m.get("scenario"), m.get("incident_id"), m.get("pick"))
+        if key not in seen:
+            seen.add(key)
+            mistakes.append({k: m.get(k) for k in ("scenario", "incident", "kind", "gold_task", "pick_task")})
+    field = d.get("field") or {}
+    summary = {
+        "model": d.get("model"), "date": d.get("date"), "runs": d.get("runs"),
+        "incidents": (d.get("counts") or {}).get("incidents"), "recommendations": (d.get("counts") or {}).get("recommendations"),
+        "accuracy": acc.get("all"), "with_a_choice": acc.get("with_a_choice"), "by_scenario": acc.get("by_scenario"),
+        "unsafe_mistakes": d.get("unsafe_mistakes"),
+        "invented_rate": checks.get("invented_number_or_id_rate"), "dropped_rate": checks.get("dropped_or_replaced_rate"),
+        "sentences_checked": checks.get("sentences_checked"),
+        "runs_disagree": (d.get("runs_disagree") or {}).get("incidents"), "seconds": d.get("seconds"),
+        "mistakes": mistakes[:6], "open_questions": [q.get("question") for q in d.get("open_questions") or []],
+        "field": {k: {x: (field.get(k) or {}).get(x) for x in ("messages", "applied", "applied_right", "applied_wrong", "by_agreement")}
+                  for k in ("easy", "hard") if field.get(k)},
+    }
+    _EVAL_CACHE.update(mtime=mtime, summary=summary)
+    return summary
 
 
 def _stamp(value: Optional[str]) -> Optional[str]:

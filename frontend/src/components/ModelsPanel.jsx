@@ -15,9 +15,10 @@ export default function ModelsPanel({ state, onClose, onPick }) {
   const boss = state.quality?.commander || {}
   const t = link.test || {}
   const base = link.test_rules_baseline || {}
-  const acc = ev && (ev.first_action_accuracy ?? ev.accuracy?.overall ?? ev.overall?.accuracy)
-  const unsafe = ev && (ev.unsafe_mistakes ?? ev.unsafe?.count ?? ev.counts?.unsafe)
+  const acc = ev?.accuracy || null                 // {right, of, rate}: the first recommendation was the "life first" one
+  const choice = ev?.with_a_choice || null         // the same, only where there was more than one prepared task
   const field = ev?.field || null
+  const hardAi = field?.hard?.by_agreement?.ai_only
 
   return (
     <section className="models glass" aria-label="המודלים ומה הם טועים">
@@ -28,9 +29,20 @@ export default function ModelsPanel({ state, onClose, onPick }) {
       <div className="models__grid">
         <Model title="מודל שפה מקומי" tag={llm.model ? `${llm.model} · Ollama, על המחשב, בלי אינטרנט` : 'כבוי'}
           what="מנסח את ההמלצה לכל אירוע, את שורת הסיכום ותשובות לשאלות. כל מספר ומזהה שהוא כותב נבדק מול המצב."
-          tested={acc != null
-            ? <>נבדק על האירועים של שלושת התרחישים: ההמלצה הראשונה נכונה (לפי "חיי אדם קודם") ב-<b>{pct(acc)}</b>{unsafe != null ? <>; טעויות מסוכנות (משהו אחר כשהיה צריך להציל חיים): <b>{unsafe}</b></> : null}</>
+          tested={acc
+            ? <>{ev.incidents} אירועים × {ev.runs} ריצות ({ev.date?.slice(0, 10)}): ההמלצה הראשונה לפי "חיי אדם קודם" נכונה
+              ב-<b>{acc.right} מתוך {acc.of} ({pct(acc.rate)})</b>{choice ? <>; כשהייתה בחירה אמיתית: {choice.right} מתוך {choice.of} ({pct(choice.rate)})</> : null}.
+              {' '}טעויות מסוכנות (משימה שאינה הצלת חיים כשהייתה כזו): <b>{ev.unsafe_mistakes}</b>.
+              {' '}מספרים או מזהים מומצאים: {pct(ev.invented_rate)} מתוך {ev.sentences_checked} משפטים.
+              {' '}{ev.runs_disagree === 0 ? 'אותה תשובה בכל הריצות.' : `תשובות שונות בין ריצות ב-${ev.runs_disagree} אירועים.`}</>
             : 'הבדיקה עוד לא הורצה (python3 -m ai.eval_advice).'}
+          extra={ev?.mistakes?.length > 0 && (
+            <details className="models__more">
+              <summary>הטעויות ({ev.mistakes.length}) ושאלות שצריך להכריע</summary>
+              <ul>{ev.mistakes.map((x, i) => <li key={i}>{x.incident}: בחר "{x.pick_task}" במקום "{x.gold_task}"</li>)}</ul>
+              {ev.open_questions?.length > 0 && <ul className="models__q">{ev.open_questions.map((q, i) => <li key={i}>{q}</li>)}</ul>}
+            </details>
+          )}
           live={[`${num(llm.outputs || 0)} תשובות נבדקו`, `${num(llm.sentences_rejected || 0)} משפטים נפסלו (מספר או מזהה שלא במצב)`,
             `${num(llm.outputs_rejected || 0)} תשובות לא שימשו: הוצגו המשימה המוכנה והנוהל`, llm.median_seconds != null ? `חציון ${llm.median_seconds} ש׳` : null]} />
         <Model title="קישור דיווחים לאירוע" tag={link.model === 'logistic regression' ? `רגרסיה לוגיסטית · ${link.features} מאפיינים · סף ${pct(link.threshold)}` : 'כללים'}
@@ -54,7 +66,9 @@ export default function ModelsPanel({ state, onClose, onPick }) {
           tested="על תרחישים מדומים: כל השירותים שאפשר היה לצפות הוזהרו לפני הדיווח (חציון 7.5 דק׳ מראש); המספרים לכל תלות הם הערכה" />
         <Model title="סיווג הודעות קשר" tag="מודל השפה + כללים"
           what='"בדרך" מוחל לבד רק כשהמודל והכללים מסכימים; כל השאר מגיע אליך.'
-          tested={field?.summary || (field ? JSON.stringify(field).slice(0, 140) : 'נבדק על 118 הודעות: מה שהוחל לבד היה נכון תמיד; כשרק המודל הבין, צדק ב-9 מ-11')}
+          tested={field?.easy
+            ? <>{(field.easy.messages || 0) + (field.hard?.messages || 0)} הודעות: מה שהוחל לבד נכון ב-<b>{(field.easy.applied_right || 0) + (field.hard?.applied_right || 0)} מתוך {(field.easy.applied || 0) + (field.hard?.applied || 0)}</b>, טעויות שהוחלו: {(field.easy.applied_wrong || 0) + (field.hard?.applied_wrong || 0)}{hardAi ? <>; כשרק המודל הבין (קשות), צדק ב-{hardAi.right} מתוך {hardAi.messages}, ולכן זה מגיע אליך</> : null}</>
+            : 'נבדק על 118 הודעות: מה שהוחל לבד היה נכון תמיד; כשרק המודל הבין, צדק ב-9 מ-11'}
           live={[`${num(radio.messages || 0)} הודעות`, `${num(radio.auto_applied || 0)} הוחלו לבד`, `${num(radio.to_commander || 0)} הגיעו אליך`,
             radio.commander_checked_ai_guess ? `תיקנת את ה-AI ב-${radio.commander_corrected_ai} מתוך ${radio.commander_checked_ai_guess}` : null]} />
         <Model title="אתה מול ה-AI" tag="נמדד בכל העברה"
