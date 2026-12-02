@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  @apply bg-ops-bg text-slate-200 font-sans antialiased;
+}
+
+.scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: #24324f; border-radius: 3px; }
+.scroll-thin::-webkit-scrollbar-track { background: transparent; }
+
+.leaflet-container { background: #0a1020; font-family: inherit; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip {
+  background: #111a2e; color: #e2e8f0; border: 1px solid #1e2a44;
+}
+.leaflet-popup-content { margin: 10px 12px; font-size: 12px; }
+.leaflet-control-attribution { background: rgba(7, 11, 20, 0.7) !important; color: #64748b !important; }
+.leaflet-control-attribution a { color: #7dd3fc !important; }
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.6); opacity: 0.9; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+.pulse-ring { animation: pulse-ring 1.6s ease-out infinite; }
+
+@keyframes flash-in {
+  from { background-color: rgba(56, 189, 248, 0.18); }
+  to { background-color: transparent; }
+}
+.flash-in { animation: flash-in 2s ease-out; }
+
+/* Dark-mode rendering of standard OpenStreetMap tiles */
+.leaflet-tile-pane { filter: invert(1) hue-rotate(185deg) brightness(0.85) contrast(0.9) saturate(0.6); }
