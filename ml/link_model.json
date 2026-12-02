@@ -14,43 +14,46 @@
     "recent",
     "near_recent",
     "service_recent",
-    "text_recent"
+    "text_recent",
+    "real_calls"
   ],
   "weights": {
-    "near": 5.9621,
-    "same_area": -0.2123,
-    "far": -2.8592,
-    "no_location": 0.8231,
-    "service": 7.4148,
-    "text": 2.8521,
-    "text_citywide": 7.3054,
-    "text_same_area": -0.4955,
-    "text_far_local": -2.2916,
-    "same_category": -0.3491,
-    "recent": 3.1837,
-    "near_recent": 6.5344,
-    "service_recent": 4.126,
-    "text_recent": 3.0374
+    "near": 3.8839,
+    "same_area": -1.6947,
+    "far": -1.2402,
+    "no_location": 1.8589,
+    "service": 7.7941,
+    "text": 3.6869,
+    "text_citywide": 7.4809,
+    "text_same_area": -0.7568,
+    "text_far_local": -2.0887,
+    "same_category": -0.804,
+    "recent": 1.2398,
+    "near_recent": 4.849,
+    "service_recent": 3.7884,
+    "text_recent": 2.2255,
+    "real_calls": 1.0864
   },
-  "intercept": -8.2437,
+  "intercept": -7.906,
   "threshold": 0.75,
   "meta": {
     "trained_on": "simulated scenarios (ml/eval/generator.py), seeds 2000-2999",
+    "real_calls_from": "real 911 calls (ml/call_model.json): the real_calls feature",
     "training_pairs": 27532,
     "same_incident_pairs": 4333,
-    "trained": "2026-12-01",
+    "trained": "2026-12-02",
     "scikit_learn": "1.6.1",
     "validation": {
-      "precision": 0.9919,
+      "precision": 0.9904,
       "recall": 0.9993,
-      "f1": 0.9955,
-      "exact_match": 0.9833
+      "f1": 0.9948,
+      "exact_match": 0.98
     },
     "test": {
-      "precision": 0.9884,
-      "recall": 1.0,
-      "f1": 0.9942,
-      "exact_match": 0.98
+      "precision": 0.9869,
+      "recall": 0.9985,
+      "f1": 0.9927,
+      "exact_match": 0.9733
     },
     "test_rules_baseline": {
       "precision": 0.9792,

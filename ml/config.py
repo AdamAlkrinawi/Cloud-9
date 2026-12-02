@@ -48,6 +48,11 @@ LIFE_SAFETY_FLOORS_POPULATION = True
 # (see ml/train.py). The numbers below are the rule-based scorer, used when that file is
 # missing or USE_TRAINED_LINK_MODEL is False. They were chosen by ml/eval/calibrate.py.
 USE_TRAINED_LINK_MODEL = True
+# Place, time and the pace of reports, learned from real 911 calls (ml/realcalls.py, ml/call_model.json): one
+# feature of the link model (`real_calls`). The context it reads: how busy a report's place was in the hour before.
+USE_REAL_CALLS_MODEL = True
+BUSY_METRES = 500.0
+BUSY_MINUTES = 60.0
 TIME_FULL_MIN = 5.0        # within this gap, time does not weaken the link
 TIME_HALFLIFE_MIN = 20.0   # after it, the link halves every N minutes
 TIME_MAX_MIN = 120.0       # beyond this gap two events are never linked

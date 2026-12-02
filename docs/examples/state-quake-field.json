@@ -709,26 +709,26 @@
       "links": [],
       "kept_apart": [
         {
-          "score": 0.01,
+          "score": 0.007,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.59,
+          "logit": -4.94,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.89,
-              "weight": 3.184,
-              "effect": 2.83,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של 1 דק׳"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.89,
+              "weight": 1.24,
+              "effect": 1.1,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
             }
           ],
           "evidence": {
@@ -737,33 +737,37 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 3,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q1",
           "other_event_id": "Q7",
           "other_incident_id": "INC-Q7"
         },
         {
-          "score": 0.009,
+          "score": 0.007,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.73,
+          "logit": -5.0,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.846,
-              "weight": 3.184,
-              "effect": 2.69,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של 2 דק׳"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.846,
+              "weight": 1.24,
+              "effect": 1.05,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 2 דק׳"
             }
           ],
           "evidence": {
@@ -772,7 +776,11 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 5,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q1",
           "other_event_id": "Q8",
@@ -795,7 +803,7 @@
         {
           "a": "Q5",
           "b": "Q6",
-          "score": 0.996,
+          "score": 0.998,
           "kind": "duplicate",
           "reasons": [
             {
@@ -811,47 +819,106 @@
           ],
           "scorer": "model",
           "threshold": 0.75,
-          "logit": 5.63,
+          "logit": 6.39,
           "why": [
             {
-              "feature": "near",
-              "value": 0.998,
-              "weight": 5.962,
-              "effect": 5.95,
-              "label": "קרובים במקום (עד כ-150 מ׳)",
-              "detail": "11 מ׳"
+              "feature": "real_calls",
+              "value": 6.993,
+              "weight": 1.086,
+              "effect": 7.6,
+              "label": "מקום וזמן, כפי שלימדו שיחות 911 אמיתיות",
+              "detail": "11 מ׳, הפרש של 1 דק׳ (לעומת 500 מ׳ וחצי שעה)",
+              "parts": [
+                {
+                  "feature": "log_minutes",
+                  "label": "הפרש זמן",
+                  "value": 0.847,
+                  "weight": -1.208,
+                  "effect": -1.02
+                },
+                {
+                  "feature": "within_10_min",
+                  "label": "עד 10 דקות",
+                  "value": 1.0,
+                  "weight": -0.436,
+                  "effect": -0.44
+                },
+                {
+                  "feature": "same_spot",
+                  "label": "אותה נקודה (עד 30 מ׳)",
+                  "value": 1.0,
+                  "weight": 0.281,
+                  "effect": 0.28
+                },
+                {
+                  "feature": "within_150",
+                  "label": "עד 150 מ׳",
+                  "value": 1.0,
+                  "weight": 0.279,
+                  "effect": 0.28
+                },
+                {
+                  "feature": "log_metres",
+                  "label": "מרחק",
+                  "value": 0.1,
+                  "weight": -2.153,
+                  "effect": -0.22
+                },
+                {
+                  "feature": "within_500",
+                  "label": "עד 500 מ׳",
+                  "value": 1.0,
+                  "weight": 0.104,
+                  "effect": 0.1
+                },
+                {
+                  "feature": "near_soon",
+                  "label": "קרובים במקום ובזמן",
+                  "value": 1.0,
+                  "weight": 0.104,
+                  "effect": 0.1
+                }
+              ]
             },
             {
               "feature": "near_recent",
               "value": 0.873,
-              "weight": 6.534,
-              "effect": 5.7,
+              "weight": 4.849,
+              "effect": 4.23,
               "label": "קרובים במקום ובזמן",
               "detail": "11 מ׳, הפרש של 1 דק׳"
             },
             {
+              "feature": "near",
+              "value": 0.998,
+              "weight": 3.884,
+              "effect": 3.87,
+              "label": "קרובים במקום (עד כ-150 מ׳)",
+              "detail": "11 מ׳"
+            },
+            {
+              "feature": "same_area",
+              "value": 1.0,
+              "weight": -1.695,
+              "effect": -1.69,
+              "label": "באותו אזור (עד כ-700 מ׳)",
+              "detail": "11 מ׳"
+            },
+            {
               "feature": "recent",
               "value": 0.875,
-              "weight": 3.184,
-              "effect": 2.79,
+              "weight": 1.24,
+              "effect": 1.09,
               "label": "קרובים בזמן",
               "detail": "הפרש של 1 דק׳"
             },
             {
               "feature": "same_category",
               "value": 1.0,
-              "weight": -0.349,
-              "effect": -0.35,
+              "weight": -0.804,
+              "effect": -0.8,
               "label": "אותו סוג אירוע",
               "detail": null
-            },
-            {
-              "feature": "same_area",
-              "value": 1.0,
-              "weight": -0.212,
-              "effect": -0.21,
-              "label": "באותו אזור (עד כ-700 מ׳)",
-              "detail": "11 מ׳"
             }
           ],
           "evidence": {
@@ -860,32 +927,36 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": true
+            "same_category": true,
+            "between": 5,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": 0.1694
           }
         }
       ],
       "kept_apart": [
         {
-          "score": 0.012,
+          "score": 0.008,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.39,
+          "logit": -4.87,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.951,
-              "weight": 3.184,
-              "effect": 3.03,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של פחות מדקה"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.951,
+              "weight": 1.24,
+              "effect": 1.18,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
             }
           ],
           "evidence": {
@@ -894,33 +965,37 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 1,
+            "busy": 1,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q6",
           "other_event_id": "Q8",
           "other_incident_id": "INC-Q8"
         },
         {
-          "score": 0.011,
+          "score": 0.007,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.54,
+          "logit": -4.93,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.905,
-              "weight": 3.184,
-              "effect": 2.88,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של 1 דק׳"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.905,
+              "weight": 1.24,
+              "effect": 1.12,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
             }
           ],
           "evidence": {
@@ -929,7 +1004,11 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 2,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q6",
           "other_event_id": "Q11",
@@ -953,7 +1032,7 @@
         {
           "a": "Q2",
           "b": "Q3",
-          "score": 0.998,
+          "score": 1.0,
           "kind": "duplicate",
           "reasons": [
             {
@@ -969,47 +1048,106 @@
           ],
           "scorer": "model",
           "threshold": 0.75,
-          "logit": 6.46,
+          "logit": 7.63,
           "why": [
+            {
+              "feature": "real_calls",
+              "value": 7.662,
+              "weight": 1.086,
+              "effect": 8.32,
+              "label": "מקום וזמן, כפי שלימדו שיחות 911 אמיתיות",
+              "detail": "7 מ׳, הפרש של פחות מדקה (לעומת 500 מ׳ וחצי שעה)",
+              "parts": [
+                {
+                  "feature": "within_10_min",
+                  "label": "עד 10 דקות",
+                  "value": 1.0,
+                  "weight": -0.436,
+                  "effect": -0.44
+                },
+                {
+                  "feature": "log_minutes",
+                  "label": "הפרש זמן",
+                  "value": 0.348,
+                  "weight": -1.208,
+                  "effect": -0.42
+                },
+                {
+                  "feature": "same_spot",
+                  "label": "אותה נקודה (עד 30 מ׳)",
+                  "value": 1.0,
+                  "weight": 0.281,
+                  "effect": 0.28
+                },
+                {
+                  "feature": "within_150",
+                  "label": "עד 150 מ׳",
+                  "value": 1.0,
+                  "weight": 0.279,
+                  "effect": 0.28
+                },
+                {
+                  "feature": "log_metres",
+                  "label": "מרחק",
+                  "value": 0.07,
+                  "weight": -2.153,
+                  "effect": -0.15
+                },
+                {
+                  "feature": "within_500",
+                  "label": "עד 500 מ׳",
+                  "value": 1.0,
+                  "weight": 0.104,
+                  "effect": 0.1
+                },
+                {
+                  "feature": "near_soon",
+                  "label": "קרובים במקום ובזמן",
+                  "value": 1.0,
+                  "weight": 0.104,
+                  "effect": 0.1
+                }
+              ]
+            },
             {
               "feature": "near_recent",
               "value": 0.958,
-              "weight": 6.534,
-              "effect": 6.26,
+              "weight": 4.849,
+              "effect": 4.65,
               "label": "קרובים במקום ובזמן",
               "detail": "7 מ׳, הפרש של פחות מדקה"
             },
             {
               "feature": "near",
               "value": 0.999,
-              "weight": 5.962,
-              "effect": 5.96,
+              "weight": 3.884,
+              "effect": 3.88,
               "label": "קרובים במקום (עד כ-150 מ׳)",
+              "detail": "7 מ׳"
+            },
+            {
+              "feature": "same_area",
+              "value": 1.0,
+              "weight": -1.695,
+              "effect": -1.69,
+              "label": "באותו אזור (עד כ-700 מ׳)",
               "detail": "7 מ׳"
             },
             {
               "feature": "recent",
               "value": 0.959,
-              "weight": 3.184,
-              "effect": 3.05,
+              "weight": 1.24,
+              "effect": 1.19,
               "label": "קרובים בזמן",
               "detail": "הפרש של פחות מדקה"
             },
             {
               "feature": "same_category",
               "value": 1.0,
-              "weight": -0.349,
-              "effect": -0.35,
+              "weight": -0.804,
+              "effect": -0.8,
               "label": "אותו סוג אירוע",
               "detail": null
-            },
-            {
-              "feature": "same_area",
-              "value": 1.0,
-              "weight": -0.212,
-              "effect": -0.21,
-              "label": "באותו אזור (עד כ-700 מ׳)",
-              "detail": "7 מ׳"
             }
           ],
           "evidence": {
@@ -1018,13 +1156,17 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": true
+            "same_category": true,
+            "between": 1,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": 0.2847
           }
         },
         {
           "a": "Q2",
           "b": "Q4",
-          "score": 0.998,
+          "score": 0.999,
           "kind": "duplicate",
           "reasons": [
             {
@@ -1040,47 +1182,106 @@
           ],
           "scorer": "model",
           "threshold": 0.75,
-          "logit": 6.08,
+          "logit": 7.05,
           "why": [
+            {
+              "feature": "real_calls",
+              "value": 7.346,
+              "weight": 1.086,
+              "effect": 7.98,
+              "label": "מקום וזמן, כפי שלימדו שיחות 911 אמיתיות",
+              "detail": "7 מ׳, הפרש של פחות מדקה (לעומת 500 מ׳ וחצי שעה)",
+              "parts": [
+                {
+                  "feature": "log_minutes",
+                  "label": "הפרש זמן",
+                  "value": 0.606,
+                  "weight": -1.208,
+                  "effect": -0.73
+                },
+                {
+                  "feature": "within_10_min",
+                  "label": "עד 10 דקות",
+                  "value": 1.0,
+                  "weight": -0.436,
+                  "effect": -0.44
+                },
+                {
+                  "feature": "same_spot",
+                  "label": "אותה נקודה (עד 30 מ׳)",
+                  "value": 1.0,
+                  "weight": 0.281,
+                  "effect": 0.28
+                },
+                {
+                  "feature": "within_150",
+                  "label": "עד 150 מ׳",
+                  "value": 1.0,
+                  "weight": 0.279,
+                  "effect": 0.28
+                },
+                {
+                  "feature": "log_metres",
+                  "label": "מרחק",
+                  "value": 0.072,
+                  "weight": -2.153,
+                  "effect": -0.15
+                },
+                {
+                  "feature": "within_500",
+                  "label": "עד 500 מ׳",
+                  "value": 1.0,
+                  "weight": 0.104,
+                  "effect": 0.1
+                },
+                {
+                  "feature": "near_soon",
+                  "label": "קרובים במקום ובזמן",
+                  "value": 1.0,
+                  "weight": 0.104,
+                  "effect": 0.1
+                }
+              ]
+            },
             {
               "feature": "near_recent",
               "value": 0.919,
-              "weight": 6.534,
-              "effect": 6.0,
+              "weight": 4.849,
+              "effect": 4.46,
               "label": "קרובים במקום ובזמן",
               "detail": "7 מ׳, הפרש של פחות מדקה"
             },
             {
               "feature": "near",
               "value": 0.999,
-              "weight": 5.962,
-              "effect": 5.95,
+              "weight": 3.884,
+              "effect": 3.88,
               "label": "קרובים במקום (עד כ-150 מ׳)",
+              "detail": "7 מ׳"
+            },
+            {
+              "feature": "same_area",
+              "value": 1.0,
+              "weight": -1.695,
+              "effect": -1.69,
+              "label": "באותו אזור (עד כ-700 מ׳)",
               "detail": "7 מ׳"
             },
             {
               "feature": "recent",
               "value": 0.92,
-              "weight": 3.184,
-              "effect": 2.93,
+              "weight": 1.24,
+              "effect": 1.14,
               "label": "קרובים בזמן",
               "detail": "הפרש של פחות מדקה"
             },
             {
               "feature": "same_category",
               "value": 1.0,
-              "weight": -0.349,
-              "effect": -0.35,
+              "weight": -0.804,
+              "effect": -0.8,
               "label": "אותו סוג אירוע",
               "detail": null
-            },
-            {
-              "feature": "same_area",
-              "value": 1.0,
-              "weight": -0.212,
-              "effect": -0.21,
-              "label": "באותו אזור (עד כ-700 מ׳)",
-              "detail": "7 מ׳"
             }
           ],
           "evidence": {
@@ -1089,13 +1290,17 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": true
+            "same_category": true,
+            "between": 3,
+            "busy": 1,
+            "earlier_open": true,
+            "real_calls": 0.225
           }
         },
         {
           "a": "Q3",
           "b": "Q4",
-          "score": 0.998,
+          "score": 0.999,
           "kind": "duplicate",
           "reasons": [
             {
@@ -1111,47 +1316,106 @@
           ],
           "scorer": "model",
           "threshold": 0.75,
-          "logit": 6.42,
+          "logit": 7.45,
           "why": [
+            {
+              "feature": "real_calls",
+              "value": 7.519,
+              "weight": 1.086,
+              "effect": 8.17,
+              "label": "מקום וזמן, כפי שלימדו שיחות 911 אמיתיות",
+              "detail": "15 מ׳, הפרש של פחות מדקה (לעומת 500 מ׳ וחצי שעה)",
+              "parts": [
+                {
+                  "feature": "within_10_min",
+                  "label": "עד 10 דקות",
+                  "value": 1.0,
+                  "weight": -0.436,
+                  "effect": -0.44
+                },
+                {
+                  "feature": "log_minutes",
+                  "label": "הפרש זמן",
+                  "value": 0.348,
+                  "weight": -1.208,
+                  "effect": -0.42
+                },
+                {
+                  "feature": "log_metres",
+                  "label": "מרחק",
+                  "value": 0.136,
+                  "weight": -2.153,
+                  "effect": -0.29
+                },
+                {
+                  "feature": "same_spot",
+                  "label": "אותה נקודה (עד 30 מ׳)",
+                  "value": 1.0,
+                  "weight": 0.281,
+                  "effect": 0.28
+                },
+                {
+                  "feature": "within_150",
+                  "label": "עד 150 מ׳",
+                  "value": 1.0,
+                  "weight": 0.279,
+                  "effect": 0.28
+                },
+                {
+                  "feature": "within_500",
+                  "label": "עד 500 מ׳",
+                  "value": 1.0,
+                  "weight": 0.104,
+                  "effect": 0.1
+                },
+                {
+                  "feature": "near_soon",
+                  "label": "קרובים במקום ובזמן",
+                  "value": 1.0,
+                  "weight": 0.104,
+                  "effect": 0.1
+                }
+              ]
+            },
             {
               "feature": "near_recent",
               "value": 0.955,
-              "weight": 6.534,
-              "effect": 6.24,
+              "weight": 4.849,
+              "effect": 4.63,
               "label": "קרובים במקום ובזמן",
               "detail": "15 מ׳, הפרש של פחות מדקה"
             },
             {
               "feature": "near",
               "value": 0.995,
-              "weight": 5.962,
-              "effect": 5.93,
+              "weight": 3.884,
+              "effect": 3.87,
               "label": "קרובים במקום (עד כ-150 מ׳)",
+              "detail": "15 מ׳"
+            },
+            {
+              "feature": "same_area",
+              "value": 1.0,
+              "weight": -1.695,
+              "effect": -1.69,
+              "label": "באותו אזור (עד כ-700 מ׳)",
               "detail": "15 מ׳"
             },
             {
               "feature": "recent",
               "value": 0.959,
-              "weight": 3.184,
-              "effect": 3.05,
+              "weight": 1.24,
+              "effect": 1.19,
               "label": "קרובים בזמן",
               "detail": "הפרש של פחות מדקה"
             },
             {
               "feature": "same_category",
               "value": 1.0,
-              "weight": -0.349,
-              "effect": -0.35,
+              "weight": -0.804,
+              "effect": -0.8,
               "label": "אותו סוג אירוע",
               "detail": null
-            },
-            {
-              "feature": "same_area",
-              "value": 1.0,
-              "weight": -0.212,
-              "effect": -0.21,
-              "label": "באותו אזור (עד כ-700 מ׳)",
-              "detail": "15 מ׳"
             }
           ],
           "evidence": {
@@ -1160,32 +1424,36 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": true
+            "same_category": true,
+            "between": 1,
+            "busy": 1,
+            "earlier_open": true,
+            "real_calls": 0.2565
           }
         }
       ],
       "kept_apart": [
         {
-          "score": 0.014,
+          "score": 0.008,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.29,
+          "logit": -4.83,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.983,
-              "weight": 3.184,
-              "effect": 3.13,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של פחות מדקה"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.983,
+              "weight": 1.24,
+              "effect": 1.22,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
             }
           ],
           "evidence": {
@@ -1194,33 +1462,37 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 0,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q4",
           "other_event_id": "Q8",
           "other_incident_id": "INC-Q8"
         },
         {
-          "score": 0.009,
+          "score": 0.007,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.73,
+          "logit": -5.0,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.846,
-              "weight": 3.184,
-              "effect": 2.69,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של 2 דק׳"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.846,
+              "weight": 1.24,
+              "effect": 1.05,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 2 דק׳"
             }
           ],
           "evidence": {
@@ -1229,7 +1501,11 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 5,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q4",
           "other_event_id": "Q11",
@@ -1273,63 +1549,94 @@
           ],
           "scorer": "model",
           "threshold": 0.75,
-          "logit": 7.0,
+          "logit": 7.4,
           "why": [
             {
               "feature": "service",
               "value": 0.8,
-              "weight": 7.415,
-              "effect": 5.93,
+              "weight": 7.794,
+              "effect": 6.24,
               "label": "אותו שירות או שירותים תלויים",
               "detail": "המרכז הרפואי סורוקה ↔ ציר הגישה לסורוקה (שד׳ רגר)"
             },
             {
               "feature": "service_recent",
               "value": 0.774,
-              "weight": 4.126,
-              "effect": 3.19,
+              "weight": 3.788,
+              "effect": 2.93,
               "label": "שירות משותף, קרובים בזמן",
               "detail": "המרכז הרפואי סורוקה ↔ ציר הגישה לסורוקה (שד׳ רגר)"
             },
             {
-              "feature": "recent",
-              "value": 0.967,
-              "weight": 3.184,
-              "effect": 3.08,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של פחות מדקה"
-            },
-            {
-              "feature": "text_recent",
-              "value": 0.558,
-              "weight": 3.037,
-              "effect": 1.7,
-              "label": "תוכן דומה, קרובים בזמן",
-              "detail": "דמיון 58%: רפואה"
+              "feature": "real_calls",
+              "value": 2.619,
+              "weight": 1.086,
+              "effect": 2.85,
+              "label": "מקום וזמן, כפי שלימדו שיחות 911 אמיתיות",
+              "detail": "708 מ׳, הפרש של פחות מדקה (לעומת 500 מ׳ וחצי שעה)",
+              "parts": [
+                {
+                  "feature": "log_metres",
+                  "label": "מרחק",
+                  "value": 2.089,
+                  "weight": -2.153,
+                  "effect": -4.5
+                },
+                {
+                  "feature": "within_10_min",
+                  "label": "עד 10 דקות",
+                  "value": 1.0,
+                  "weight": -0.436,
+                  "effect": -0.44
+                },
+                {
+                  "feature": "log_minutes",
+                  "label": "הפרש זמן",
+                  "value": 0.288,
+                  "weight": -1.208,
+                  "effect": -0.35
+                }
+              ]
             },
             {
               "feature": "text",
               "value": 0.577,
-              "weight": 2.852,
-              "effect": 1.65,
+              "weight": 3.687,
+              "effect": 2.13,
               "label": "תוכן דומה",
               "detail": "דמיון 58%: רפואה"
             },
             {
-              "feature": "text_same_area",
-              "value": 0.346,
-              "weight": -0.495,
-              "effect": -0.17,
-              "label": "תוכן דומה באותו אזור",
+              "feature": "text_recent",
+              "value": 0.558,
+              "weight": 2.225,
+              "effect": 1.24,
+              "label": "תוכן דומה, קרובים בזמן",
               "detail": "דמיון 58%: רפואה"
+            },
+            {
+              "feature": "recent",
+              "value": 0.967,
+              "weight": 1.24,
+              "effect": 1.2,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
             },
             {
               "feature": "same_area",
               "value": 0.6,
-              "weight": -0.212,
-              "effect": -0.13,
+              "weight": -1.695,
+              "effect": -1.02,
               "label": "באותו אזור (עד כ-700 מ׳)",
               "detail": "708 מ׳"
+            },
+            {
+              "feature": "text_same_area",
+              "value": 0.346,
+              "weight": -0.757,
+              "effect": -0.26,
+              "label": "תוכן דומה באותו אזור",
+              "detail": "דמיון 58%: רפואה"
             }
           ],
           "evidence": {
@@ -1343,32 +1650,36 @@
             "domains": [
               "medical"
             ],
-            "same_category": false
+            "same_category": false,
+            "between": 0,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": 0.0026
           }
         }
       ],
       "kept_apart": [
         {
-          "score": 0.013,
+          "score": 0.008,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.34,
+          "logit": -4.85,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.967,
-              "weight": 3.184,
-              "effect": 3.08,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של פחות מדקה"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.967,
+              "weight": 1.24,
+              "effect": 1.2,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
             }
           ],
           "evidence": {
@@ -1377,33 +1688,37 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 0,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q10",
           "other_event_id": "Q11",
           "other_incident_id": "INC-Q11"
         },
         {
-          "score": 0.011,
+          "score": 0.007,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.49,
+          "logit": -4.91,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.92,
-              "weight": 3.184,
-              "effect": 2.93,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של פחות מדקה"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.92,
+              "weight": 1.24,
+              "effect": 1.14,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
             }
           ],
           "evidence": {
@@ -1412,7 +1727,11 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 2,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q9",
           "other_event_id": "Q8",
@@ -1433,26 +1752,26 @@
       "links": [],
       "kept_apart": [
         {
-          "score": 0.013,
+          "score": 0.008,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.32,
+          "logit": -4.84,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.975,
-              "weight": 3.184,
-              "effect": 3.11,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של פחות מדקה"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.975,
+              "weight": 1.24,
+              "effect": 1.21,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
             }
           ],
           "evidence": {
@@ -1461,33 +1780,37 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 0,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q13",
           "other_event_id": "Q8",
           "other_incident_id": "INC-Q8"
         },
         {
-          "score": 0.01,
+          "score": 0.007,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.61,
+          "logit": -4.95,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.882,
-              "weight": 3.184,
-              "effect": 2.81,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של 1 דק׳"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.882,
+              "weight": 1.24,
+              "effect": 1.09,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
             }
           ],
           "evidence": {
@@ -1496,7 +1819,11 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 3,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q13",
           "other_event_id": "Q11",
@@ -1517,26 +1844,26 @@
       "links": [],
       "kept_apart": [
         {
-          "score": 0.012,
+          "score": 0.008,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.39,
+          "logit": -4.87,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.951,
-              "weight": 3.184,
-              "effect": 3.03,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של פחות מדקה"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.951,
+              "weight": 1.24,
+              "effect": 1.18,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
             }
           ],
           "evidence": {
@@ -1545,33 +1872,37 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 1,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q7",
           "other_event_id": "Q8",
           "other_incident_id": "INC-Q8"
         },
         {
-          "score": 0.01,
+          "score": 0.007,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.59,
+          "logit": -4.94,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.89,
-              "weight": 3.184,
-              "effect": 2.83,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של 1 דק׳"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.89,
+              "weight": 1.24,
+              "effect": 1.1,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
             }
           ],
           "evidence": {
@@ -1580,7 +1911,11 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 3,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q7",
           "other_event_id": "Q1",
@@ -1601,26 +1936,26 @@
       "links": [],
       "kept_apart": [
         {
-          "score": 0.014,
+          "score": 0.008,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.29,
+          "logit": -4.83,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.983,
-              "weight": 3.184,
-              "effect": 3.13,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של פחות מדקה"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.983,
+              "weight": 1.24,
+              "effect": 1.22,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
             }
           ],
           "evidence": {
@@ -1629,33 +1964,37 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 0,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q8",
           "other_event_id": "Q4",
           "other_incident_id": "INC-Q2"
         },
         {
-          "score": 0.013,
+          "score": 0.008,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.32,
+          "logit": -4.84,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.975,
-              "weight": 3.184,
-              "effect": 3.11,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של פחות מדקה"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.975,
+              "weight": 1.24,
+              "effect": 1.21,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
             }
           ],
           "evidence": {
@@ -1664,7 +2003,11 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 0,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q8",
           "other_event_id": "Q13",
@@ -1685,26 +2028,26 @@
       "links": [],
       "kept_apart": [
         {
-          "score": 0.013,
+          "score": 0.008,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.34,
+          "logit": -4.85,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.967,
-              "weight": 3.184,
-              "effect": 3.08,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של פחות מדקה"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.967,
+              "weight": 1.24,
+              "effect": 1.2,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
             }
           ],
           "evidence": {
@@ -1713,33 +2056,37 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 0,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q11",
           "other_event_id": "Q10",
           "other_incident_id": "INC-Q9"
         },
         {
-          "score": 0.013,
+          "score": 0.008,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.34,
+          "logit": -4.85,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.967,
-              "weight": 3.184,
-              "effect": 3.08,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של פחות מדקה"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.967,
+              "weight": 1.24,
+              "effect": 1.2,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
             }
           ],
           "evidence": {
@@ -1748,7 +2095,11 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 0,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q11",
           "other_event_id": "Q12",
@@ -1769,26 +2120,26 @@
       "links": [],
       "kept_apart": [
         {
-          "score": 0.013,
+          "score": 0.008,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.34,
+          "logit": -4.85,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.967,
-              "weight": 3.184,
-              "effect": 3.08,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של פחות מדקה"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.967,
+              "weight": 1.24,
+              "effect": 1.2,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
             }
           ],
           "evidence": {
@@ -1797,33 +2148,37 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 0,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q12",
           "other_event_id": "Q11",
           "other_incident_id": "INC-Q11"
         },
         {
-          "score": 0.008,
+          "score": 0.007,
           "scorer": "model",
           "threshold": 0.75,
-          "logit": -4.77,
+          "logit": -5.01,
           "why": [
-            {
-              "feature": "recent",
-              "value": 0.832,
-              "weight": 3.184,
-              "effect": 2.65,
-              "label": "קרובים בזמן",
-              "detail": "הפרש של 2 דק׳"
-            },
             {
               "feature": "no_location",
               "value": 1.0,
-              "weight": 0.823,
-              "effect": 0.82,
+              "weight": 1.859,
+              "effect": 1.86,
               "label": "לאחד הדיווחים אין מיקום",
               "detail": null
+            },
+            {
+              "feature": "recent",
+              "value": 0.832,
+              "weight": 1.24,
+              "effect": 1.03,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 2 דק׳"
             }
           ],
           "evidence": {
@@ -1832,7 +2187,11 @@
             "services": [],
             "semantic": 0.0,
             "domains": [],
-            "same_category": false
+            "same_category": false,
+            "between": 5,
+            "busy": 0,
+            "earlier_open": true,
+            "real_calls": null
           },
           "event_id": "Q12",
           "other_event_id": "Q8",
@@ -2082,24 +2441,25 @@
   "models": {
     "link": {
       "model": "logistic regression",
-      "features": 14,
+      "features": 15,
       "threshold": 0.75,
-      "intercept": -8.24,
+      "intercept": -7.91,
       "weights": {
-        "near": 5.96,
-        "same_area": -0.21,
-        "far": -2.86,
-        "no_location": 0.82,
-        "service": 7.41,
-        "text": 2.85,
-        "text_citywide": 7.31,
-        "text_same_area": -0.5,
-        "text_far_local": -2.29,
-        "same_category": -0.35,
-        "recent": 3.18,
-        "near_recent": 6.53,
-        "service_recent": 4.13,
-        "text_recent": 3.04
+        "near": 3.88,
+        "same_area": -1.69,
+        "far": -1.24,
+        "no_location": 1.86,
+        "service": 7.79,
+        "text": 3.69,
+        "text_citywide": 7.48,
+        "text_same_area": -0.76,
+        "text_far_local": -2.09,
+        "same_category": -0.8,
+        "recent": 1.24,
+        "near_recent": 4.85,
+        "service_recent": 3.79,
+        "text_recent": 2.23,
+        "real_calls": 1.09
       },
       "labels": {
         "near": "קרובים במקום (עד כ-150 מ׳)",
@@ -2115,17 +2475,18 @@
         "recent": "קרובים בזמן",
         "near_recent": "קרובים במקום ובזמן",
         "service_recent": "שירות משותף, קרובים בזמן",
-        "text_recent": "תוכן דומה, קרובים בזמן"
+        "text_recent": "תוכן דומה, קרובים בזמן",
+        "real_calls": "מקום וזמן, כפי שלימדו שיחות 911 אמיתיות"
       },
-      "trained": "2026-12-01",
+      "trained": "2026-12-02",
       "trained_on": "simulated scenarios (ml/eval/generator.py), seeds 2000-2999",
       "training_pairs": 27532,
       "same_incident_pairs": 4333,
       "test": {
-        "precision": 0.9884,
-        "recall": 1.0,
-        "f1": 0.9942,
-        "exact_match": 0.98
+        "precision": 0.9869,
+        "recall": 0.9985,
+        "f1": 0.9927,
+        "exact_match": 0.9733
       },
       "test_rules_baseline": {
         "precision": 0.9792,
@@ -2134,6 +2495,7 @@
         "exact_match": 0.9667
       },
       "test_pair_auc": 0.9998,
+      "real_calls_weight": 1.09,
       "live": {
         "pairs": 78,
         "linked": 5,
@@ -2152,6 +2514,168 @@
       "live": {
         "reports": 13,
         "from_911_calls": 6
+      }
+    },
+    "calls": {
+      "model": "logistic regression",
+      "features": 11,
+      "labels": {
+        "same_spot": "אותה נקודה (עד 30 מ׳)",
+        "within_150": "עד 150 מ׳",
+        "within_500": "עד 500 מ׳",
+        "log_metres": "מרחק",
+        "log_minutes": "הפרש זמן",
+        "within_10_min": "עד 10 דקות",
+        "near_soon": "קרובים במקום ובזמן",
+        "log_between": "דיווחים שנכנסו ביניהם",
+        "log_busy": "עומס דיווחים באזור בשעה האחרונה",
+        "open": "הדיווח הקודם עדיין פתוח",
+        "same_category": "אותו סוג אירוע"
+      },
+      "weights": {
+        "same_spot": 0.28,
+        "within_150": 0.28,
+        "within_500": 0.1,
+        "log_metres": -2.15,
+        "log_minutes": -1.21,
+        "within_10_min": -0.44,
+        "near_soon": 0.1,
+        "log_between": 0.0,
+        "log_busy": 0.0,
+        "open": 0.0,
+        "same_category": 0.0
+      },
+      "intercept": -0.68,
+      "trained_on": "real 911 calls joined by place and time; label = a dispatcher marked one call a repeat of the other",
+      "source": "San Francisco Law Enforcement Dispatched Calls for Service: Closed (data.sf.gov 2zdj-bwza)",
+      "trained": "2026-12-02",
+      "periods": {
+        "train": [
+          "2022-01",
+          "2024-12"
+        ],
+        "validation": [
+          "2025-01",
+          "2025-06"
+        ],
+        "test": [
+          "2025-07",
+          "2025-12"
+        ]
+      },
+      "pairs": {
+        "train": 2169842,
+        "validation": 346328,
+        "test": 381067
+      },
+      "same_incident_pairs": {
+        "train": 3709,
+        "validation": 529,
+        "test": 542
+      },
+      "calls": {
+        "train": 1677174,
+        "validation": 292516,
+        "test": 314246
+      },
+      "test": {
+        "auc": 0.973,
+        "average_precision": 0.1366,
+        "precision": 0.1941,
+        "recall": 0.1956,
+        "f1": 0.1949,
+        "calibration_error": 0.0001,
+        "predicted_vs_marked": 1.411,
+        "threshold": 0.142,
+        "ranges_95": {
+          "model": {
+            "auc": [
+              0.9668,
+              0.9809
+            ],
+            "average_precision": [
+              0.1105,
+              0.1724
+            ]
+          },
+          "with_pace_of_calls_not_shipped": {
+            "auc": [
+              0.9691,
+              0.9831
+            ],
+            "average_precision": [
+              0.0916,
+              0.1687
+            ]
+          },
+          "previous_link_model_place_time": {
+            "auc": [
+              0.9542,
+              0.9745
+            ],
+            "average_precision": [
+              0.1018,
+              0.1614
+            ]
+          }
+        }
+      },
+      "baselines": {
+        "same_spot_30_min_rule": {
+          "auc": 0.7542,
+          "average_precision": 0.0205,
+          "precision": 0.04,
+          "recall": 0.5111,
+          "f1": 0.0741
+        },
+        "place_and_time_only": {
+          "auc": 0.973,
+          "average_precision": 0.1366,
+          "precision": 0.1941,
+          "recall": 0.1956,
+          "f1": 0.1949
+        },
+        "with_pace_of_calls_not_shipped": {
+          "auc": 0.9759,
+          "average_precision": 0.1184,
+          "precision": 0.3165,
+          "recall": 0.131,
+          "f1": 0.1853
+        },
+        "previous_link_model_place_time": {
+          "auc": 0.9642,
+          "average_precision": 0.1268
+        }
+      },
+      "repeat_delay_min": {
+        "p25": 1.62,
+        "p50": 8.35,
+        "p75": 31.13,
+        "p90": 98.88,
+        "p95": 203.0
+      },
+      "listen_min": 98.88,
+      "reference": {
+        "metres": 500.0,
+        "minutes": 30.0,
+        "logit": -8.583
+      },
+      "chosen": "place and time",
+      "pace_in_bursts": {
+        "normal_reports_per_minute": 0.638,
+        "burst_pairs": 2051,
+        "burst_same_incident": 18,
+        "place and time": {
+          "all": 0.0971,
+          "bursts": 0.1122
+        },
+        "+ pace of calls": {
+          "all": 0.1151,
+          "bursts": 0.2124
+        }
+      },
+      "live": {
+        "pairs": 45
       }
     },
     "llm": {
@@ -2363,6 +2887,85 @@
       "name": "מוקד 106 (עיריית באר שבע)",
       "within_minutes": 4
     }
+  },
+  "pace": {
+    "reports": 13,
+    "last_10_min": 13,
+    "mean_gap_s": 16.1,
+    "normal_per_hour": 10.5,
+    "normal_gap_s": 344,
+    "times_normal": 7.4,
+    "surge": true,
+    "p_value": 4.5e-08,
+    "alpha": 0.00244,
+    "listen_min": 98.88,
+    "listening": [
+      {
+        "incident_id": "INC-Q12",
+        "reports": 1,
+        "since_first_min": 0.0,
+        "since_last_min": 0.0,
+        "listen_left_min": 98.9
+      },
+      {
+        "incident_id": "INC-Q11",
+        "reports": 1,
+        "since_first_min": 0.3,
+        "since_last_min": 0.3,
+        "listen_left_min": 98.5
+      },
+      {
+        "incident_id": "INC-Q9",
+        "reports": 2,
+        "since_first_min": 1.0,
+        "since_last_min": 0.7,
+        "listen_left_min": 97.9
+      },
+      {
+        "incident_id": "INC-Q5",
+        "reports": 2,
+        "since_first_min": 2.7,
+        "since_last_min": 1.3,
+        "listen_left_min": 96.2
+      },
+      {
+        "incident_id": "INC-Q13",
+        "reports": 1,
+        "since_first_min": 1.6,
+        "since_last_min": 1.6,
+        "listen_left_min": 97.3
+      },
+      {
+        "incident_id": "INC-Q8",
+        "reports": 1,
+        "since_first_min": 1.8,
+        "since_last_min": 1.8,
+        "listen_left_min": 97.0
+      },
+      {
+        "incident_id": "INC-Q2",
+        "reports": 3,
+        "since_first_min": 2.8,
+        "since_last_min": 2.0,
+        "listen_left_min": 96.0
+      },
+      {
+        "incident_id": "INC-Q7",
+        "reports": 1,
+        "since_first_min": 2.3,
+        "since_last_min": 2.3,
+        "listen_left_min": 96.5
+      },
+      {
+        "incident_id": "INC-Q1",
+        "reports": 1,
+        "since_first_min": 3.5,
+        "since_last_min": 3.5,
+        "listen_left_min": 95.4
+      }
+    ],
+    "learned": true,
+    "listening_count": 9
   },
   "quality": {
     "radio": {
@@ -2903,7 +3506,7 @@
         "eta_left_minutes": 5,
         "updates": [
           {
-            "ms": 1796232846798,
+            "ms": 1796233962395,
             "time": "2026-12-03T11:43:50+02:00",
             "phase": "en_route",
             "text": "פלוגת חילוץ — פיקוד העורף: קיבלנו. יוצאים אל שכונה ב׳, זמן הגעה משוער 5 דקות.",
@@ -2996,7 +3599,7 @@
         "eta_left_minutes": 2,
         "updates": [
           {
-            "ms": 1796232846804,
+            "ms": 1796233962400,
             "time": "2026-12-03T11:43:50+02:00",
             "phase": "arrived",
             "text": "צוות מד״א 2: הגענו לסורוקה, מתחילים לטפל.",
@@ -3006,7 +3609,7 @@
             "report_id": "R2"
           }
         ],
-        "arrived_ms": 1796232846804
+        "arrived_ms": 1796233962400
       }
     }
   ],
@@ -3540,7 +4143,7 @@
   "field_reports": [
     {
       "id": "R1",
-      "ms": 1796232846798,
+      "ms": 1796233962395,
       "time": "2026-12-03T11:43:50+02:00",
       "source": "radio",
       "text": "פלוגת חילוץ — פיקוד העורף: קיבלנו. יוצאים אל שכונה ב׳, זמן הגעה משוער 5 דקות.",
@@ -3560,7 +4163,7 @@
     },
     {
       "id": "R2",
-      "ms": 1796232846804,
+      "ms": 1796233962400,
       "time": "2026-12-03T11:43:50+02:00",
       "source": "radio",
       "text": "צוות מד״א 2: הגענו לסורוקה, מתחילים לטפל.",
@@ -3580,7 +4183,7 @@
     },
     {
       "id": "R3",
-      "ms": 1796232846809,
+      "ms": 1796233962404,
       "time": "2026-12-03T11:43:50+02:00",
       "source": "radio",
       "text": "הגענו, יש פה הרבה עשן",
@@ -3599,10 +4202,10 @@
       "status": "needs_review"
     }
   ],
-  "server_ms": 1796232846813,
+  "server_ms": 1796233962408,
   "clock": {
     "latest": "2026-12-03T11:43:50+02:00",
-    "server_ms": 1796232846813
+    "server_ms": 1796233962408
   },
   "summary": {
     "events": 13,
@@ -3621,6 +4224,547 @@
     "units_en_route": [
       "res-rescue-hfc"
     ]
+  },
+  "inference": {
+    "runs": 13,
+    "last": {
+      "n": 13,
+      "trigger": "report",
+      "via": "post",
+      "at": "2026-12-03T11:43:50+02:00",
+      "reports": [
+        "Q12"
+      ],
+      "alerts": [],
+      "ms": 3.4,
+      "events_total": 13,
+      "incidents_total": 9,
+      "changes": {
+        "joined": [],
+        "new_incidents": [
+          "INC-Q12"
+        ],
+        "merged": [],
+        "scores": [],
+        "top": "INC-Q1",
+        "top_changed": false,
+        "forecast_new": []
+      },
+      "pace": {
+        "mean_gap_s": 16.1,
+        "normal_gap_s": 344,
+        "times_normal": 7.4,
+        "last_10_min": 13,
+        "surge": true,
+        "p_value": 4.5e-08,
+        "listening_count": 9
+      },
+      "surge_turn": null,
+      "text": "דיווח חדש Q12 · אירוע חדש INC-Q12",
+      "server_ms": 1796233962309
+    },
+    "recent": [
+      {
+        "n": 13,
+        "trigger": "report",
+        "via": "post",
+        "at": "2026-12-03T11:43:50+02:00",
+        "reports": [
+          "Q12"
+        ],
+        "alerts": [],
+        "ms": 3.4,
+        "events_total": 13,
+        "incidents_total": 9,
+        "changes": {
+          "joined": [],
+          "new_incidents": [
+            "INC-Q12"
+          ],
+          "merged": [],
+          "scores": [],
+          "top": "INC-Q1",
+          "top_changed": false,
+          "forecast_new": []
+        },
+        "pace": {
+          "mean_gap_s": 16.1,
+          "normal_gap_s": 344,
+          "times_normal": 7.4,
+          "last_10_min": 13,
+          "surge": true,
+          "p_value": 4.5e-08,
+          "listening_count": 9
+        },
+        "surge_turn": null,
+        "text": "דיווח חדש Q12 · אירוע חדש INC-Q12",
+        "server_ms": 1796233962309
+      },
+      {
+        "n": 12,
+        "trigger": "report",
+        "via": "post",
+        "at": "2026-12-03T11:43:30+02:00",
+        "reports": [
+          "Q11"
+        ],
+        "alerts": [],
+        "ms": 2.9,
+        "events_total": 12,
+        "incidents_total": 8,
+        "changes": {
+          "joined": [],
+          "new_incidents": [
+            "INC-Q11"
+          ],
+          "merged": [],
+          "scores": [],
+          "top": "INC-Q1",
+          "top_changed": false,
+          "forecast_new": []
+        },
+        "pace": {
+          "mean_gap_s": 15.6,
+          "normal_gap_s": 344,
+          "times_normal": 6.9,
+          "last_10_min": 12,
+          "surge": true,
+          "p_value": 3.4e-07,
+          "listening_count": 8
+        },
+        "surge_turn": null,
+        "text": "דיווח חדש Q11 · אירוע חדש INC-Q11",
+        "server_ms": 1796233962304
+      },
+      {
+        "n": 11,
+        "trigger": "report",
+        "via": "post",
+        "at": "2026-12-03T11:43:10+02:00",
+        "reports": [
+          "Q10"
+        ],
+        "alerts": [],
+        "ms": 2.8,
+        "events_total": 11,
+        "incidents_total": 7,
+        "changes": {
+          "joined": [
+            {
+              "event_id": "Q10",
+              "incident_id": "INC-Q9",
+              "with": "Q9",
+              "score": 0.999,
+              "real_calls": 0.0026
+            }
+          ],
+          "new_incidents": [],
+          "merged": [],
+          "scores": [
+            {
+              "event_id": "Q9",
+              "incident_id": "INC-Q9",
+              "from": 75.7,
+              "to": 81.6
+            }
+          ],
+          "top": "INC-Q1",
+          "top_changed": false,
+          "forecast_new": []
+        },
+        "pace": {
+          "mean_gap_s": 14.4,
+          "normal_gap_s": 344,
+          "times_normal": 6.3,
+          "last_10_min": 11,
+          "surge": true,
+          "p_value": 2.3e-06,
+          "listening_count": 7
+        },
+        "surge_turn": null,
+        "text": "דיווח חדש Q10 · Q10 הצטרף ל-INC-Q9 (100%) · ציון INC-Q9 76→82",
+        "server_ms": 1796233962298
+      },
+      {
+        "n": 10,
+        "trigger": "alert",
+        "via": "post",
+        "at": "2026-12-03T11:42:50+02:00",
+        "reports": [
+          "Q9"
+        ],
+        "alerts": [
+          "Q9"
+        ],
+        "ms": 2.5,
+        "events_total": 10,
+        "incidents_total": 7,
+        "changes": {
+          "joined": [],
+          "new_incidents": [
+            "INC-Q9"
+          ],
+          "merged": [],
+          "scores": [],
+          "top": "INC-Q1",
+          "top_changed": false,
+          "forecast_new": []
+        },
+        "pace": {
+          "mean_gap_s": 16.7,
+          "normal_gap_s": 344,
+          "times_normal": 5.7,
+          "last_10_min": 10,
+          "surge": true,
+          "p_value": 1.5e-05,
+          "listening_count": 7
+        },
+        "surge_turn": null,
+        "text": "התרעה או איום Q9 · אירוע חדש INC-Q9",
+        "server_ms": 1796233962293
+      },
+      {
+        "n": 9,
+        "trigger": "alert",
+        "via": "post",
+        "at": "2026-12-03T11:42:30+02:00",
+        "reports": [
+          "Q6"
+        ],
+        "alerts": [
+          "Q6"
+        ],
+        "ms": 2.2,
+        "events_total": 9,
+        "incidents_total": 6,
+        "changes": {
+          "joined": [
+            {
+              "event_id": "Q6",
+              "incident_id": "INC-Q5",
+              "with": "Q5",
+              "score": 0.998,
+              "real_calls": 0.1694
+            }
+          ],
+          "new_incidents": [],
+          "merged": [],
+          "scores": [],
+          "top": "INC-Q1",
+          "top_changed": false,
+          "forecast_new": []
+        },
+        "pace": {
+          "mean_gap_s": 16.2,
+          "normal_gap_s": 344,
+          "times_normal": 5.2,
+          "last_10_min": 9,
+          "surge": true,
+          "p_value": 8.7e-05,
+          "listening_count": 6
+        },
+        "surge_turn": null,
+        "text": "התרעה או איום Q6 · Q6 הצטרף ל-INC-Q5 (100%)",
+        "server_ms": 1796233962289
+      },
+      {
+        "n": 8,
+        "trigger": "alert",
+        "via": "post",
+        "at": "2026-12-03T11:42:15+02:00",
+        "reports": [
+          "Q13"
+        ],
+        "alerts": [
+          "Q13"
+        ],
+        "ms": 2.0,
+        "events_total": 8,
+        "incidents_total": 6,
+        "changes": {
+          "joined": [],
+          "new_incidents": [
+            "INC-Q13"
+          ],
+          "merged": [],
+          "scores": [],
+          "top": "INC-Q1",
+          "top_changed": false,
+          "forecast_new": []
+        },
+        "pace": {
+          "mean_gap_s": 16.4,
+          "normal_gap_s": 344,
+          "times_normal": 4.6,
+          "last_10_min": 8,
+          "surge": true,
+          "p_value": 0.00046,
+          "listening_count": 6
+        },
+        "surge_turn": null,
+        "text": "התרעה או איום Q13 · אירוע חדש INC-Q13",
+        "server_ms": 1796233962285
+      },
+      {
+        "n": 7,
+        "trigger": "report",
+        "via": "post",
+        "at": "2026-12-03T11:42:00+02:00",
+        "reports": [
+          "Q8"
+        ],
+        "alerts": [],
+        "ms": 1.7,
+        "events_total": 7,
+        "incidents_total": 5,
+        "changes": {
+          "joined": [],
+          "new_incidents": [
+            "INC-Q8"
+          ],
+          "merged": [],
+          "scores": [],
+          "top": "INC-Q1",
+          "top_changed": false,
+          "forecast_new": [
+            {
+              "service_id": "svc-hotline",
+              "name": "מוקד 106 (עיריית באר שבע)",
+              "within_minutes": 5
+            },
+            {
+              "service_id": "svc-public-alerts",
+              "name": "מערכת הודעות לתושבים",
+              "within_minutes": 5
+            }
+          ]
+        },
+        "pace": {
+          "mean_gap_s": 16.7,
+          "normal_gap_s": 344,
+          "times_normal": 4.0,
+          "last_10_min": 7,
+          "surge": true,
+          "p_value": 0.0022,
+          "listening_count": 5
+        },
+        "surge_turn": "on",
+        "text": "דיווח חדש Q8 · אירוע חדש INC-Q8 · עומס דיווחים חריג",
+        "server_ms": 1796233962282
+      },
+      {
+        "n": 6,
+        "trigger": "alert",
+        "via": "post",
+        "at": "2026-12-03T11:41:50+02:00",
+        "reports": [
+          "Q4"
+        ],
+        "alerts": [
+          "Q4"
+        ],
+        "ms": 1.6,
+        "events_total": 6,
+        "incidents_total": 4,
+        "changes": {
+          "joined": [
+            {
+              "event_id": "Q4",
+              "incident_id": "INC-Q2",
+              "with": "Q2",
+              "score": 0.999,
+              "real_calls": 0.225
+            }
+          ],
+          "new_incidents": [],
+          "merged": [],
+          "scores": [],
+          "top": "INC-Q1",
+          "top_changed": false,
+          "forecast_new": []
+        },
+        "pace": {
+          "mean_gap_s": 18.0,
+          "normal_gap_s": 344,
+          "times_normal": 3.4,
+          "last_10_min": 6,
+          "surge": false,
+          "p_value": 0.009,
+          "listening_count": 4
+        },
+        "surge_turn": null,
+        "text": "התרעה או איום Q4 · Q4 הצטרף ל-INC-Q2 (100%)",
+        "server_ms": 1796233962278
+      },
+      {
+        "n": 5,
+        "trigger": "alert",
+        "via": "post",
+        "at": "2026-12-03T11:41:30+02:00",
+        "reports": [
+          "Q7"
+        ],
+        "alerts": [
+          "Q7"
+        ],
+        "ms": 3.5,
+        "events_total": 5,
+        "incidents_total": 4,
+        "changes": {
+          "joined": [],
+          "new_incidents": [
+            "INC-Q7"
+          ],
+          "merged": [],
+          "scores": [],
+          "top": "INC-Q1",
+          "top_changed": false,
+          "forecast_new": [
+            {
+              "service_id": "svc-water-pump-d",
+              "name": "תחנת שאיבה — רמות",
+              "within_minutes": 0
+            },
+            {
+              "service_id": "svc-water-supply-d",
+              "name": "אספקת מים — רמות ושכונה ג׳",
+              "within_minutes": 30
+            }
+          ]
+        },
+        "pace": {
+          "mean_gap_s": 17.5,
+          "normal_gap_s": 344,
+          "times_normal": 2.9,
+          "last_10_min": 5,
+          "surge": false,
+          "p_value": 0.033,
+          "listening_count": 4
+        },
+        "surge_turn": null,
+        "text": "התרעה או איום Q7 · אירוע חדש INC-Q7",
+        "server_ms": 1796233962272
+      },
+      {
+        "n": 4,
+        "trigger": "alert",
+        "via": "post",
+        "at": "2026-12-03T11:41:25+02:00",
+        "reports": [
+          "Q3"
+        ],
+        "alerts": [
+          "Q3"
+        ],
+        "ms": 0.9,
+        "events_total": 4,
+        "incidents_total": 3,
+        "changes": {
+          "joined": [
+            {
+              "event_id": "Q3",
+              "incident_id": "INC-Q2",
+              "with": "Q2",
+              "score": 1.0,
+              "real_calls": 0.2847
+            }
+          ],
+          "new_incidents": [],
+          "merged": [],
+          "scores": [],
+          "top": "INC-Q1",
+          "top_changed": false,
+          "forecast_new": []
+        },
+        "pace": {
+          "mean_gap_s": 21.7,
+          "normal_gap_s": 344,
+          "times_normal": 2.3,
+          "last_10_min": 4,
+          "surge": false,
+          "p_value": 0.1,
+          "listening_count": 3
+        },
+        "surge_turn": null,
+        "text": "התרעה או איום Q3 · Q3 הצטרף ל-INC-Q2 (100%)",
+        "server_ms": 1796233962267
+      },
+      {
+        "n": 3,
+        "trigger": "report",
+        "via": "post",
+        "at": "2026-12-03T11:41:10+02:00",
+        "reports": [
+          "Q5"
+        ],
+        "alerts": [],
+        "ms": 0.6,
+        "events_total": 3,
+        "incidents_total": 3,
+        "changes": {
+          "joined": [],
+          "new_incidents": [
+            "INC-Q5"
+          ],
+          "merged": [],
+          "scores": [],
+          "top": "INC-Q1",
+          "top_changed": false,
+          "forecast_new": []
+        },
+        "pace": {
+          "mean_gap_s": 25.0,
+          "normal_gap_s": 344,
+          "times_normal": 1.7,
+          "last_10_min": 3,
+          "surge": false,
+          "p_value": 0.25,
+          "listening_count": 3
+        },
+        "surge_turn": null,
+        "text": "דיווח חדש Q5 · אירוע חדש INC-Q5",
+        "server_ms": 1796233962265
+      },
+      {
+        "n": 2,
+        "trigger": "alert",
+        "via": "post",
+        "at": "2026-12-03T11:41:00+02:00",
+        "reports": [
+          "Q2"
+        ],
+        "alerts": [
+          "Q2"
+        ],
+        "ms": 0.5,
+        "events_total": 2,
+        "incidents_total": 2,
+        "changes": {
+          "joined": [],
+          "new_incidents": [
+            "INC-Q2"
+          ],
+          "merged": [],
+          "scores": [],
+          "top": "INC-Q1",
+          "top_changed": false,
+          "forecast_new": []
+        },
+        "pace": {
+          "mean_gap_s": 40.0,
+          "normal_gap_s": 344,
+          "times_normal": 1.1,
+          "last_10_min": 2,
+          "surge": false,
+          "p_value": 0.52,
+          "listening_count": 2
+        },
+        "surge_turn": null,
+        "text": "התרעה או איום Q2 · אירוע חדש INC-Q2",
+        "server_ms": 1796233962264
+      }
+    ],
+    "tick_s": 1.0
   },
   "assistant": {
     "enabled": false,
