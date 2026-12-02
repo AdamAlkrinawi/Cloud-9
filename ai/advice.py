@@ -150,6 +150,8 @@ You get FACTS (JSON from the live state) and PROCEDURES (draft playbooks with id
 Return JSON:
 - why: one Hebrew sentence, under 25 words, from FACTS: what happened and who is at risk, so FACTS.chosen comes first.
 - procedure: the id of the procedure FACTS.chosen follows (one of PROCEDURES).
+- message: if FACTS.chosen.forward_to is set, one Hebrew sentence under 30 words addressed to that body: what
+  happened, where, and what is asked of it; otherwise "".
 
 """ + RULES
 
@@ -160,8 +162,9 @@ def blind_schema() -> dict:
 
 
 def chosen_schema() -> dict:
-    return {"type": "object", "properties": {"why": {"type": "string"}, "procedure": {"type": "string"}},
-            "required": ["why", "procedure"]}
+    return {"type": "object", "properties": {"why": {"type": "string"}, "procedure": {"type": "string"},
+                                             "message": {"type": "string"}},
+            "required": ["why", "procedure", "message"]}
 
 
 def blind_facts(facts: dict) -> dict:
@@ -414,6 +417,9 @@ def _explain_chosen(state, incident, books, fallback, facts, types, procedures, 
     if procedure not in retrieved:
         notes.append("procedure not retrieved: {}".format(procedure))
         procedure = retrieved[0]
+    # the message to the body that gets the report: the model's draft, used only if it passes the same check
+    message = (answer.get("message") or "").strip()
+    message = knowledge.plain(message).strip() if message and (chosen.get("agency") or {}).get("name") and ok(message) else None
     book = next(b for b in books if b["doc_id"] == procedure)
     steps = [_short(s) for s in book["steps"][:3]]
     main = _option(chosen["title"], why, steps, chosen.get("resource_type"), procedure, chosen["id"])
@@ -436,4 +442,5 @@ def _explain_chosen(state, incident, books, fallback, facts, types, procedures, 
         "resource_words": {t: RESOURCE_WORDS.get(t, t) for t in types},
         # chosen by the rule, explained by the model; and what the model picked blind (shown, never applied)
         "chosen_by": "life_first", "life_why": chosen.get("life_why"), "ai_choice": ai_choice,
+        "message": message,     # the AI's draft of what to tell the body (checked), or None
     }

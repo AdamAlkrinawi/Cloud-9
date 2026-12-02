@@ -214,7 +214,8 @@ class Store:
                             None if data.get("agency_id") else source.get("resource_type"))
             if a is None:
                 raise KeyError("no body to forward to: give agency_id")
-            forward = {"agency_id": a["id"], "agency": a["name"], "sent_at": self.latest, "ack": None}
+            forward = {"agency_id": a["id"], "agency": a["name"], "sent_at": self.latest, "ack": None,
+                       "note": (data.get("note") or "").strip() or None}     # what the commander sent with it
         self._task_counter += 1
         task = {
             "id": "T{}".format(self._task_counter),

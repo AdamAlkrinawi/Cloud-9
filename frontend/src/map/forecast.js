@@ -2,7 +2,7 @@
 // in what order, and their words. Leaflet-free so it can be tested on its own (forecast.test.js); the drawing is
 // forecastLayer.js.
 
-export const FORECAST_TOP = 3
+export const FORECAST_TOP = 2
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))
 

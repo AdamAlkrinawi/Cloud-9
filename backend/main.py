@@ -253,6 +253,8 @@ class TaskCreate(BaseModel):
     forward: bool = Field(False, description="Forward the report to the body responsible (police, MDA, ...) "
                                              "instead of sending a unit: that body picks its unit")
     agency_id: Optional[str] = Field(None, description="Who to forward to (state.agencies); default: the suggestion's")
+    note: Optional[str] = Field(None, max_length=400, description="The message sent with the forwarded report "
+                                                                  "(the AI's draft, edited by the commander, or their own)")
 
 
 class ForwardAck(BaseModel):

@@ -5,7 +5,7 @@ const CLOSED = new Set(['resolved', 'false_alarm'])
 
 // The navigation column. Most items open a view in the side dock next to the map, a second click closes it (like a
 // code editor's side bar); the map item fills the screen. Collapsed: icons only, with tooltips.
-export default function SideNav({ state, active, collapsed, onCollapse, onNavigate }) {
+export default function SideNav({ state, active, collapsed, onCollapse, onNavigate, aiCount = 0 }) {
   const byId = Object.fromEntries(state.events.map((e) => [e.id, e]))
   const open = rankedIncidents(state).filter((i) => i.event_ids.some((id) => byId[id] && !CLOSED.has(byId[id].status)))
   const top = open[0] ? incidentLevel(open[0], byId) : null
@@ -25,7 +25,7 @@ export default function SideNav({ state, active, collapsed, onCollapse, onNaviga
     { key: 'graph', icon: 'pulse', label: 'תלויות', hint: 'גרף התלויות: מה תלוי במה, ומה ה-ML צופה שייפגע', badge: services || null },
     { key: 'infra', icon: 'bolt', label: 'תשתיות', hint: 'שירותי העיר: מצב ותחזית' },
     { key: 'units', icon: 'truck', label: 'צוותי שטח', hint: 'איפה כל יחידה ומה היא עושה', badge: toConfirm || null, tone: toConfirm ? 'warn' : null },
-    { key: 'ai', icon: 'spark', label: 'עוזר AI', hint: 'סיכום התמונה ושאלות ל-AI המקומי' },
+    { key: 'ai', icon: 'spark', label: 'עוזר AI', hint: 'הצעות ה-AI, סיכום התמונה ושאלות ל-AI המקומי', badge: aiCount || null, tone: aiCount ? 'warn' : null },
   ]
   const status = !state.events.length ? { key: 'idle', he: 'שגרה', sub: 'אין דיווחים' }
     : top === 'critical' ? { key: 'critical', he: 'חירום קריטי', sub: `${critical} אירועים קריטיים` }

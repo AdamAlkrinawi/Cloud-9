@@ -6,7 +6,7 @@ const ORDER = { down: 0, degraded: 1, at_risk: 2, ok: 3 }
 
 // The city's services as the state reports them (services[] and forecast[]): status now, and what the
 // cascade forecast expects. A row with reports opens its incident. Nothing is computed here.
-export default function InfraPanel({ state, onClose, onOpenEvent }) {
+export default function InfraPanel({ state, onClose, onOpenEvent, onFocus }) {
   useEffect(() => {
     const k = (e) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', k)
@@ -29,20 +29,24 @@ export default function InfraPanel({ state, onClose, onOpenEvent }) {
           const st = SERVICE_STATUS[s.status] || { he: s.status, key: 'calm' }
           const f = fc[s.id]
           const firstEvent = s.event_ids?.[0] || f?.event_ids?.[0]
+          const go = () => (s.location ? onFocus?.(s) : firstEvent && onOpenEvent(firstEvent))
           return (
-            <li key={s.id} className={`infra__row infra__row--${st.key}${s.protected ? ' is-protected' : ''}`}>
-              <span className="infra__icon" aria-hidden="true"><Icon name={serviceIcon(s.id)} size={15} /></span>
-              <span className="infra__main">
-                <b>{s.name}</b>
-                <span className="tiny">
-                  {s.population_served ? `${num(s.population_served)} תושבים` : ''}
-                  {f && s.status === 'ok' ? ` · ${etaText(f)}` : ''}
-                  {s.protected ? ' · מוגן' : ''}
+            <li key={s.id} className={`infra__item infra__row--${st.key}${s.protected ? ' is-protected' : ''}`}>
+              <button type="button" className={`infra__row infra__row--${st.key}`} onClick={go}
+                title={s.location ? 'הצגה במפה: מה נופל אם האתר נפגע' : 'לשירות אין מיקום במפה: פתיחת האירוע'}>
+                <span className="infra__icon" aria-hidden="true"><Icon name={serviceIcon(s.id)} size={15} /></span>
+                <span className="infra__main">
+                  <b>{s.name}</b>
+                  <span className="tiny">
+                    {s.population_served ? `${num(s.population_served)} תושבים` : ''}
+                    {f && s.status === 'ok' ? ` · ${etaText(f)}` : ''}
+                    {s.protected ? ' · מוגן' : ''}
+                  </span>
                 </span>
-              </span>
-              <span className={`infra__status infra__status--${st.key}`}>{st.he}</span>
+                <span className={`infra__status infra__status--${st.key}`}>{st.he}</span>
+              </button>
               {firstEvent && (
-                <button type="button" className="btn btn--sm btn--quiet" onClick={() => onOpenEvent(firstEvent)} title="פתיחת האירוע">{firstEvent}</button>
+                <button type="button" className="infra__ev linkish" onClick={() => onOpenEvent(firstEvent)} title="פתיחת האירוע">{firstEvent}</button>
               )}
             </li>
           )

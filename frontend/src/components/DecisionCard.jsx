@@ -17,14 +17,15 @@ const lifeOrder = (a, b) => (a.life_rank ?? 99) - (b.life_rank ?? 99) || (PRIO[a
 // was forwarded and where it stands, then why (the reports, the ML score, what is expected), folded.
 // Nothing is sent anywhere until you press the button.
 export default function DecisionCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUnit, onStart, toast, clockOffset,
-  newcomer, onCompare, onSwitch, onDismissNew }) {
+  newcomer, onCompare, onSwitch, onDismissNew, aiNote, onCloseAiNote, onAskAi }) {
   if (!inc) return <EmptyCard state={state} onStart={onStart} />
   return <IncidentCard key={inc.id} state={state} inc={inc} rank={rank} follow={follow} onFollow={onFollow} onStep={onStep}
     onPick={onPick} onUnit={onUnit} toast={toast} clockOffset={clockOffset}
-    newcomer={newcomer} onCompare={onCompare} onSwitch={onSwitch} onDismissNew={onDismissNew} />
+    newcomer={newcomer} onCompare={onCompare} onSwitch={onSwitch} onDismissNew={onDismissNew} aiNote={aiNote} onCloseAiNote={onCloseAiNote} onAskAi={onAskAi} />
 }
 
-function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUnit, toast, clockOffset, newcomer, onCompare, onSwitch, onDismissNew }) {
+function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUnit, toast, clockOffset, newcomer, onCompare, onSwitch, onDismissNew,
+  aiNote, onCloseAiNote, onAskAi }) {
   const byId = Object.fromEntries(state.events.map((e) => [e.id, e]))
   const evs = inc.event_ids.map((id) => byId[id]).filter(Boolean).sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp)))
   const lead = byId[inc.lead_event_id] || evs[0]
@@ -39,55 +40,62 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
   const { advice, loading, error } = useAdvice(inc.id, adviceKey)
   const rec = advice?.options?.[0]
 
-  // the choices: the recommended task first (the system's, life first; the advice names the same one), then every
-  // other task the system prepared for this incident, in the same order. The AI's own pick is marked, never preselected.
+  // The command center's action is forwarding the report: the bodies decide what their forces do. So the decision is
+  // who gets it. Recommended (preselected): the body of the life-first prepared task, or, with no prepared task, the
+  // body the AI's own action names. Suggested: the bodies of the other prepared tasks, and the other bodies that can do
+  // the recommended job. Any other body can be added; one forward is sent per body, with the same message.
   const linked = (rec?.suggestion_id && suggestions.find((s) => s.id === rec.suggestion_id)) || null
   const recommended = linked || suggestions[0] || null
   const aiOwn = advice?.ai_choice || null      // the AI's blind pick; null when there was no real choice
-  const choices = []
-  if (recommended) {
-    choices.push({ key: recommended.id, kind: 'suggestion', s: recommended, rec: true })
-    // the same job, forwarded to another body that can do it (backend/playbook.json alt_agencies)
-    ;(recommended.alternatives || []).forEach((a) => choices.push({ key: `${recommended.id}@${a.id}`, kind: 'suggestion', s: recommended, agency: a, altBody: true }))
-  }
-  // with no prepared task at all, the AI's own words become the choice, only when they are fresh and not already
-  // being done: right after an approval the old answer is still on screen while the new one is written
-  const bare = (s) => String(s || '').replace(/[()\s.,׳'"״-]/g, '')
-  const kindAtWork = rec?.resource_type && tasks.some((t) => isOpenTask(t) && state.resources.find((r) => r.id === t.resource_id)?.type === rec.resource_type)
-  const alreadyDone = tasks.some((t) => bare(t.title) === bare(rec?.title))
-  if (!suggestions.length && rec && advice.source === 'ai' && !loading && !kindAtWork && !alreadyDone) {
-    choices.push({ key: 'ai', kind: 'free', title: rec.title, free: true })
-  }
-  suggestions.filter((s) => s !== recommended).forEach((s) => choices.push({ key: s.id, kind: 'suggestion', s }))
-  // nobody verified these reports yet: checking with the source first is a real choice (an internal task, nothing sent)
-  if (choices.length && evs.length && evs.every((e) => !e.verified)) {
-    choices.push({ key: 'verify', kind: 'verify', title: 'לאמת קודם את הדיווח מול המקור, ורק אז להעביר' })
-  }
-  const aiOther = aiOwn && !aiOwn.agrees && choices.some((c) => c.key === aiOwn.suggestion_id) ? aiOwn.suggestion_id : null
-  const [picked, setPicked] = useState(null)
-  const chosen = choices.find((c) => c.key === picked) || choices[0] || null
+  const agencies = state.agencies || []
+  const aiFree = !suggestions.length && rec && advice?.source === 'ai' && !loading ? rec : null
+  const offers = []
+  const offer = (agency, s, tag) => { if (agency && !offers.some((o) => o.agency.id === agency.id)) offers.push({ agency, s, tag }) }
+  if (recommended) offer(recommended.agency, recommended, 'rec')
+  if (aiFree) offer(agencies.find((x) => aiFree.title?.includes(x.name)) || agencyForType(state, aiFree.resource_type), null, 'ai')
+  suggestions.filter((x) => x !== recommended).forEach((x) => offer(x.agency, x, 'task'))
+  ;(recommended?.alternatives || []).forEach((x) => offer(x, null, 'alt'))
+  const aiOwnBody = aiOwn && !aiOwn.agrees ? suggestions.find((x) => x.id === aiOwn.suggestion_id)?.agency?.id || null : null
+  const sentTo = [...new Set(tasks.filter((t) => t.forward).map((t) => t.forward.agency))]
+  const [bodies, setBodies] = useState(null)        // the bodies the commander picked; null = the recommended one
+  const picked = bodies ?? offers.filter((o) => o.tag === 'rec' || o.tag === 'ai').map((o) => o.agency.id)
+  const toggle = (id) => setBodies(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id])
+  const [more, setMore] = useState(false)           // every body, not only the suggested ones
+  const nameOf = (id) => agencies.find((x) => x.id === id)?.name || id
 
   // the unit on the map is the one the body that got the report sent, once it answered
   const fieldUnit = tasks.find((t) => isOpenTask(t) && t.resource_id)?.resource_id || null
   useEffect(() => { onUnit(fieldUnit) }, [fieldUnit]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // who gets the report: the body of the prepared task, or for the AI's own words the body of the kind of unit it names
-  const agencyOf = (c) => (c?.agency || (c?.kind === 'suggestion' ? c.s.agency : c?.kind === 'verify' ? null : agencyForType(state, rec?.resource_type)))
+  // the message that goes with the report: the AI's draft (checked against the state), else a plain one from the
+  // facts; the commander can rewrite it before sending
+  const [note, setNote] = useState(null)
+  const area = lead?.location?.area
+  const draftText = advice?.message || `${inc.label}${area ? ` · ${area}` : ''} · ${clock(lead?.timestamp)}`
   const [busy, setBusy] = useState(false)
-  const approve = async (c) => {
+  const forward = async () => {
+    if (!picked.length) return
     setBusy(true)
-    const to = agencyOf(c)
+    const text = (note ?? draftText).trim() || null
+    const used = new Set()
+    const names = []
     try {
-      const t = c.kind === 'suggestion'
-        ? await post('/tasks', to
-          ? { suggestion_id: c.s.id, forward: true, ...(c.altBody ? { agency_id: to.id } : {}) }
-          : { suggestion_id: c.s.id, resource_id: c.s.suggested_resource_id || null })
-        : c.kind === 'verify'
-          ? await post('/tasks', { title: c.title, priority: 'high', event_ids: inc.event_ids })
-          : await post('/tasks', { title: c.title, priority: lvl === 'critical' ? 'critical' : 'high', event_ids: inc.event_ids, ...(to ? { forward: true, agency_id: to.id } : {}) })
-      toast(to ? `הועבר ל${to.name}: ${t.title}` : `אושר: ${t.title}`, 'ok')
-      setPicked(null)
-    } catch (e) { toast(e.message, 'warn') }
+      for (const id of picked) {
+        // a prepared task for this body goes as itself, the recommended task goes to another body that can do it,
+        // and any other body gets the report with the same request
+        const mine = suggestions.find((x) => x.agency?.id === id && !used.has(x.id))
+        const viaAlt = !mine && recommended && !used.has(recommended.id) && (recommended.alternatives || []).some((x) => x.id === id) ? recommended : null
+        const s = mine || viaAlt
+        if (s) { used.add(s.id); await post('/tasks', { suggestion_id: s.id, forward: true, agency_id: id, note: text }) }
+        else {
+          await post('/tasks', { title: aiFree?.title || recommended?.title || inc.label, priority: lvl === 'critical' ? 'critical' : 'high',
+            event_ids: inc.event_ids, forward: true, agency_id: id, note: text })
+        }
+        names.push(nameOf(id))
+      }
+      toast(`הדיווח הועבר ל${names.join(', ')}`, 'ok')
+      setBodies(null); setNote(null); setMore(false)
+    } catch (e) { toast(names.length ? `הועבר ל${names.join(', ')}; השאר לא: ${e.message}` : e.message, 'warn') }
     setBusy(false)
   }
 
@@ -95,7 +103,6 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
   const distinct = distinctCount(evs)
   const sources = [...new Set(evs.map((e) => SOURCE[e.source] || e.source))]
   const parts = Object.entries(lead?.risk?.components || {}).sort((a, b) => b[1] - a[1])
-  const chosenTo = agencyOf(chosen)
 
   return (
     <section className={`card glass card--${lvl}`} aria-label={`אירוע ${inc.id}`}>
@@ -133,20 +140,57 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
       )}
 
       <div className="card__body card__enter">
-        {/* 1. what to do now: why this first (the rule, the AI), and the choices */}
+        {/* 1. who gets the report: why (the rule, the AI), the bodies, the message */}
         <section className="cs">
-          <h3 className="cs__h">מה לעשות עכשיו</h3>
+          <h3 className="cs__h cs__h--row">להעביר את הדיווח ל
+            {onAskAi && (
+              <button type="button" className="linkish cs__ask" onClick={() => onAskAi(`מה חשוב לדעת עכשיו על "${inc.label}" (${inc.lead_event_id}), ולמי עוד כדאי להעביר?`)}
+                title="פותח את עוזר ה-AI ושואל אותו על האירוע הזה">
+                <Icon name="spark" size={12} /> שאלו את ה-AI
+              </button>
+            )}
+          </h3>
+          {aiNote && (
+            <p className="ainote"><span className="rec__k rec__k--ai">AI אמר</span><span>{aiNote}</span>
+              <button type="button" className="iconbtn iconbtn--sm" onClick={onCloseAiNote} aria-label="הסתרה"><Icon name="close" size={13} /></button>
+            </p>
+          )}
           <Recommendation advice={advice} loading={loading} error={error} writing={state.assistant?.writing === `advice:${inc.id}`} onPick={onPick}
-            first={recommended} aiOther={aiOther} onChooseAi={() => aiOther && setPicked(aiOther)} />
-          {choices.length > 0 ? (
-            <div className="choices" role="radiogroup" aria-label="מה להעביר ולמי">
-              {choices.map((c, i) => (
-                <Choice key={c.key} c={c} i={i} on={chosen === c} onPick={() => setPicked(c.key)} to={agencyOf(c)} aiOwn={c.key === aiOther} />
-              ))}
-            </div>
-          ) : tasks.length > 0
-            ? <p className="approved"><Icon name="check" /> הועבר. אין עוד מה להעביר באירוע הזה.</p>
-            : <p className="small">אין משימה מוכנה לאירוע הזה. {advice ? '' : 'ה-AI עוד כותב.'}</p>}
+            first={recommended} aiOther={aiOwnBody ? nameOf(aiOwnBody) : null}
+            onChooseAi={() => aiOwnBody && !picked.includes(aiOwnBody) && setBodies([...picked, aiOwnBody])} />
+          <div className="bodies" role="group" aria-label="לאילו גורמים להעביר (אפשר כמה)">
+            {offers.map((o) => {
+              const on = picked.includes(o.agency.id)
+              return (
+                <button type="button" key={o.agency.id} className={`body${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => toggle(o.agency.id)}
+                  title={o.s ? o.s.title : o.tag === 'alt' && recommended ? `${recommended.title} (במקום ${recommended.agency?.name})` : undefined}>
+                  {on && <Icon name="check" size={12} />}{o.agency.name}
+                  <i className={`body__tag body__tag--${o.tag}`}>{o.agency.id === aiOwnBody ? 'בחירת ה-AI' : { rec: 'מומלץ', ai: 'הצעת ה-AI', task: 'מוצע', alt: 'חלופה' }[o.tag]}</i>
+                </button>
+              )
+            })}
+            {(more || !offers.length) && agencies.filter((x) => !offers.some((o) => o.agency.id === x.id)).map((x) => {
+              const on = picked.includes(x.id)
+              return (
+                <button type="button" key={x.id} className={`body${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => toggle(x.id)}>
+                  {on && <Icon name="check" size={12} />}{x.name}
+                </button>
+              )
+            })}
+            {!more && offers.length > 0 && <button type="button" className="body body--more" onClick={() => setMore(true)}>+ גורם אחר</button>}
+          </div>
+          {sentTo.length > 0 && (
+            <p className="sent" title={sentTo.join(', ')}>
+              כבר הועבר ל{sentTo.length > 3 ? `-${sentTo.length} גורמים: ${sentTo.slice(0, 3).join(', ')}…` : `: ${sentTo.join(', ')}`}
+            </p>
+          )}
+          {picked.length > 0 && (
+            <label className="msg">
+              <span className="msg__k">הודעה{advice?.message && note === null ? <i className="sendform__ai">ניסוח ה-AI</i> : null}</span>
+              <textarea rows={2} maxLength={400} value={note ?? draftText} onChange={(e) => setNote(e.target.value)}
+                title={advice?.message ? 'ניסוח ה-AI המקומי, נבדק מול המצב. אפשר לערוך' : 'אפשר לערוך'} />
+            </label>
+          )}
         </section>
 
         {/* 2. what was forwarded, and where it stands */}
@@ -201,39 +245,13 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
       </div>
 
       {/* the decision, always in reach */}
-      {chosen && (
-        <footer className="card__act">
-          <button type="button" className="btn btn--go btn--big" disabled={busy} onClick={() => approve(chosen)}>
-            {busy ? <Spinner /> : <Icon name="check" />}
-            {chosenTo ? `העברה ל${chosenTo.name}` : chosen.kind === 'verify' ? 'פתיחת משימת אימות' : 'אישור המשימה'}
-          </button>
-        </footer>
-      )}
+      <footer className="card__act">
+        <button type="button" className="btn btn--go btn--big" disabled={busy || !picked.length} onClick={forward}>
+          {busy ? <Spinner /> : <Icon name="check" />}
+          {!picked.length ? 'בחרו גורם' : picked.length === 1 ? `העברה ל${nameOf(picked[0])}` : `העברה ל-${picked.length} גורמים`}
+        </button>
+      </footer>
     </section>
-  )
-}
-
-// one thing the commander can decide: a prepared task (to its body, or to another body that can do it), the AI's own
-// words when nothing was prepared, or checking an unverified report first
-function Choice({ c, i, on, onPick, to, aiOwn }) {
-  const s = c.kind === 'suggestion' ? c.s : null
-  return (
-    <div className={`choice${on ? ' is-on' : ''}`}>
-      <button type="button" className="choice__pick" role="radio" aria-checked={on} onClick={onPick}>
-        <span className="choice__radio" aria-hidden="true" />
-        <span className="choice__main">
-          <b className="choice__title"><span className="choice__letter">{'אבגדהוזח'[i] || i + 1}׳</span>{s ? s.title : c.title}</b>
-          <span className="choice__who">
-            {to ? <>← <b>{to.name}</b></> : c.kind === 'verify' ? 'משימה פנימית, שום דבר לא נשלח' : 'משימה פנימית'}
-            {c.rec && <span className="choice__rec" title={s?.life_why || 'לפי חיי אדם קודם'}>מומלץ</span>}
-            {c.altBody && <span className="choice__tag" title={s?.agency ? `במקום ${s.agency.name}` : undefined}>גורם חלופי</span>}
-            {c.free && <span className="choice__tag">הצעת ה-AI</span>}
-            {aiOwn && <span className="choice__tag choice__tag--ai" title="המשימה שה-AI המקומי היה מתחיל בה, כשבחר בעצמו">בחירת ה-AI</span>}
-          </span>
-          {s?.impact && !c.altBody && <span className="choice__who muted">מונע כ-{s.impact.harm_avoided_pct}% מהפגיעה הצפויה · {num(s.impact.residents_protected)} תושבים</span>}
-        </span>
-      </button>
-    </div>
   )
 }
 
@@ -265,16 +283,6 @@ function Recommendation({ advice, loading, error, writing, onPick, first, aiOthe
       : 'בלי מודל שפה: הנימוק של הכלל'
   return (
     <div className="rec">
-      {(advice.conflicts || []).map((c, i) => (
-        <p key={i} className="callout" role="alert" title="ההחלטה בין האתרים היא שלך">
-          <b>אין {unitWord(c.kind_of_unit)} פנויה.</b>{' '}
-          {c.same_kind_suggested_for?.length
-            ? c.same_kind_suggested_for.map((h, j) => (
-              <span key={j}>{j ? '; ' : ''}{h.unit} מוצעת ל{h.for_reports.map((id, k) => <span key={id}>{k ? ', ' : ' '}<button type="button" className="card__back" onClick={() => onPick(id)}>{id}</button></span>)}</span>
-            ))
-            : 'אין בעיר יחידה מהסוג הזה.'}
-        </p>
-      ))}
       {byRule && lifeWhy && <p className="rec__line"><span className="rec__k">חיי אדם קודם</span>{lifeWhy}</p>}
       {advice.chosen_by === 'model' && <p className="rec__line"><span className="rec__k">ה-AI בחר</span>אין לאירוע הזה משימה מוכנה</p>}
       {written && rec?.why && rec.why !== lifeWhy && <p className="rec__line"><span className="rec__k rec__k--ai">AI</span>{rec.why}</p>}
@@ -282,7 +290,7 @@ function Recommendation({ advice, loading, error, writing, onPick, first, aiOthe
         <p className="rec__line rec__line--differs">
           <span className="rec__k rec__k--ai">AI</span>
           <span>בבחירה עיוורת היה מתחיל ב: <b>{own.title}</b>{own.reason ? ` · ${own.reason}` : ''}</span>
-          {aiOther && <button type="button" className="linkish" onClick={onChooseAi} title="מסמן אותה בבחירה למטה; שום דבר לא נשלח עד שתעביר">לבחור בזה</button>}
+          {aiOther && <button type="button" className="linkish" onClick={onChooseAi} title="מוסיף את הגורם לבחירה; שום דבר לא נשלח עד שתעביר">להוסיף את {aiOther}</button>}
         </p>
       )}
       {(rec?.steps?.length > 0 || advice.caution) && (
