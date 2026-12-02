@@ -155,6 +155,12 @@ export default function MapCanvas({
   const [tilesFailed, setTilesFailed] = useState(false)
   const [forecastOn, setForecastOn] = useState(true)
   const [keyOpen, setKeyOpen] = useState(false)          // "מה רואים במפה": what every mark on the map means
+  const [mlFeed, setMlFeed] = useState([])               // what the ML just did, newest first (from the state as it arrives)
+  const feedKey = useRef(0)
+  const timers = useRef([])
+  const calls = useRef([])                               // the ML callouts on the map now: two at most, oldest gives way
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  const say = (items) => setMlFeed((f) => [...items.map((x) => ({ ...x, key: ++feedKey.current })), ...f].slice(0, 4))
   useEffect(() => {
     if (!keyOpen) return undefined
     const k = (e) => { if (e.key === 'Escape') setKeyOpen(false) }
@@ -193,6 +199,7 @@ export default function MapCanvas({
       services: L.layerGroup().addTo(map),
       units: L.layerGroup().addTo(map),
       pins: L.layerGroup().addTo(map),
+      ml: L.layerGroup().addTo(map),         // what the ML just did with a new report: a callout, and the link it drew
     }
     forecast.current = new ForecastLayer(map, { onOpen: () => openGraph.current?.() })
     mapRef.current = map
@@ -371,16 +378,54 @@ export default function MapCanvas({
     })
     for (const [key, pin] of pins.current) if (!seen.has(key)) { g.pins.removeLayer(pin.m); pins.current.delete(key) }
 
-    // ---- a report just arrived: its marker bursts
+    // ---- a report just arrived: its marker drops in, the ML says what it did with it, and a link draws itself
     if (fresh && fresh.key !== lastFresh.current) {
       lastFresh.current = fresh.key
-      if (!reducedMotion()) {
-        fresh.ids.forEach((id) => {
-          const root = pins.current.get(spotOf.get(id)?.key)?.m.getElement()?.firstChild
-          if (!root) return
-          root.classList.remove('is-new'); void root.offsetWidth; root.classList.add('is-new')
-          setTimeout(() => root.classList.remove('is-new'), 3700)
+      const arrived = fresh.ids.map((id) => byId[id]).filter(Boolean)
+      if (arrived.length > 4) {
+        // a whole scenario at once: one line in the feed, no callouts
+        const incidents = new Set(arrived.map((e) => e.incident_id))
+        say([{ time: clock(arrived[arrived.length - 1].timestamp), text: `${arrived.length} דיווחים נקלטו · ה-ML חיבר אותם ל-${incidents.size} אירועים` }])
+      } else {
+        const lines = []
+        arrived.forEach((e) => {
+          const inc = (state.incidents || []).find((i) => i.id === e.incident_id)
+          const links = (inc?.links || []).filter((l) => l.a === e.id || l.b === e.id).sort((a, b) => b.score - a.score)
+          const joined = inc && inc.event_ids.length > 1 && links.length > 0
+          const pct = joined ? Math.round(links[0].score * 100) : null
+          const lvl = eventLevel(e)
+          const score = Math.round(e.risk?.score ?? 0)
+          const title = inc ? short(incidentTitle(state, inc), 34) : ''
+          lines.push({ time: clock(e.timestamp), lvl, text: `דיווח חדש מ${SOURCE[e.source] || e.source}: סיכון ${score} · ${joined ? `חובר ל"${title}" (${pct}%)` : 'אירוע חדש'}` })
+          const spot = spotOf.get(e.id)
+          const root = pins.current.get(spot?.key)?.m.getElement()?.firstChild
+          if (root && !reducedMotion()) {
+            root.classList.remove('is-new'); void root.offsetWidth; root.classList.add('is-new')
+            timers.current.push(setTimeout(() => root.classList.remove('is-new'), 3700))
+          }
+          if (!spot) return                                   // no place on the map (a cyber alert): the feed says it
+          if (!joined && lvl !== 'critical' && lvl !== 'high') return   // a minor new report: the drop and the feed say it
+          // the callout: the ML's reading of the report, next to it, for a few seconds; two at most at a time
+          while (calls.current.length >= 2) calls.current.shift().forEach((x) => g.ml.removeLayer(x))
+          const mine = []
+          calls.current.push(mine)
+          const call = L.marker([spot.at.lat, spot.at.lng], {
+            interactive: false, keyboard: false, zIndexOffset: 9500,
+            icon: L.divIcon({ className: 'svc-anchor', iconSize: [0, 0], html: `<div class="mlcall mlcall--${lvl}" dir="rtl"><i>ML</i>`
+              + `<span><b>סיכון ${score}/100</b> · ${esc(LEVEL_HE[lvl])}</span>`
+              + `<span>${joined ? `חובר ל"${esc(title)}" · ${pct}%` : 'אירוע חדש'}${spot.events.length > 1 ? ` · ×${spot.events.length}` : ''}</span></div>` }),
+          }).addTo(g.ml)
+          mine.push(call)
+          timers.current.push(setTimeout(() => { mine.forEach((x) => g.ml.removeLayer(x)); calls.current = calls.current.filter((c) => c !== mine) }, 5000))
+          // the link the ML drew: from the new report to the strongest report it was joined to, if that is elsewhere
+          const other = joined ? spotOf.get(links[0].a === e.id ? links[0].b : links[0].a) : null
+          if (other && other !== spot && !reducedMotion()) {
+            const line = L.polyline([[spot.at.lat, spot.at.lng], [other.at.lat, other.at.lng]],
+              { color: '#0f172a', weight: 2.5, opacity: 0.85, dashArray: '6 6', interactive: false, className: 'mldraw' }).addTo(g.ml)
+            mine.push(line)
+          }
         })
+        if (lines.length) say(lines.reverse())
       }
     }
 
@@ -553,6 +598,20 @@ export default function MapCanvas({
     }
   }, [state, incident, unitId, unitFocus?.id, fresh, mapData, ready, levels, forecastOn]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ---------------------------------------------------------------- the ML's forecast changed: the feed says what it now expects
+  const lastForecast = useRef(null)
+  useEffect(() => {
+    const now = new Map((state.forecast || []).map((f) => [f.service_id, f]))
+    const before = lastForecast.current
+    lastForecast.current = now
+    if (!before || !now.size) return
+    const added = [...now.values()].filter((f) => !before.has(f.service_id)).slice(0, 2)
+    if (added.length) {
+      say(added.map((f) => ({ time: clock(state.clock?.latest || f.time || new Date().toISOString()), lvl: 'forecast',
+        text: `תחזית: ${shortName(f.service_name)} ${f.already_likely ? 'כנראה כבר נפגע' : `צפוי ליפול ${etaText(f)}`}${f.confidence != null ? ` (ודאות ${Math.round(f.confidence * 100)}%)` : ''}` })))
+    }
+  }, [state.forecast]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---------------------------------------------------------------- what the ML expects to be hit next, on the map
   useEffect(() => {
     const layer = forecast.current
@@ -684,6 +743,20 @@ export default function MapCanvas({
         )}
         {fullMap && fullButton}
         {keyOpen && <MapKey onClose={() => setKeyOpen(false)} />}
+        {mlFeed.length > 0 && (
+          <section className="mlfeed glass" aria-live="polite" aria-label="מה ה-ML עשה עכשיו">
+            <header className="mlfeed__h"><i aria-hidden="true" />ML · מה המודלים עשו עכשיו
+              <button type="button" className="iconbtn iconbtn--sm" onClick={() => setMlFeed([])} aria-label="ניקוי" title="ניקוי"><Icon name="close" size={12} /></button>
+            </header>
+            <ul>
+              {mlFeed.map((x) => (
+                <li key={x.key} className={`mlfeed__row mlfeed__row--${x.lvl || 'info'}`}>
+                  <span className="num">{x.time}</span><span>{x.text}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <div className="map__chips">
           {focusTitle && (
             <div className="mapcard glass" title="הדיווחים, היחידות והשירותים של האירוע הפתוח מודגשים; כל השאר מעומעם">
