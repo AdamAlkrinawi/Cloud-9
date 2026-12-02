@@ -349,8 +349,12 @@ function EmptyCard({ state, onStart }) {
           <li>אתה בוחר ומאשר, ויחידה יוצאת</li>
           <li>היחידה על המפה בדרך, מדווחת בקשר, ואתה מאשר שהגיעה</li>
         </ol>
-        <button type="button" className="btn btn--go btn--big" onClick={onStart}><Icon name="play" filled /> {quake ? 'הפעלת רעידת האדמה בבאר שבע' : 'הפעלת התרחיש'}</button>
-        <p className="tiny">או פתחו את הסימולטור התלת-ממדי: הדיווחים שלו יופיעו כאן בזמן אמת.</p>
+        {onStart ? (
+          <>
+            <button type="button" className="btn btn--go btn--big" onClick={onStart}><Icon name="play" filled /> {quake ? 'הפעלת רעידת האדמה בבאר שבע' : 'הפעלת התרחיש'}</button>
+            <p className="tiny">או פתחו את הסימולטור התלת-ממדי: הדיווחים שלו יופיעו כאן בזמן אמת.</p>
+          </>
+        ) : <p className="tiny">הדיווחים מהשטח יופיעו כאן ברגע שהם נכנסים.</p>}
       </div>
     </section>
   )

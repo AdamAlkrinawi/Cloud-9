@@ -7,6 +7,7 @@ export const ICON_PATHS = {
   reset: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4 4.5v4h4',
   cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12 4 7.5',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
+  doc: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   target: 'M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z',
   // units and services

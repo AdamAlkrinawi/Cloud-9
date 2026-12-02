@@ -10,12 +10,16 @@ import FlowRail from './components/FlowRail'
 import Inbox from './components/Inbox'
 import MapCanvas from './components/MapCanvas'
 import Sitrep from './components/Sitrep'
+import { Icon } from './components/icons'
 
 const WIDE = '(min-width: 1181px)'
 
 // Development without a server (AGENTS.md rule 6): ?state=<url of a state JSON> shows that state, frozen.
 // The buttons still call the server, if there is one.
 const FIXTURE = new URLSearchParams(location.search).get('state')
+// The demo controls (scenario, speed, start, reset, 3D, drills) stand in for the real world: they are not part of
+// the product, so they are hidden. ?demo in the address shows them; Ctrl+Shift+D (⌘⇧D) shows or hides them.
+const DEMO_AT_START = new URLSearchParams(location.search).has('demo')
 function loadFixture(setState, setConn, setClockOffset) {
   fetch(FIXTURE).then((r) => r.json()).then((s) => {
     setState(s); setConn('fixture')
@@ -45,6 +49,14 @@ export default function App() {
   const [sheet, setSheet] = useState(null)
   const [fresh, setFresh] = useState(null)
   const [sitrep, setSitrep] = useState(false)
+  const [demo, setDemo] = useState(DEMO_AT_START)
+  useEffect(() => {
+    const k = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'KeyD') { e.preventDefault(); setDemo((d) => !d) }
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [])
   const [scenarios, setScenarios] = useState([])
   const [scenarioId, setScenarioId] = useState('')
   const [speed, setSpeed] = useState(20)
@@ -143,10 +155,14 @@ export default function App() {
           <span className="grow" />
           <span className={`brand__live${conn === 'live' ? ' is-on' : ''}`}><i />{conn === 'live' ? 'חי' : conn === 'fixture' ? 'קובץ מצב' : 'מתחבר'}</span>
           <b className="brand__clock num">{clock(state.generated_at)}</b>
+          <button type="button" className="iconbtn" onClick={() => setSitrep(true)} disabled={!state.events.length}
+            title="דוח מצב לראש העיר (הדפסה או PDF)" aria-label="דוח מצב"><Icon name="doc" /></button>
         </div>
         <Copilot state={state} briefing={briefing} error={briefingError} />
-        <DemoBar state={state} scenarios={scenarios} scenarioId={scenarioId} setScenarioId={setScenarioId} speed={speed} setSpeed={setSpeed}
-          status={status} onStart={start} onReset={reset} onSitrep={() => setSitrep(true)} toast={toast} />
+        {demo && (
+          <DemoBar state={state} scenarios={scenarios} scenarioId={scenarioId} setScenarioId={setScenarioId} speed={speed} setSpeed={setSpeed}
+            status={status} onStart={start} onReset={reset} onSitrep={() => setSitrep(true)} toast={toast} />
+        )}
       </header>
 
       <div className="mapwrap">
@@ -162,7 +178,7 @@ export default function App() {
       <FlowRail state={state} fresh={fresh} open={sheet} setOpen={setSheet} current={inc?.id} onPick={pick} toast={toast} />
 
       <DecisionCard state={state} inc={inc} rank={rank} follow={follow || !selected} onFollow={() => { setFollow(true); setSelected(null) }}
-        onStep={step} onPick={pick} onUnit={setUnitId} onStart={start} toast={toast} clockOffset={clockOffset} />
+        onStep={step} onPick={pick} onUnit={setUnitId} onStart={demo ? start : null} toast={toast} clockOffset={clockOffset} />
 
       {sitrep && <Sitrep state={state} onClose={() => setSitrep(false)} />}
       <div className="toasts" aria-live="polite">
