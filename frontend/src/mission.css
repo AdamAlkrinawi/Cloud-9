@@ -740,3 +740,17 @@ body { background: var(--bg); }
 
 /* the continuity line wraps to a second line rather than run under the map's edge */
 .mc > .cstrip { flex-wrap: wrap; row-gap: 2px; min-width: 0; height: auto; min-height: 42px; padding-block: 6px; }
+
+/* ------------------------------------------------------------------ an id in the AI's text: a button that goes there */
+.airef {
+  display: inline-flex; align-items: center; gap: 3px; margin: 0 2px; padding: 0 6px; height: 21px; vertical-align: 1px;
+  border-radius: 6px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: #c7d5ff;
+  font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.airef:hover { background: rgba(79, 124, 255, 0.28); color: #fff; }
+.airef:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.qa__src .airef { height: 19px; font-size: 11.5px; }
+.float--ai { --tone: var(--accent); }
+.float__quote { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text); padding-inline-start: 9px; border-inline-start: 2px solid var(--accent-line); }
+.float__meta { margin: 0; font-size: 12.5px; color: var(--text-3); }
+.float__meta b { color: var(--text-2); font-weight: 600; }
