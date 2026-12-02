@@ -5,12 +5,13 @@ import { get } from './api'
 export function useToasts() {
   const [toasts, setToasts] = useState([])
   const ref = useRef(0)
+  const dismiss = (id) => setToasts((t) => t.filter((x) => x.id !== id))
   const toast = (text, tone = 'info') => {
     const id = ++ref.current
     setToasts((t) => [...t.slice(-2), { id, text, tone }])
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 6500)
+    setTimeout(() => dismiss(id), 6500)
   }
-  return [toasts, toast]
+  return [toasts, toast, dismiss]
 }
 
 // ------------------------------------------------------------------ GET /briefing

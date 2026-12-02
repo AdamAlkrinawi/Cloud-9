@@ -2,19 +2,24 @@ import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useMapData } from '../hooks'
+import { FORECAST_TOP, ForecastLayer, forecastItems } from '../map/forecastLayer'
+import { Glider, ahead } from '../map/smooth'
 import { VectorCity, vectorShapes } from '../map/vectorCity'
 import {
   KIND, LEVEL_HE, LEVEL_RANK, PHASE, RESOURCE_STATUS, RESOURCE_TYPE, SCOPE, SOURCE, STALE_AFTER_S, clock, eventLevel, etaText,
-  positionAge, restOfRoute, shortUnit, taskOfUnit, thousands,
+  positionAge, shortUnit, taskOfUnit, thousands,
 } from '../util'
 import { Icon, RESOURCE_ICON, categoryIcon, serviceIcon, svgIcon } from './icons'
+import '../map-fx.css'
 
 // The city is the screen: the real street map (OpenStreetMap) in a muted light style, so that only danger
 // has strong colour. Each report is a pin with its category picture and risk score: red = critical,
 // orange = high, grey = the rest. Every unit is on the map too, in blue: at its base, on its way (moving
 // along the streets of its route, minutes left), reported there (waiting for the commander), or at the scene
 // working. The incident on the decision card is in focus: its pins, the building a report names, the services
-// it hits. Nothing is computed here: it is the state, drawn.
+// it hits. What the ML expects to be hit next is on the map too: when, how sure, and why (map/forecastLayer.js).
+// Nothing is computed here: it is the state, drawn. A unit moves smoothly between the positions its tracker
+// reported, never past the newest one (map/smooth.js).
 
 // A light basemap with a key (e.g. CARTO Positron, Stadia) can be plugged in without code changes:
 //   VITE_TILE_URL=https://.../{z}/{x}/{y}.png  VITE_TILE_ATTRIBUTION='© ...'
@@ -59,29 +64,30 @@ function unitTip(r, task) {
 }
 
 // A unit is drawn where it last reported its position (resources[].position), or at its base if it never did.
-// Nothing is moved in between: between two reports the marker only glides to the new point (display smoothing).
-function glide(m, to) {
-  const from = m.getLatLng()
-  if (!from || (from.lat === 0 && from.lng === 0) || (Math.abs(from.lat - to[0]) + Math.abs(from.lng - to[1])) > 0.05) { m.setLatLng(to); return }
-  const t0 = performance.now(), ms = 700
-  const step = (now) => {
-    const k = Math.min(1, (now - t0) / ms)
-    m.setLatLng([from.lat + (to[0] - from.lat) * k, from.lng + (to[1] - from.lng) * k])
-    if (k < 1) requestAnimationFrame(step)
-  }
-  requestAnimationFrame(step)
-}
-
+// Between two fixes the marker moves along its route to the newer one (map/smooth.js): display smoothing that
+// never goes past the newest fix.
 function placeUnit(u, offset) {
   const { r, field } = u
   const phase = field?.phase || 'idle'
-  const at = r.position ? [r.position.lat, r.position.lng] : r.location ? [r.location.lat, r.location.lng]
-    : field?.to ? [field.to.lat, field.to.lng] : null
-  if (!at) return
-  const key = at.join(',')
-  if (u.at !== key) { glide(u.m, at); u.at = key }
-  const ahead = (phase === 'dispatched' || phase === 'en_route') && field?.route?.length ? restOfRoute(field.route, at) : []
-  u.line.setLatLngs(ahead.length > 1 ? ahead : [])
+  u.route = (phase === 'dispatched' || phase === 'en_route') && field?.route?.length > 1 ? field.route : null
+  if (r.position) {
+    // a new fix from the tracker: move to it (only a new fix moves the marker)
+    if (u.fixMs !== r.position.ms) {
+      u.fixMs = r.position.ms
+      u.at = null
+      u.glider.to({ lat: r.position.lat, lng: r.position.lng, ms: r.position.ms }, u.route, reducedMotion())
+    }
+  } else {
+    // never reported a position: at its base (or, for a unit with no base, at its destination)
+    const at = r.location ? [r.location.lat, r.location.lng] : field?.to ? [field.to.lat, field.to.lng] : null
+    if (!at) return
+    const key = at.join(',')
+    if (u.at !== key || u.fixMs != null) { u.glider.place(at); u.at = key; u.fixMs = null }
+  }
+  if (!u.glider.raf) {                    // standing still: the route ahead from where it stands (moving: every frame)
+    const here = u.glider.shown()
+    u.line.setLatLngs(u.route && here ? ahead(u.route, here) : [])
+  }
   const small = u.m.getElement()?.querySelector('.unit__tag small')
   if (small) {
     const age = positionAge(r, offset)
@@ -112,8 +118,12 @@ export default function MapCanvas({
   pick.current = onPick
   const framed = useRef(null)
   const lastFresh = useRef(null)
+  const forecast = useRef(null)
+  const openGraph = useRef(null)
+  openGraph.current = () => { if (!graphOpen) onGraph?.() }      // a forecast label opens the dependency graph
   const [ready, setReady] = useState(false)
   const [tilesFailed, setTilesFailed] = useState(false)
+  const [forecastOn, setForecastOn] = useState(true)
 
   const events = state.events || []
   const mapData = useMapData(state.city?.map || (tilesFailed || events.some((e) => e.raw?.osm_building) ? 'maps/beersheva.json' : null))
@@ -147,16 +157,18 @@ export default function MapCanvas({
       units: L.layerGroup().addTo(map),
       pins: L.layerGroup().addTo(map),
     }
+    forecast.current = new ForecastLayer(map, { onOpen: () => openGraph.current?.() })
     mapRef.current = map
     const ro = new ResizeObserver(() => map.invalidateSize())
     ro.observe(elRef.current)
     setReady(true)
-    // units on their way move a little every quarter second
     // only to age the "position from N seconds ago" note; positions themselves come with the state
     const tick = setInterval(() => { for (const u of units.current.values()) if (u.field) placeUnit(u, offset.current) }, 5000)
     return () => {
-      clearTimeout(timer); clearInterval(tick); ro.disconnect(); map.remove()
-      mapRef.current = null; layers.current = null; pins.current = new Map(); units.current = new Map()
+      clearTimeout(timer); clearInterval(tick); ro.disconnect()
+      for (const u of units.current.values()) u.glider?.stop()
+      forecast.current?.remove(); map.remove()
+      mapRef.current = null; layers.current = null; forecast.current = null; pins.current = new Map(); units.current = new Map()
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -321,7 +333,10 @@ export default function MapCanvas({
         m.on('click', () => { const id = units.current.get(r.id)?.task?.event_ids?.[0]; if (id) pick.current?.(id) })
         m.addTo(g.units)
         const line = L.polyline([], { color: UNIT_BLUE, weight: 3, dashArray: '7 7', opacity: 0.9, interactive: false, className: 'route' }).addTo(g.routes)
-        u = { m, line }
+        const unit = { m, line }
+        // every frame of a move: the dashed route ahead starts where the marker is drawn
+        unit.glider = new Glider(m, (p) => line.setLatLngs(unit.route ? ahead(unit.route, p) : []))
+        u = unit
         units.current.set(r.id, u)
       }
       Object.assign(u, { r, task, field })
@@ -335,7 +350,9 @@ export default function MapCanvas({
       u.m.setTooltipContent(unitTip(r, task))
       placeUnit(u, offset.current)
     })
-    for (const [id, u] of units.current) if (!seenUnits.has(id)) { g.units.removeLayer(u.m); g.routes.removeLayer(u.line); units.current.delete(id) }
+    for (const [id, u] of units.current) {
+      if (!seenUnits.has(id)) { u.glider?.stop(); g.units.removeLayer(u.m); g.routes.removeLayer(u.line); units.current.delete(id) }
+    }
 
     // ---- critical sites (power, water, health, communications): a dashed zone around each high-priority target,
     // the radius inside which a physical report counts the site (ML: services[].zone_m, near_sites). A click shows
@@ -418,16 +435,30 @@ export default function MapCanvas({
     g.services.clearLayers()
     if (focus) {
       const fc = Object.fromEntries((state.forecast || []).filter((f) => f.event_ids.some((x) => focus.has(x))).map((f) => [f.service_id, f]))
+      const labelled = new Set(forecastOn ? forecastItems(state).slice(0, FORECAST_TOP).map((f) => f.service_id) : [])
       ;(state.services || []).filter((s) => s.location && ((s.event_ids || []).some((x) => focus.has(x)) || fc[s.id])).forEach((s) => {
         const f = fc[s.id]
-        const when = (s.event_ids || []).some((x) => focus.has(x)) ? 'נפגע' : etaText(f)
+        const hit = (s.event_ids || []).some((x) => focus.has(x))
+        const when = hit ? 'נפגע' : etaText(f)
+        const name = hit || !labelled.has(s.id) ? `<span class="svc__name" dir="rtl">${esc(s.name)} · <b>${esc(when)}</b></span>` : ''
         L.marker([s.location.lat, s.location.lng], {
           interactive: false, keyboard: false, zIndexOffset: 8000,
-          icon: L.divIcon({ className: 'svc-anchor', iconSize: [0, 0], html: `<div class="svc"><span class="svc__box">${svgIcon(serviceIcon(s.id), 14)}</span><span class="svc__name" dir="rtl">${esc(s.name)} · <b>${esc(when)}</b></span></div>` }),
+          icon: L.divIcon({ className: 'svc-anchor', iconSize: [0, 0], html: `<div class="svc"><span class="svc__box">${svgIcon(serviceIcon(s.id), 14)}</span>${name}</div>` }),
         }).addTo(g.services)
       })
     }
-  }, [state, incident, unitId, fresh, mapData, ready, levels]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state, incident, unitId, fresh, mapData, ready, levels, forecastOn]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---------------------------------------------------------------- what the ML expects to be hit next, on the map
+  useEffect(() => {
+    const layer = forecast.current
+    if (!layer) return
+    // a label never covers an incident pin; it also keeps off the service and site markers when it can
+    const pinsAt = events.filter((e) => e.location && !CLOSED.has(e.status)).map((e) => ({ at: [e.location.lat, e.location.lng], pin: true }))
+    const sitesAt = (state.services || []).filter((s) => s.location).map((s) => ({ at: [s.location.lat, s.location.lng], r: 16, cost: 1 }))
+    layer.update(state, forecastOn, () => [...pinsAt, ...sitesAt])
+    layer.place()
+  }, [state, forecastOn, ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------------------------------------------------------------- fly to the incident on the card
   useEffect(() => {
@@ -448,6 +479,7 @@ export default function MapCanvas({
   }, [incident?.id, unitId, wide, flyKey, drawerOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const unplaced = events.filter((e) => !e.location)
+  const fcCount = forecastItems(state).length
   const counts = Object.fromEntries(LEVELS.map((l) => [l, events.filter((e) => e.location && !CLOSED.has(e.status) && eventLevel(e) === l).length]))
   const legend = (
     <div className="legend glass" role="group" aria-label="מקרא וסינון לפי חומרה">
@@ -462,6 +494,12 @@ export default function MapCanvas({
       <span className="legend__sep" aria-hidden="true" />
       <span className="legend__item legend__item--static"><i className="dot dot--unit" /> יחידה</span>
       <span className="legend__item legend__item--static"><i className="dot dot--svc" /> שירות</span>
+      <span className="legend__sep" aria-hidden="true" />
+      <button type="button" className={`legend__item legend__item--fc${forecastOn ? '' : ' is-off'}`} aria-pressed={forecastOn}
+        onClick={() => setForecastOn((v) => !v)}
+        title={forecastOn ? 'הסתרת התחזית של ה-ML מהמפה' : 'הצגת התחזית של ה-ML על המפה: מה ייפגע הבא, מתי, באיזו ודאות ולמה'}>
+        <i className="fc-key" aria-hidden="true" /> תחזית ML{fcCount > 0 && <> <span className="num">{fcCount}</span></>}
+      </button>
     </div>
   )
   const unplacedChip = unplaced.length > 0 && (

@@ -5,23 +5,38 @@ import { clock, eventLevel, incidentLevel, rankedIncidents, thousands, worldCloc
 import ArrivalPrompt from './components/ArrivalPrompt'
 import Compare from './components/Compare'
 import Copilot from './components/Copilot'
+import CyberPanel from './components/CyberPanel'
 import Debrief from './components/Debrief'
 import DecisionCard from './components/DecisionCard'
 import DemoBar from './components/DemoBar'
 import DependencyGraph from './components/DependencyGraph'
+import Dock, { DOCK } from './components/Dock'
 import FlowRail from './components/FlowRail'
 import MapCanvas, { LEVELS } from './components/MapCanvas'
 import ModelsPanel from './components/ModelsPanel'
 import FullMapPanel from './components/FullMapPanel'
 import InfraPanel from './components/InfraPanel'
+import { waitingCount } from './components/Inbox'
 import OpsPanel from './components/OpsPanel'
 import LiveClock from './components/LiveClock'
 import ReportModal, { emptyDraft } from './components/ReportModal'
+import ReportsPanel from './components/ReportsPanel'
 import SideNav from './components/SideNav'
+import SideStack, { Floating } from './components/SideStack'
 import Sitrep from './components/Sitrep'
+import UnitsPanel from './components/UnitsPanel'
 import { Icon } from './components/icons'
 
 const WIDE = '(min-width: 1181px)'
+// the side dock opens on the reports by itself on a screen wide enough for it next to the map; after that it stays
+// as the commander left it (this browser only)
+const DOCK_KEY = 'cloud9.dock'
+function initialDock() {
+  const asked = new URLSearchParams(location.search).get('dock')        // ?dock=cyber opens that view (a link to it)
+  if (asked !== null) return DOCK[asked] ? asked : null
+  try { const v = localStorage.getItem(DOCK_KEY); if (v !== null) return DOCK[v] ? v : null } catch { /* private mode */ }
+  return window.innerWidth >= 1400 ? 'reports' : null
+}
 
 // Development without a server (AGENTS.md rule 6): ?state=<url of a state JSON> shows that state, frozen.
 // The buttons still call the server, if there is one.
@@ -58,7 +73,16 @@ export default function App() {
   const [sheet, setSheet] = useState(null)
   const [fresh, setFresh] = useState(null)
   const [sitrep, setSitrep] = useState(false)
-  const [graph, setGraph] = useState(false)          // the dependency graph over the map
+  // the side dock next to the map: reports, cyber, dependency graph, infrastructure, units or the AI (null = closed)
+  const [dock, setDockRaw] = useState(initialDock)
+  const setDock = (v) => setDockRaw((cur) => {
+    const next = typeof v === 'function' ? v(cur) : v
+    try { localStorage.setItem(DOCK_KEY, next || '') } catch { /* private mode */ }
+    return next
+  })
+  const toggleDock = (key) => setDock((cur) => (cur === key ? null : key))
+  const [opsCollapsed, setOpsCollapsed] = useState(false)   // "מה מחכה לך" folded to a strip: the map gets the room
+  const [dismissed, setDismissed] = useState([])            // arrival pop-ups closed for now (still in the inbox)
   const [models, setModels] = useState(false)        // the models and how far to trust them, over the map
   const [debrief, setDebrief] = useState(false)      // the debrief of the run (תחקיר), over the map
   const [compare, setCompare] = useState(null)       // A (the card) against B: B's incident id, '' = the next most urgent
@@ -71,15 +95,16 @@ export default function App() {
   const [levels, setLevels] = useState(LEVELS)            // severity filter for the map and the compact list
   const [flyKey, setFlyKey] = useState(0)                 // re-focus the map even on the incident already shown
   const toggleLevel = (l) => setLevels((cur) => (cur.includes(l) ? cur.filter((x) => x !== l) : LEVELS.filter((x) => x === l || cur.includes(x))))
-  // mission control layout: the decision card is a drawer over the map (kept mounted, so nothing is lost). It opens
-  // by itself when the first incident arrives on a screen wide enough for the card and the map side by side; once
-  // the commander closes it, it stays closed until they open it again (or the world is reset).
+  // the open incident (its details and the decision) takes the place of "מה מחכה לך" in the side column, so it never
+  // covers the map. It opens by itself with the first incident on a wide screen; once the commander goes back to
+  // the list, it stays closed until they open an incident again (or the world is reset).
   const [drawer, setDrawerOpen] = useState(false)
   const drawerClosedByUser = useRef(false)
-  const setDrawer = (open) => { if (!open) drawerClosedByUser.current = true; setDrawerOpen(open) }
-  const [infraOpen, setInfraOpen] = useState(false)
-  const [aiSignal, setAiSignal] = useState(0)
-  const [aiOpen, setAiOpen] = useState(false)
+  const setDrawer = (open) => {
+    if (!open) drawerClosedByUser.current = true
+    else setOpsCollapsed(false)
+    setDrawerOpen(open)
+  }
   const [navCollapsed, setNavCollapsed] = useState(() => {
     try { const v = localStorage.getItem('cloud9.nav'); if (v) return v === 'collapsed' } catch { /* private mode */ }
     return window.innerWidth < 1600
@@ -101,7 +126,7 @@ export default function App() {
   useEffect(() => {
     if (!drawer || fullMap) return undefined
     const k = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.modal-bg, .copilot__drop, .menu, .sheet, .infra, .pickbar')) return
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.modal-bg, .rmodal-bg, .menu, .sheet, .pickbar')) return
       setDrawer(false)
     }
     window.addEventListener('keydown', k)
@@ -130,7 +155,7 @@ export default function App() {
   const [status, setStatus] = useState(null)
   const [briefingTick, setBriefingTick] = useState(0)
   const [clockOffset, setClockOffset] = useState(0)   // server clock - this clock: units move in step with the server
-  const [toasts, toast] = useToasts()
+  const [toasts, toast, dismissToast] = useToasts()
   const selectedEvents = useRef([])
   const freshKey = useRef(0)
   const wide = useWide()
@@ -205,8 +230,10 @@ export default function App() {
   // the first incident opens the decision card, when there is room for it next to the map
   const hasIncident = Boolean(inc)
   useEffect(() => {
-    if (hasIncident && !drawerClosedByUser.current && window.matchMedia('(min-width: 1280px)').matches) setDrawerOpen(true)
-  }, [hasIncident])
+    // with the side dock open the card waits for a click below 1600 px, so the map keeps its room
+    const room = window.matchMedia(dock ? '(min-width: 1600px)' : '(min-width: 1280px)').matches
+    if (hasIncident && !drawerClosedByUser.current && room) setDrawerOpen(true)
+  }, [hasIncident]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!state) {
     return (
@@ -241,18 +268,15 @@ export default function App() {
   const focusIncident = (id) => { setSelected(id); setFollow(false); setFlyKey((n) => n + 1) }
   const openIncident = (id) => { setSelected(id); setFollow(false); setDrawer(true) }
   const openEvent = (eventId) => { pick(eventId); if (state.events.some((x) => x.id === eventId && x.incident_id)) setDrawer(true) }
-  const navActive = fullMap ? 'map' : infraOpen ? 'infra' : aiOpen ? 'ai'
-    : ['incidents', 'urgent', 'reports'].includes(sheet) ? 'incidents' : sheet === 'decide' ? 'tasks' : sheet === 'field' ? 'units' : 'command'
+  const navActive = fullMap ? 'map' : dock || (['incidents', 'urgent'].includes(sheet) ? 'incidents' : 'command')
   const navigate = (key) => {
-    if (key !== 'infra') setInfraOpen(false)
-    if (key === 'command') { setFullMap(false); setSheet(null); setDrawer(false) }
+    if (key === 'command') { setFullMap(false); setSheet(null); setDock(null); setDrawer(false); setOpsCollapsed(false) }
     else if (key === 'map') { setSheet(null); setFullMap(true) }
-    else if (key === 'incidents') setSheet('incidents')
-    else if (key === 'tasks') setSheet('decide')
-    else if (key === 'units') setSheet('field')
-    else if (key === 'infra') { setSheet(null); setInfraOpen((o) => !o) }
-    else if (key === 'ai') setAiSignal((n) => n + 1)
+    else if (key === 'incidents') { setFullMap(false); setSheet((s) => (s === 'incidents' ? null : 'incidents')) }
+    else if (DOCK[key]) { setFullMap(false); toggleDock(key) }
   }
+  const openGraph = () => { setFullMap(false); toggleDock('graph') }
+  const waiting = waitingCount(state)
 
   // manual report: open the form (a half-filled draft survives picking a place on the map), submit through
   // POST /events; the server's state then brings the new incident to the list and the map like any report
@@ -266,7 +290,7 @@ export default function App() {
   }
 
   return (
-    <div className={`console mc${fullMap ? ' is-fullmap' : ''}${navCollapsed ? ' is-navmin' : ''}${drawer ? ' has-drawer' : ''}${demo ? ' has-demo' : ''}`}>
+    <div className={`console mc${fullMap ? ' is-fullmap' : ''}${navCollapsed ? ' is-navmin' : ''}${drawer ? ' has-drawer' : ''}${demo ? ' has-demo' : ''}${dock && !fullMap ? ` has-dock dock-${dock}` : ''}${opsCollapsed && !drawer ? ' is-opsmin' : ''}`}>
       <header className="hud">
         <div className="brand">
           <span className="brand__logo" aria-hidden="true"><span className="brand__mark" /></span>
@@ -275,7 +299,7 @@ export default function App() {
             <span className="brand__sub">UNIFIED EMERGENCY COMMAND CENTER</span>
           </span>
         </div>
-        <Copilot state={state} briefing={briefing} error={briefingError} openSignal={aiSignal} onOpenChange={setAiOpen} />
+        <span className="grow" />
         {demo && (
           <DemoBar state={state} scenarios={scenarios} scenarioId={scenarioId} setScenarioId={setScenarioId} simDriven={simDriven} speed={speed} setSpeed={setSpeed}
             status={status} onStart={start} onReset={reset} onSitrep={() => setSitrep(true)} toast={toast} />
@@ -293,11 +317,11 @@ export default function App() {
         </div>
         {/* what the commander can open or do from anywhere */}
         <div className="hud__actions">
-          <button type="button" className="modelchip" onClick={() => { setModels((v) => !v); setGraph(false); setDebrief(false) }} aria-pressed={models}
+          <button type="button" className="modelchip" onClick={() => { setModels((v) => !v); setDebrief(false) }} aria-pressed={models}
             title="אילו מודלים רצים, איך נבדקו, ומה טעו מאז ההפעלה">
             AI מקומי · {state.models?.llm?.model || state.assistant?.model || 'כבוי'}
           </button>
-          <button type="button" className="modelchip" onClick={() => { setDebrief((v) => !v); setModels(false); setGraph(false); setCompare(null) }}
+          <button type="button" className="modelchip" onClick={() => { setDebrief((v) => !v); setModels(false); setCompare(null) }}
             aria-pressed={debrief} disabled={!state.events.length} title="תחקיר: מה קרה מתי, וכמה מהר הגבנו">תחקיר</button>
           <button type="button" className="iconbtn" onClick={() => setSitrep(true)} disabled={!state.events.length}
             title="דוח מצב לראש העיר (הדפסה או PDF)" aria-label="דוח מצב"><Icon name="doc" /></button>
@@ -311,14 +335,26 @@ export default function App() {
       <SideNav state={state} active={navActive} collapsed={navCollapsed} onCollapse={toggleNav} onNavigate={navigate} />
 
       {/* functional continuity, the goal above everything: one line above the map */}
-      <Continuity state={state} onOpen={() => { setGraph(true); setModels(false); setDebrief(false) }} />
+      <Continuity state={state} open={dock === 'graph'} onOpen={openGraph} />
+
+      {/* the side dock: one view next to the map, chosen from the navigation */}
+      {dock && !fullMap && (
+        <Dock tab={dock} onClose={() => setDock(null)}>
+          {dock === 'reports' && <ReportsPanel state={state} current={inc?.id} onOpen={openEvent} />}
+          {dock === 'cyber' && <CyberPanel state={state} onOpen={openEvent} onGraph={() => setDock('graph')} />}
+          {dock === 'graph' && <DependencyGraph state={state} focus={inc} onPick={openEvent} onClose={() => setDock(null)} />}
+          {dock === 'infra' && <InfraPanel state={state} onClose={() => setDock(null)} onOpenEvent={openEvent} />}
+          {dock === 'units' && <UnitsPanel state={state} onOpen={openEvent} />}
+          {dock === 'ai' && <Copilot state={state} briefing={briefing} error={briefingError} docked />}
+        </Dock>
+      )}
 
       <div className="mapwrap">
         <MapCanvas state={state} incident={inc} unitId={unitId} fresh={fresh} wide={wide} onPick={pick} clockOffset={clockOffset}
           fullMap={fullMap} onToggleFull={() => setFullMap((f) => !f)} levels={levels} onToggleLevel={toggleLevel} flyKey={flyKey}
           drawerOpen={drawer} pickMode={picking} draftLocation={reportDraft && !reportDraft.cityWide ? reportDraft.location : null}
           onMapPick={(loc) => setReportDraft((d) => ({ ...d, location: loc }))}
-          graphOpen={graph} onGraph={() => { setGraph((g) => !g); setModels(false); setDebrief(false) }} />
+          graphOpen={dock === 'graph'} onGraph={openGraph} />
         {fullMap && !picking && (
           <button type="button" className="btn btn--go newreport newreport--float" onClick={startReport} disabled={conn === 'fixture'}
             title="דיווח ידני של המפעיל">
@@ -344,8 +380,6 @@ export default function App() {
             onFocus={(i) => focusIncident(i.id)}
             onDetails={(i) => { openIncident(i.id); setFullMap(false) }} />
         )}
-        {infraOpen && !fullMap && <InfraPanel state={state} onClose={() => setInfraOpen(false)} onOpenEvent={openEvent} />}
-        {graph && <DependencyGraph state={state} focus={inc} onPick={pick} onClose={() => setGraph(false)} />}
         {debrief && <Debrief state={state} incidentId={inc?.id} onPick={(id) => { setSelected(id); setFollow(false); setDebrief(false) }} onClose={() => setDebrief(false)} />}
         {models && <ModelsPanel state={state} onPick={(id) => { pick(id); setModels(false) }} onClose={() => setModels(false)} />}
         {compare !== null && inc && (
@@ -355,68 +389,69 @@ export default function App() {
         )}
       </div>
 
-      <OpsPanel state={state} current={inc?.id} clockOffset={clockOffset} toast={toast}
-        onOpenIncident={openIncident} onPick={openEvent}
-        onOpenUnits={() => { setInfraOpen(false); setSheet('field') }} />
-      <ArrivalPrompt state={state} onPick={openEvent} toast={toast} />
+      {!drawer && (
+        <OpsPanel state={state} current={inc?.id} toast={toast} onOpenIncident={openIncident} onPick={openEvent}
+          onOpenUnits={() => setDock('units')} collapsed={opsCollapsed} onToggle={() => setOpsCollapsed((c) => !c)} />
+      )}
 
-      <FlowRail state={state} fresh={fresh} open={sheet} setOpen={setSheet} current={inc?.id} onPick={openEvent} toast={toast} />
+      <FlowRail state={state} fresh={fresh} open={sheet} current={inc?.id} onPick={openEvent} toast={toast}
+        setOpen={(k) => (k === 'reports' ? (setSheet(null), setDock('reports')) : setSheet(k))} />
 
-      {/* the incident's details and the decision: a drawer, opened on demand; it stays mounted while closed */}
-      <section className={`drawer${drawer ? ' is-open' : ''}`} aria-label="פרטי אירוע והחלטה" aria-hidden={!drawer}>
+      {/* the open incident: its details and the decision, in the side column; it stays mounted while closed */}
+      <section className={`drawer${drawer ? ' is-open' : ''}`} aria-label="האירוע הפתוח וההחלטה" aria-hidden={!drawer}>
         <header className="drawer__bar">
-          <Icon name="info" size={15} />
-          <span>פרטי אירוע והחלטה</span>
+          <button type="button" className="drawer__back" onClick={() => setDrawer(false)} title="חזרה לרשימה (Esc)">
+            <Icon name="prev" size={15} />
+            <span>מה מחכה לך</span>
+            {waiting > 0 && <b className="num">{waiting}</b>}
+          </button>
           <span className="grow" />
-          <button type="button" className="iconbtn iconbtn--sm" onClick={() => setDrawer(false)} aria-label="סגירת הפרטים" title="סגירה (Esc)">
+          <button type="button" className="iconbtn iconbtn--sm" onClick={() => setDrawer(false)} aria-label="סגירת האירוע" title="סגירה (Esc)">
             <Icon name="close" size={15} />
           </button>
         </header>
         <DecisionCard state={state} inc={inc} rank={rank} follow={follow || !selected} onFollow={() => { setFollow(true); setSelected(null) }}
           onStep={step} onPick={pick} onUnit={setUnitId} onStart={demo ? start : null} toast={toast} clockOffset={clockOffset}
           newcomer={newcomerInc}
-          onCompare={(id) => { setCompare(id || ''); setGraph(false); setModels(false); setDebrief(false) }}
+          onCompare={(id) => { setCompare(id || ''); setModels(false); setDebrief(false) }}
           onSwitch={(i) => { setSelected(i.id); setFollow(false); setNewcomer(null) }} onDismissNew={() => setNewcomer(null)} />
       </section>
-      {!drawer && !fullMap && inc && (() => {
-        // the incident on the card, and what is ready to forward for it (not the whole city's count)
-        const mine = state.suggested_tasks.filter((s) => s.event_ids.some((e) => inc.event_ids.includes(e)))
-        return (
-          <button type="button" className={`drawer-tab drawer-tab--${mine.some((s) => s.priority === 'critical') ? 'crit' : 'calm'}`}
-            onClick={() => setDrawer(true)} title="פתיחת האירוע וההחלטה">
-            <Icon name="info" size={15} />
-            <span className="drawer-tab__label">{inc.label}</span>
-            {mine.length > 0 && <b className="num" title={`${mine.length} משימות מוכנות להעברה באירוע הזה`}>{mine.length}</b>}
-          </button>
-        )
-      })()}
-      {/* a new urgent suspicion while the drawer is closed: on the same screen, one click to compare or switch */}
-      {!drawer && newcomerInc && (
-        <div className="newcomer newcomer--float glass" role="status">
-          <span className="newcomer__dot" aria-hidden="true" />
-          <span className="newcomer__text">חשד חדש: <b>{newcomerInc.label}</b> · {Math.round(newcomerInc.score)}</span>
-          <button type="button" className="btn btn--sm" onClick={() => { setCompare(newcomerInc.id); setGraph(false); setModels(false) }}>השוואה</button>
-          <button type="button" className="btn btn--sm btn--quiet" onClick={() => { setSelected(newcomerInc.id); setFollow(false); setNewcomer(null); setDrawer(true) }}>מעבר</button>
-          <button type="button" className="iconbtn iconbtn--sm" onClick={() => setNewcomer(null)} aria-label="סגירה"><Icon name="close" size={14} /></button>
-        </div>
-      )}
+      {/* pop-ups at the side of the map: each one can be moved and closed */}
+      <SideStack>
+        {toasts.map((t) => (
+          <Floating key={t.id} title={TOAST_TITLE[t.tone] || 'עדכון'} tone={t.tone} icon={t.tone === 'critical' ? 'alert' : 'info'}
+            onClose={() => dismissToast(t.id)}>
+            <p className="float__text">{t.text}</p>
+          </Floating>
+        ))}
+        {newcomerInc && (
+          <Floating title="חשד חדש" tone="critical" icon="alert" onClose={() => setNewcomer(null)}>
+            <p className="float__text"><b>{newcomerInc.label}</b> · ציון <span className="num">{Math.round(newcomerInc.score)}</span></p>
+            <div className="float__actions">
+              <button type="button" className="btn btn--sm btn--go" onClick={() => { setSelected(newcomerInc.id); setFollow(false); setNewcomer(null); setDrawer(true) }}>פתיחה</button>
+              <button type="button" className="btn btn--sm" onClick={() => { setCompare(newcomerInc.id); setModels(false) }}>השוואה לאירוע הפתוח</button>
+            </div>
+          </Floating>
+        )}
+        <ArrivalPrompt state={state} onPick={openEvent} toast={toast} dismissed={dismissed}
+          onDismiss={(id) => setDismissed((d) => [...d, id])} />
+      </SideStack>
 
       {reportOpen && reportDraft && (
         <ReportModal state={state} draft={reportDraft} setDraft={setReportDraft} picking={picking}
           onPick={() => setPicking(true)} onClose={cancelReport} onSubmitted={reportSubmitted} toast={toast} />
       )}
       {sitrep && <Sitrep state={state} onClose={() => setSitrep(false)} />}
-      <div className="toasts" aria-live="polite">
-        {toasts.map((t) => <div key={t.id} className={`toast toast--${t.tone}`}>{t.text}</div>)}
-      </div>
     </div>
   )
 }
 
+const TOAST_TITLE = { critical: 'דיווח קריטי', warn: 'שימו לב', ok: 'בוצע', info: 'עדכון' }
+
 // Functional continuity, the goal above everything: how many of the city's services work, which are down or hit,
 // who is without power or water, and what the ML forecast expects to fail next (state.continuity). One line above
-// the map; a click opens the dependency graph.
-function Continuity({ state, onOpen }) {
+// the map; a click opens the dependency graph in the side dock.
+function Continuity({ state, open, onOpen }) {
   const c = state.continuity
   if (!c?.services) return null
   const s = c.services
@@ -429,7 +464,7 @@ function Continuity({ state, onOpen }) {
     c.without_water > 0 && <span key="w">{thousands(c.without_water)} תושבים בלי מים</span>,
   ].filter(Boolean)
   return (
-    <button type="button" className={`cstrip${hit ? ' is-hit' : s.at_risk ? ' is-risk' : ''}`} onClick={onOpen}
+    <button type="button" className={`cstrip${hit ? ' is-hit' : s.at_risk ? ' is-risk' : ''}`} onClick={onOpen} aria-pressed={open}
       title="רציפות תפקודית: כמה שירותים בעיר עובדים, מי בלי חשמל או מים, ומה ה-ML צופה שייפגע הבא. לחיצה: גרף התלויות">
       <span className="cstrip__label">רציפות תפקודית</span>
       <span className="cstrip__main"><b className="num">{s.ok}/{s.total}</b> שירותים תקינים</span>

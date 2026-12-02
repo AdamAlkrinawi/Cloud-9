@@ -1,125 +1,114 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { patch, post } from '../api'
-import {
-  LEVEL_HE, PHASE, RESOURCE_TYPE, etaText, incidentLevel, isFree, isOpenTask, minutesSince, pct, rankedIncidents, shortUnit,
-} from '../util'
-import { Spinner } from './icons'
+import { RESOURCE_TYPE, clock, incidentLevel, isFree, isOpenTask, minutesSince, rankedIncidents, shortUnit } from '../util'
+import { answerArrival, arrivalsToConfirm } from './ArrivalPrompt'
+import { Icon, Spinner } from './icons'
 
 const PRIO = { critical: 0, high: 1, normal: 2 }
 // life first (life_rank), as the state lists suggested_tasks: the first one is the system's recommendation
 const lifeOrder = (a, b) => (a.life_rank ?? 99) - (b.life_rank ?? 99) || (PRIO[a.priority] ?? 3) - (PRIO[b.priority] ?? 3)
 
-// What is waiting for the commander, in one place: reports not forwarded yet (with what the AI suggests), radio
-// messages the AI could not place, what was forwarded and is waiting for the body that got it; where every unit
-// is; and what the ML expects to happen next. A line opens its incident on the card.
-export default function Inbox({ state, current, clockOffset, onOpenIncident, onPick, toast }) {
+// how many things wait for a decision: what the inbox counts, and the collapsed column shows
+export function waitingCount(state) {
+  const byId = Object.fromEntries(state.events.map((e) => [e.id, e]))
+  const incidents = new Set(state.suggested_tasks.flatMap((s) => s.event_ids.map((id) => byId[id]?.incident_id).filter(Boolean)))
+  return incidents.size + arrivalsToConfirm(state).length + state.field_reports.filter((r) => r.status === 'needs_review').length
+    + state.tasks.filter((t) => isOpenTask(t) && !t.resource_id && !t.forward).length
+}
+
+// What waits for the commander, and nothing else: reports not forwarded yet (with the recommended body, life first,
+// and a mark where the AI would start elsewhere), units that say they arrived, radio messages the AI could not place,
+// what was forwarded and waits for its body, tasks with no unit. A line opens its incident on the card. Where the
+// units are is under "צוותי שטח", and what the ML expects next is on the map and in the dependency graph.
+export default function Inbox({ state, current, onOpenIncident, onPick, toast, onCollapse }) {
   const byId = Object.fromEntries(state.events.map((e) => [e.id, e]))
   const toClassify = state.field_reports.filter((r) => r.status === 'needs_review')
   const pendingBy = {}
   state.suggested_tasks.forEach((s) => s.event_ids.forEach((id) => { const inc = byId[id]?.incident_id; if (inc) (pendingBy[inc] ||= []).push(s) }))
   const decisions = rankedIncidents(state).filter((i) => pendingBy[i.id])
+  const arrivals = arrivalsToConfirm(state)
   const waiting = state.tasks.filter((t) => isOpenTask(t) && t.forward && !t.resource_id)
   const noUnit = state.tasks.filter((t) => isOpenTask(t) && !t.resource_id && !t.forward)
-  const inField = state.tasks.filter((t) => isOpenTask(t) && t.field)
-  const forecast = [...(state.forecast || [])].sort((a, b) => a.within_minutes - b.within_minutes)
-  const count = toClassify.length + decisions.length + noUnit.length
-  // docked in the operations column it is always open; only on a phone-sized screen it opens on demand
-  const [opened, setOpen] = useState(false)
-  const [wide, setWide] = useState(() => window.matchMedia?.('(min-width: 761px)').matches ?? true)
-  useEffect(() => {
-    const m = window.matchMedia?.('(min-width: 761px)')
-    if (!m) return undefined
-    const f = () => setWide(m.matches)
-    m.addEventListener('change', f)
-    return () => m.removeEventListener('change', f)
-  }, [])
-  const open = wide || opened         // docked as a column it is always open; over the map it opens on demand
+  const count = decisions.length + arrivals.length + toClassify.length + noUnit.length
 
   return (
-    <aside className={`inbox glass${open ? '' : ' is-closed'}`} aria-label="מה מחכה לך">
-      <button type="button" className="inbox__head" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <aside className="inbox glass" aria-label="מה מחכה לך">
+      <header className="inbox__head">
         <h2>מה מחכה לך</h2>
-        {count > 0 && <span className="inbox__count">{count}</span>}
-        {toClassify.length > 0 && <span className="inbox__flag">{toClassify.length} לסיווג</span>}
+        {count > 0 && <span className="inbox__count num">{count}</span>}
         <span className="grow" />
-        <span className="inbox__toggle" aria-hidden="true">{open ? '−' : '+'}</span>
-      </button>
-      {open && <>
+        {onCollapse && (
+          <button type="button" className="iconbtn iconbtn--sm inbox__collapse" onClick={onCollapse}
+            aria-label="כיווץ העמודה" title="כיווץ העמודה: המפה מתרחבת">
+            <Icon name="chevron" size={16} />
+          </button>
+        )}
+      </header>
       <div className="inbox__body">
-        {!count && !inField.length && !waiting.length && !forecast.length && <p className="tiny inbox__empty">אין כרגע מה שמחכה לך.</p>}
+        {!count && !waiting.length && (
+          <p className="inbox__empty">אין כרגע החלטות שמחכות לך. דיווח עם משימה מוכנה יופיע כאן, עם הגורם המומלץ וכפתור העברה.</p>
+        )}
 
         {decisions.length > 0 && (
-          <Section title="לא הועבר עדיין">
+          <Section title="להעביר" count={decisions.length}>
             {decisions.map((i) => <ForwardRow key={i.id} inc={i} state={state} byId={byId} pending={pendingBy[i.id]}
               current={current === i.id} onOpen={() => onOpenIncident(i.id)} toast={toast} />)}
           </Section>
         )}
 
+        {arrivals.length > 0 && (
+          <Section title="יחידות שדיווחו שהגיעו" count={arrivals.length}>
+            {arrivals.map((t) => <ArrivalRow key={t.id} task={t} state={state} toast={toast} onPick={onPick} />)}
+          </Section>
+        )}
+
         {toClassify.length > 0 && (
-          <Section title="הודעות קשר לסיווג" note="ה-AI והכללים לא הסכימו, או שאין בהן עדכון מיקום">
+          <Section title="הודעות קשר לסיווג" count={toClassify.length} note="ה-AI והכללים לא הסכימו, או שאין בהן עדכון מיקום">
             {toClassify.map((r) => <ClassifyRow key={r.id} report={r} state={state} toast={toast} />)}
           </Section>
         )}
 
-        {waiting.length > 0 && (
-          <Section title="הועבר, ממתין לגורם">
-            {waiting.map((t) => (
-              <button type="button" key={t.id} className="inrow" onClick={() => t.event_ids[0] && onPick(t.event_ids[0])}>
-                <span className="phasechip">{t.forward.ack ? 'בתור' : 'נשלח'}</span>
-                <span className="inrow__main">
-                  <span className="inrow__title">{t.forward.agency} · {t.title}</span>
-                  <span className="inrow__sub">{t.forward.ack ? 'אישר קבלה, אין יחידה פנויה' : 'עוד לא אישר קבלה'}</span>
-                </span>
-              </button>
-            ))}
-          </Section>
-        )}
-
         {noUnit.length > 0 && (
-          <Section title="משימות בלי יחידה">
+          <Section title="משימות בלי יחידה" count={noUnit.length}>
             {noUnit.map((t) => <AssignRow key={t.id} task={t} state={state} toast={toast} onPick={onPick} />)}
           </Section>
         )}
 
-        {inField.length > 0 && (
-          <Section title="יחידות בדרך ובשטח">
-            {inField.map((t) => {
-              const unit = state.resources.find((r) => r.id === t.resource_id)
-              const phase = t.field.phase
-              const left = phase === 'en_route' ? t.field.eta_left_minutes : null     // from its last reported position
-              return (
-                <button type="button" key={t.id} className="inrow" onClick={() => t.event_ids[0] && onPick(t.event_ids[0])}>
-                  <span className={`phasechip phasechip--${phase}`}>{phase === 'en_route' && left != null ? `~${left} דק׳` : PHASE[phase]?.short}</span>
-                  <span className="inrow__main">
-                    <span className="inrow__title">{shortUnit(unit?.name)} → {t.field.to?.name || t.title}</span>
-                    <span className="inrow__sub">{PHASE[phase]?.he}</span>
-                  </span>
-                </button>
-              )
-            })}
-          </Section>
-        )}
-
-        {/* what the ML expects to happen next: the cascade forecast on the dependency graph */}
-        {forecast.length > 0 && (
-          <Section title="מה צפוי לקרות" note="תחזית ה-ML לפי התלויות בין השירותים">
-            {forecast.map((f) => (
-              <button type="button" key={f.service_id} className="inrow" onClick={() => f.event_ids[0] && onPick(f.event_ids[0])}
-                title={f.text}>
-                <span className={`phasechip${f.already_likely || f.within_minutes <= 15 ? ' phasechip--soon' : ''}`}>
-                  {f.already_likely || f.within_minutes <= 0 ? 'כבר' : `${Math.round(f.within_minutes)} דק׳`}
-                </span>
+        {waiting.length > 0 && (
+          <Section title="הועבר, ממתין לגורם" count={waiting.length}>
+            {waiting.map((t) => (
+              <button type="button" key={t.id} className="inrow" onClick={() => t.event_ids[0] && onPick(t.event_ids[0])}>
+                <span className="phasechip">{t.forward.ack ? 'בתור' : 'נשלח'}</span>
                 <span className="inrow__main">
-                  <span className="inrow__title">{f.service_name}</span>
-                  <span className="inrow__sub">{etaText(f)} · ודאות {pct(f.confidence)}{f.population ? ` · ${Math.round(f.population / 1000)} אלף תושבים` : ''}</span>
+                  <span className="inrow__title">{t.title}</span>
+                  <span className="inrow__sub">{t.forward.agency} · {t.forward.ack ? 'אישר קבלה, אין יחידה פנויה' : 'עוד לא אישר קבלה'}</span>
                 </span>
               </button>
             ))}
           </Section>
         )}
       </div>
-      </>}
     </aside>
+  )
+}
+
+// A unit said it arrived: the same answer as the pop-up, here for when the pop-up was closed.
+function ArrivalRow({ task, state, toast, onPick }) {
+  const [busy, setBusy] = useState(false)
+  const unit = shortUnit(state.resources.find((r) => r.id === task.resource_id)?.name || task.resource_id)
+  const said = [...(task.field?.updates || [])].reverse().find((u) => u.phase === 'arrived')
+  const answer = async (confirmed) => { setBusy(true); await answerArrival(task, unit, confirmed, toast); setBusy(false) }
+  return (
+    <div className="inrow inrow--arrive">
+      <button type="button" className="inrow__open" onClick={() => task.event_ids[0] && onPick(task.event_ids[0])}>
+        <span className="inrow__main">
+          <span className="inrow__title">{unit} → {task.field?.to?.name || task.title}</span>
+          <span className="inrow__sub">{said?.time ? `${clock(said.time)} · ` : ''}דיווחה שהגיעה, ממתין לאישור שלך</span>
+        </span>
+      </button>
+      <button type="button" className="btn btn--sm btn--go" disabled={busy} onClick={() => answer(true)}>במקום</button>
+      <button type="button" className="btn btn--sm" disabled={busy} onClick={() => answer(false)}>עוד לא</button>
+    </div>
   )
 }
 
@@ -149,10 +138,10 @@ function ForwardRow({ inc, state, byId, pending, current, onOpen, toast }) {
         <span className="inrow__main">
           <span className="inrow__title">{inc.label}</span>
           <span className="inrow__sub">
-            מומלץ: {pick.agency ? `ל${pick.agency.name}` : pick.title}
+            <b className="inrow__to">{pick.agency ? `← ${pick.agency.name}` : pick.title}</b>
             {waited != null && waited > 0 ? ` · ממתין ${waited} דק׳` : ''}
+            {aiDiffers && <span className="inrow__ai" title={`ה-AI היה מתחיל ב: ${own.title}${own.reason ? ` · ${own.reason}` : ''}`}>ה-AI חולק</span>}
           </span>
-          {aiDiffers && <span className="inrow__ai" title={`ה-AI היה מתחיל ב: ${own.title}${own.reason ? ` · ${own.reason}` : ''}`}>ה-AI חולק</span>}
         </span>
       </button>
       <button type="button" className="btn btn--sm" disabled={busy} onClick={forward} title={`${pick.title} → ${pick.agency?.name || ''}`}>
@@ -162,10 +151,10 @@ function ForwardRow({ inc, state, byId, pending, current, onOpen, toast }) {
   )
 }
 
-function Section({ title, note, children }) {
+function Section({ title, count, note, children }) {
   return (
     <section className="insec">
-      <h3>{title}</h3>
+      <h3>{title}{count > 1 ? <span className="insec__n num">{count}</span> : null}</h3>
       {note && <p className="tiny">{note}</p>}
       <div className="insec__list">{children}</div>
     </section>

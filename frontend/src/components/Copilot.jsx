@@ -7,7 +7,8 @@ const QUICK = ['מה הכי דחוף עכשיו?', 'אילו כוחות עדיי
 
 // One line from the local AI about the whole picture (GET /briefing headline), and a place to ask it.
 // The question box opens and closes with "שאלה"; Escape, the X or a click outside closes it. The answers stay.
-export default function Copilot({ state, briefing, error, openSignal = 0, onOpenChange }) {
+// docked: the same, as the "עוזר AI" view of the side dock: the summary on top, the questions under it, always open.
+export default function Copilot({ state, briefing, error, openSignal = 0, onOpenChange, docked = false }) {
   const [open, setOpen] = useState(false)
   // the navigation's "AI assistant" opens the same question box
   useEffect(() => { if (openSignal) setOpen(true) }, [openSignal])
@@ -26,7 +27,7 @@ export default function Copilot({ state, briefing, error, openSignal = 0, onOpen
     if (refocus) askBtn.current?.focus()
   }
   useEffect(() => {
-    if (!open) return undefined
+    if (!open || docked) return undefined
     const outside = (e) => { if (!ref.current?.contains(e.target)) setOpen(false) }
     const esc = (e) => { if (e.key === 'Escape') close(true) }
     window.addEventListener('pointerdown', outside)
@@ -54,13 +55,59 @@ export default function Copilot({ state, briefing, error, openSignal = 0, onOpen
   else if (error) text = `התדריך לא נטען: ${error}`
   else text = 'קורא את תמונת המצב…'
 
+  const status = (writing || briefing?.pending) && state.events.length > 0
+    ? <span className="copilot__state"><Spinner /> מעדכן</span>
+    : briefing && briefing.source !== 'ai' && state.events.length > 0
+      ? <span className="copilot__state">{enabled ? 'בלי מודל כרגע' : 'מודל השפה כבוי'}</span> : null
+  const qa = (
+    <>
+      {log.length > 0 && (
+        <div className="copilot__log">
+          {log.map((m, i) => (
+            <div key={i} className="qa">
+              <span className="qa__q">{m.question}</span>
+              {m.answer === undefined
+                ? <span className="qa__a is-none"><Spinner /> בודק את תמונת המצב… {elapsed} ש׳</span>
+                : <span className={`qa__a${m.source === 'ai' ? '' : ' is-none'}`}>{m.answer || 'אין תשובה.'}</span>}
+              {(m.event_ids?.length > 0 || m.procedures?.length > 0) && (
+                <span className="qa__src">
+                  {m.event_ids?.length > 0 && <>דיווחים: <span className="num">{m.event_ids.join(', ')}</span></>}
+                  {m.event_ids?.length > 0 && m.procedures?.length > 0 && ' · '}
+                  {m.procedures?.length > 0 && <>נוהל: {m.procedures.map((p) => p.title).join(', ')}</>}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {!log.length && enabled && <div className="copilot__quick">{QUICK.map((x) => <button type="button" key={x} onClick={() => ask(x)}>{x}</button>)}</div>}
+      <form className="copilot__form" onSubmit={(e) => { e.preventDefault(); ask() }}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} autoFocus={!docked} aria-label="שאלה ל-AI"
+          placeholder={enabled ? 'שאלה על המצב, בעברית…' : 'מודל השפה כבוי'} disabled={!enabled || busy} />
+        <button type="submit" className="btn btn--go" disabled={!enabled || busy || !q.trim()}>שליחה</button>
+      </form>
+    </>
+  )
+
+  if (docked) {
+    return (
+      <div className="copilot copilot--docked">
+        <div className="copilot__summary">
+          <span className="copilot__mark" aria-hidden="true">AI</span>
+          <span className="copilot__sumtext"><small>סיכום התמונה</small>{text}</span>
+          {status}
+        </div>
+        {qa}
+      </div>
+    )
+  }
+
   return (
     <div className="copilot" ref={ref}>
       <div className="copilot__bar glass">
         <span className="copilot__mark" aria-hidden="true">AI</span>
         <p className="copilot__text" title={text}>{text}</p>
-        {(writing || briefing?.pending) && state.events.length > 0 && <span className="copilot__state"><Spinner /> מעדכן</span>}
-        {briefing && briefing.source !== 'ai' && !writing && !briefing.pending && state.events.length > 0 && <span className="copilot__state">{enabled ? 'בלי מודל כרגע' : 'מודל השפה כבוי'}</span>}
+        {status}
         <button type="button" ref={askBtn} className={`copilot__ask${open ? ' is-on' : ''}`} onClick={() => setOpen((o) => !o)}
           aria-expanded={open} aria-controls="copilot-drop" title={open ? 'סגירה (Esc)' : 'שאלה ל-AI על תמונת המצב'}>
           {busy && !open && <Spinner />}שאלה
@@ -75,31 +122,7 @@ export default function Copilot({ state, briefing, error, openSignal = 0, onOpen
               <Icon name="close" size={15} />
             </button>
           </header>
-          {log.length > 0 && (
-            <div className="copilot__log">
-              {log.map((m, i) => (
-                <div key={i} className="qa">
-                  <span className="qa__q">{m.question}</span>
-                  {m.answer === undefined
-                    ? <span className="qa__a is-none"><Spinner /> בודק את תמונת המצב… {elapsed} ש׳</span>
-                    : <span className={`qa__a${m.source === 'ai' ? '' : ' is-none'}`}>{m.answer || 'אין תשובה.'}</span>}
-                  {(m.event_ids?.length > 0 || m.procedures?.length > 0) && (
-                    <span className="qa__src">
-                      {m.event_ids?.length > 0 && <>דיווחים: <span className="num">{m.event_ids.join(', ')}</span></>}
-                      {m.event_ids?.length > 0 && m.procedures?.length > 0 && ' · '}
-                      {m.procedures?.length > 0 && <>נוהל: {m.procedures.map((p) => p.title).join(', ')}</>}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-          {!log.length && enabled && <div className="copilot__quick">{QUICK.map((x) => <button type="button" key={x} onClick={() => ask(x)}>{x}</button>)}</div>}
-          <form className="copilot__form" onSubmit={(e) => { e.preventDefault(); ask() }}>
-            <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} autoFocus aria-label="שאלה ל-AI"
-              placeholder={enabled ? 'שאלה על המצב, בעברית…' : 'מודל השפה כבוי'} disabled={!enabled || busy} />
-            <button type="submit" className="btn btn--go" disabled={!enabled || busy || !q.trim()}>שליחה</button>
-          </form>
+          {qa}
         </div>
       )}
     </div>

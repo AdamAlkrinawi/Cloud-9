@@ -3,25 +3,29 @@ import { Icon } from './icons'
 
 const CLOSED = new Set(['resolved', 'false_alarm'])
 
-// The navigation column. Every item opens a view that already exists (the map, the pipeline lists, the
-// infrastructure list built from state.services, the AI question box). Collapsed: icons only, with tooltips.
+// The navigation column. Most items open a view in the side dock next to the map, a second click closes it (like a
+// code editor's side bar); the map item fills the screen. Collapsed: icons only, with tooltips.
 export default function SideNav({ state, active, collapsed, onCollapse, onNavigate }) {
   const byId = Object.fromEntries(state.events.map((e) => [e.id, e]))
   const open = rankedIncidents(state).filter((i) => i.event_ids.some((id) => byId[id] && !CLOSED.has(byId[id].status)))
   const top = open[0] ? incidentLevel(open[0], byId) : null
   const critical = open.filter((i) => incidentLevel(i, byId) === 'critical').length
-  const pending = state.suggested_tasks.length
   const toConfirm = (state.summary?.arrivals_to_confirm || []).length
   const services = (state.services || []).filter((s) => s.status && s.status !== 'ok').length
+  const cyber = state.events.filter((e) => e.category === 'cyber').length
+  const flagged = state.events.filter((e) => (e.confidence?.flags || []).some((f) => f.startsWith('suspected_'))).length
 
+  // the views of the side dock (reports, cyber, dependency graph, infrastructure, units, AI), the map, the incidents
   const items = [
-    { key: 'command', icon: 'grid', label: 'מרכז שליטה', hint: 'המסך הראשי: מפה, אירועים והחלטות' },
-    { key: 'map', icon: 'map', label: 'מפה חיה', hint: 'המפה במסך מלא' },
-    { key: 'incidents', icon: 'alert', label: 'אירועים', hint: 'כל האירועים, לפי דחיפות', badge: open.length || null, tone: critical ? 'crit' : null },
-    { key: 'tasks', icon: 'tasks', label: 'משימות', hint: 'החלטות שממתינות לאישורך', badge: pending || null, tone: pending ? 'warn' : null },
-    { key: 'units', icon: 'truck', label: 'צוותי שטח', hint: 'יחידות בשטח: בדרך, הגיעו, בביצוע', badge: toConfirm || null, tone: toConfirm ? 'warn' : null },
-    { key: 'infra', icon: 'bolt', label: 'תשתיות', hint: 'שירותי העיר: מצב ותחזית', badge: services || null },
-    { key: 'ai', icon: 'spark', label: 'עוזר AI', hint: 'שאלה ל-AI על תמונת המצב' },
+    { key: 'command', icon: 'grid', label: 'מרכז שליטה', hint: 'המסך הראשי: מפה, מה מחכה לך, והאירוע הפתוח' },
+    { key: 'map', icon: 'map', label: 'מפה מלאה', hint: 'המפה במסך מלא' },
+    { key: 'reports', icon: 'radio', label: 'דיווחים', hint: 'כל דיווח שנכנס, עם הציון של ה-ML', badge: state.events.length || null },
+    { key: 'incidents', icon: 'alert', label: 'אירועים', hint: 'האירועים, לפי דחיפות', badge: open.length || null, tone: critical ? 'crit' : null },
+    { key: 'cyber', icon: 'monitor', label: 'סייבר', hint: 'מרחב הסייבר: מה הותקף, מה זה מפיל, ניסיונות הטעיה', badge: cyber + flagged || null, tone: cyber ? 'crit' : flagged ? 'warn' : null },
+    { key: 'graph', icon: 'pulse', label: 'תלויות', hint: 'גרף התלויות: מה תלוי במה, ומה ה-ML צופה שייפגע', badge: services || null },
+    { key: 'infra', icon: 'bolt', label: 'תשתיות', hint: 'שירותי העיר: מצב ותחזית' },
+    { key: 'units', icon: 'truck', label: 'צוותי שטח', hint: 'איפה כל יחידה ומה היא עושה', badge: toConfirm || null, tone: toConfirm ? 'warn' : null },
+    { key: 'ai', icon: 'spark', label: 'עוזר AI', hint: 'סיכום התמונה ושאלות ל-AI המקומי' },
   ]
   const status = !state.events.length ? { key: 'idle', he: 'שגרה', sub: 'אין דיווחים' }
     : top === 'critical' ? { key: 'critical', he: 'חירום קריטי', sub: `${critical} אירועים קריטיים` }
