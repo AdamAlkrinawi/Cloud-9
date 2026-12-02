@@ -6,8 +6,9 @@
    (`ai/knowledge.py`, SQLite full-text search); the best playbooks come back with their steps.
 2. Choose, without the model: the first action is the incident's prepared task that ranks first "life first"
    (life_rank in backend/playbook.json: people in danger, then services that keep people alive, then the rest).
-   Measured (ai/eval_advice.py): the small model, choosing by itself, took the life-first task in only 15 of 24
-   real choices; so it does not choose. It explains.
+   Measured (ai/eval_advice.py): choosing by itself, the small model took the life-first task in 15 of 24 real
+   choices with the tasks sorted by urgency, and blind in 10 and in 14 of 24 (two evaluations: its pick varies
+   from run to run); so it does not choose. It explains.
 3. The model's own view, blind: when there is a real choice (2+ prepared tasks), the local model (Ollama, see
    ai/briefing.py) first picks the task IT would do first, from the facts alone, with the tasks in no particular
    order and without the rule's choice or ranking (ai_choice). Shown with the rule's choice the model agreed
