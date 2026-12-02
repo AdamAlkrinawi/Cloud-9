@@ -28,6 +28,25 @@ export const ICON_PATHS = {
   monitor: 'M3 4h18v12H3zM8 20.5h8M12 16v4.5',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
   dot: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
+  // full map mode
+  expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+  collapse: 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5',
+  list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.5v.01',
+  people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 13.5a6.5 6.5 0 0 1 3.5 6.5',
+  alert: 'M12 3.5 2.5 20h19zM12 10v4.5M12 17.2v.01',
+  // mission control navigation and workflow stages
+  grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  map: 'M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6zM9 4v14M15 6v14',
+  tasks: 'M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5',
+  truck: 'M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3v3h-7zM6.5 18.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM17 18.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z',
+  spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z',
+  chart: 'M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3',
+  radio: 'M5 12a7 7 0 0 1 14 0M8 12a4 4 0 0 1 8 0M12 12v8M9 20h6',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  chevron: 'M15 6l-6 6 6 6',
+  pulse: 'M3 12h4l2-6 4 12 2-6h6',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2',
 }
 
 export function Icon({ name, size = 18, filled, title }) {
@@ -43,6 +62,13 @@ export function Icon({ name, size = 18, filled, title }) {
 
 // the same icon as an HTML string, for map markers
 export const svgIcon = (name, size = 16) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON_PATHS[name] || ICON_PATHS.dot}"/></svg>`
+
+// report categories (data/schema/event.schema.json) -> a picture for the map pin (display only)
+export const CATEGORY_ICON = {
+  cyber: 'monitor', infrastructure: 'bolt', communications: 'antenna', security: 'shield',
+  load: 'people', emergency: 'cross', disinformation: 'megaphone',
+}
+export const categoryIcon = (c) => CATEGORY_ICON[c] || 'alert'
 
 export const RESOURCE_ICON = {
   search_rescue: 'hardhat', fire_team: 'flame', ambulance: 'cross', security_patrol: 'shield', field_team: 'wrench',

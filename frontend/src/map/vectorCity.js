@@ -61,7 +61,7 @@ export const VectorCity = L.GridLayer.extend({
     tile.height = size.y * dpr
     const ctx = tile.getContext('2d')
     ctx.scale(dpr, dpr)
-    ctx.fillStyle = '#17181b'
+    ctx.fillStyle = '#eceef1'   // light palette, matching the muted street map (src/map-mode.css)
     ctx.fillRect(0, 0, size.x, size.y)
     const v = this._shapes
     if (!v) return tile
@@ -83,8 +83,8 @@ export const VectorCity = L.GridLayer.extend({
       if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke() }
     }
 
-    fillAll(v.green, '#1b201d')
-    fillAll(v.areas, 'rgba(255, 255, 255, .025)', '#2b2e33', 1)
+    fillAll(v.green, '#dde7da')
+    fillAll(v.areas, 'rgba(15, 23, 42, .025)', '#d9dce1', 1)
 
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
@@ -94,14 +94,14 @@ export const VectorCity = L.GridLayer.extend({
         const w = roadWidth(cls, c.z)
         ctx.beginPath()
         for (const r of v.roads[cls]) if (hit(r.bb)) trace(r.pts, false)
-        ctx.strokeStyle = pass === 'casing' ? '#0f1012' : cls === 3 ? '#4a4e55' : '#34373d'
+        ctx.strokeStyle = pass === 'casing' ? '#c8ccd2' : cls === 3 ? '#ffffff' : '#fafafb'
         ctx.lineWidth = pass === 'casing' ? w + 2 : w
         ctx.stroke()
       }
     }
 
-    if (c.z >= 14) fillAll(v.buildings, '#24262a', c.z >= 16 ? '#30333a' : null, 0.8)
-    else if (c.z >= 13) fillAll(v.buildings, '#222428')
+    if (c.z >= 14) fillAll(v.buildings, '#e0e2e6', c.z >= 16 ? '#cfd2d8' : null, 0.8)
+    else if (c.z >= 13) fillAll(v.buildings, '#e3e5e9')
     return tile
   },
 })
