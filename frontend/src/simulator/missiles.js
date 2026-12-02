@@ -640,13 +640,14 @@ export class Battle {
 // the scenario clock for a salvo: t (scenario seconds since the alert) -> how fast the clock runs.
 // Quiet approach at the chosen speed, close to real time while missiles are in the sky (sky: 1.5 by default, so
 // every interception can still be followed), fast again for the calls.
-export function clockRate(t, { approach, speed, quietAt, sky = 1.5 }) {
+export function clockRate(t, { approach, speed, quietAt, sky = 1.5, fast = speed }) {
   if (t < 0) return 1
   const slow = Math.max(1, Math.min(sky, speed))
   const slowFrom = approach - 9, slowTo = approach - 2
   let r
-  if (t < slowFrom) r = speed
-  else if (t < slowTo) r = Math.exp(Math.log(speed) + (Math.log(slow) - Math.log(speed)) * ((t - slowFrom) / (slowTo - slowFrom)))
+  // before the missiles come into sight nothing is to be seen: that part goes by fast (fast), so they appear soon
+  if (t < slowFrom) r = Math.max(speed, fast)
+  else if (t < slowTo) r = Math.exp(Math.log(Math.max(speed, fast)) + (Math.log(slow) - Math.log(Math.max(speed, fast))) * ((t - slowFrom) / (slowTo - slowFrom)))
   else r = slow
   if (quietAt != null && t > quietAt) r = Math.max(r, Math.min(speed, Math.exp(Math.log(slow) + (Math.log(speed) - Math.log(slow)) * Math.min(1, (t - quietAt) / 6))))
   return Math.max(1, r)
