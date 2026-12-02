@@ -6,6 +6,7 @@ import unittest
 from ml import Engine
 from ml.link_model import FEATURES, MODEL_FILE, LinkModel
 from ml.run_scenario import replay
+from ml.semantic import DomainLexicon
 
 
 class ScenarioExpected(unittest.TestCase):
@@ -282,3 +283,39 @@ class EarthquakeMess(unittest.TestCase):
         self.assertLessEqual(forecast["svc-water-supply-d"]["within_minutes"], 30)
         self.assertLessEqual(forecast["svc-hotline"]["within_minutes"], 10)
         self.assertEqual(forecast["svc-hotline"]["event_ids"], ["Q8"])
+
+
+class MissileSalvo(unittest.TestCase):
+    """A missile salvo on Beer Sheva as the 3D simulator reports it: an alert, calls from several sites at once."""
+
+    @classmethod
+    def setUpClass(cls):
+        root = MODEL_FILE.parents[1]
+        scenario = json.loads((root / "data" / "scenarios" / "scenario-missiles.json").read_text(encoding="utf-8"))
+        events = json.loads((root / "ml" / "tests" / "missile_salvo.json").read_text(encoding="utf-8"))["events"]
+        engine = Engine.from_scenario(scenario)
+        for event in events:
+            cls.state = engine.add_event(event)
+        cls.by_id = {e["id"]: e for e in cls.state["events"]}
+
+    def test_each_impact_site_is_its_own_incident(self):
+        groups = sorted(sorted(i["event_ids"]) for i in self.state["incidents"])
+        self.assertIn(sorted(["M2", "M4", "M6", "M11"]), groups)      # the callers of one impact
+        self.assertIn(sorted(["M3", "M5", "M9"]), groups)              # the other impact, 2.5 km away
+        # the alert has no place and the same words as every impact: it must not chain the city into one incident
+        for alone in ("M1", "M7", "M8", "M10"):
+            self.assertIn([alone], groups, alone)
+
+    def test_missile_words_are_one_domain_and_catch_nothing_else(self):
+        lexicon = DomainLexicon()
+        for text in ("פגיעת טיל ברמות", "נפילת רסיסי יירוט", "תת-חימוש שלא התפוצץ", "אזעקות צבע אדום"):
+            self.assertIn("strike", lexicon.tags(text), text)
+        self.assertEqual(set(lexicon.tags("נפילת רשת התקשורת")), {"telecom"})   # an outage is not a missile
+        self.assertEqual(lexicon.tags("ישיבת הדירקטוריון"), {})
+
+    def test_danger_follows_what_happened_on_the_ground(self):
+        self.assertEqual(self.by_id["M4"]["risk"]["level"], "critical")          # collapse with people trapped
+        self.assertEqual(self.by_id["M4"]["risk"]["real_data"]["call_type_he"], "קריסת מבנה")
+        self.assertEqual(self.by_id["M3"]["risk"]["real_data"]["call_type_he"], "פיצוץ")
+        self.assertIn(self.by_id["M8"]["risk"]["level"], ("high", "critical"))  # a live submunition in a street
+        self.assertEqual(self.by_id["M10"]["risk"]["level"], "low")              # open ground, nobody hurt

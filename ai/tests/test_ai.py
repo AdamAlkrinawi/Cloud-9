@@ -110,6 +110,10 @@ class Procedures(unittest.TestCase):
         self.assertEqual(knowledge.search("בניין קרס, יש לכודים מתחת להריסות", ["emergency"])[0]["doc_id"], "PB-12")
         self.assertEqual(knowledge.search("ריח חזק של גז ושריפה בבניין", ["emergency"])[0]["doc_id"], "PB-13")
         self.assertEqual(knowledge.search("חשד לכופרה בשירות הטלפוניה", ["cyber"])[0]["doc_id"], "PB-01")
+        # missile salvo (scenario-missiles): the alert, a dud in the street, interception debris
+        self.assertEqual(knowledge.search("התרעה: שיגור טילים לעבר באר שבע", ["security"])[0]["doc_id"], "PB-17")
+        self.assertEqual(knowledge.search("תת-חימוש שלא התפוצץ בנווה זאב, הרחקת אנשים", ["security"])[0]["doc_id"], "PB-18")
+        self.assertEqual(knowledge.search("נפילת רסיסי יירוט בשכונה ט, נזק לרכבים", ["emergency"])[0]["doc_id"], "PB-18")
 
     def test_advice_says_what_to_do_and_names_the_task_that_does_it(self):
         state = state_of("scenario-quake")

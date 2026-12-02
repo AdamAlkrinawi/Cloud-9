@@ -4,7 +4,7 @@ import { DRILLS, drillEvents } from '../drills'
 import { Icon } from './icons'
 
 // Demo controls: which scenario, how fast, start, reset, the 3D simulator. The rest is in the menu.
-export default function DemoBar({ state, scenarios, scenarioId, setScenarioId, speed, setSpeed, status, onStart, onReset, onSitrep, toast }) {
+export default function DemoBar({ state, scenarios, scenarioId, setScenarioId, simDriven, speed, setSpeed, status, onStart, onReset, onSitrep, toast }) {
   const [menu, setMenu] = useState(false)
   const ref = useRef(null)
   useEffect(() => {
@@ -40,10 +40,12 @@ export default function DemoBar({ state, scenarios, scenarioId, setScenarioId, s
       <select aria-label="מהירות" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
         {[0, 5, 10, 20, 60].map((s) => <option key={s} value={s}>{s === 0 ? 'הכול מיד' : `מהירות ×${s}`}</option>)}
       </select>
-      <button type="button" className="btn" onClick={onStart} title="איפוס והזרמת התרחיש מההתחלה"><Icon name="play" filled size={13} /> הפעלה</button>
+      <button type="button" className="btn" onClick={onStart} title={simDriven ? 'לתרחיש הזה אין דיווחים כתובים: הסימולטור התלת-ממדי כותב אותם ממה שקורה בו' : 'איפוס והזרמת התרחיש מההתחלה'}>
+        <Icon name={simDriven ? 'cube' : 'play'} filled={!simDriven} size={13} /> {simDriven ? 'בסימולטור' : 'הפעלה'}
+      </button>
       {status?.total > 0 && <span className="demo__progress num" title="דיווחים שנשלחו מהתרחיש">{status.sent}/{status.total}</span>}
       <button type="button" className="iconbtn" onClick={onReset} title="איפוס: מחיקת כל הדיווחים והמשימות" aria-label="איפוס"><Icon name="reset" /></button>
-      <button type="button" className="btn btn--quiet" onClick={() => window.open('/simulator.html', 'cloud9-simulator')} title="סימולטור תלת-ממדי: רעידת אדמה בבאר שבע. הדיווחים שלו נשלחים לכאן">
+      <button type="button" className="btn btn--quiet" onClick={() => window.open('/simulator.html', 'cloud9-simulator')} title="סימולטור תלת-ממדי: מטח טילים או רעידת אדמה בבאר שבע. הדיווחים שלו נשלחים לכאן">
         <Icon name="cube" /> 3D
       </button>
       <button type="button" className="iconbtn" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-haspopup="menu" aria-label="עוד" title="עוד: דוח מצב, מתקפות סייבר, תרגילי הטעיה"><Icon name="more" /></button>

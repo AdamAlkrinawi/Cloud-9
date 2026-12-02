@@ -1,0 +1,178 @@
+{
+  "_comment": "Test reports in the shape the 3D simulator sends during a missile salvo (scenario-missiles): the launch alert, two direct impacts 2.5 km apart (each reported by several callers), interception debris, a submunition that did not explode, a fall in open ground and an exaggerated post. Hand-written for the tests; the simulator writes its own from what happens in it.",
+  "events": [
+    {
+      "id": "M1",
+      "timestamp": "2026-12-02T21:30:10+02:00",
+      "source": "gsoc",
+      "source_reliability": 0.95,
+      "category": "security",
+      "title": "התרעה: שיגור טילים לעבר באר שבע",
+      "verified": true,
+      "status": "new",
+      "severity_reported": 4
+    },
+    {
+      "id": "M2",
+      "timestamp": "2026-12-02T21:32:00+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "פיצוץ חזק בשכונה ו, עשן",
+      "verified": false,
+      "status": "new",
+      "severity_reported": 4,
+      "location": {
+        "lat": 31.263241,
+        "lng": 34.779746,
+        "area": "שכונה ו"
+      }
+    },
+    {
+      "id": "M3",
+      "timestamp": "2026-12-02T21:32:40+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "פיצוץ חזק בעיר העתיקה, עשן",
+      "verified": false,
+      "status": "new",
+      "severity_reported": 4,
+      "location": {
+        "lat": 31.240983,
+        "lng": 34.78864,
+        "area": "העיר העתיקה"
+      }
+    },
+    {
+      "id": "M4",
+      "timestamp": "2026-12-02T21:34:00+02:00",
+      "source": "police",
+      "source_reliability": 0.85,
+      "category": "emergency",
+      "title": "פגיעת טיל בשכונה ו: בניין מגורים. קרס, לכודים",
+      "verified": true,
+      "status": "new",
+      "severity_reported": 5,
+      "location": {
+        "lat": 31.263555,
+        "lng": 34.77943,
+        "area": "שכונה ו"
+      }
+    },
+    {
+      "id": "M5",
+      "timestamp": "2026-12-02T21:35:00+02:00",
+      "source": "police",
+      "source_reliability": 0.85,
+      "category": "emergency",
+      "title": "פגיעת טיל בעיר העתיקה: בית ספר, שריפה",
+      "verified": true,
+      "status": "new",
+      "severity_reported": 4,
+      "location": {
+        "lat": 31.240759,
+        "lng": 34.788851,
+        "area": "העיר העתיקה"
+      }
+    },
+    {
+      "id": "M6",
+      "timestamp": "2026-12-02T21:36:00+02:00",
+      "source": "field_team",
+      "source_reliability": 0.9,
+      "category": "emergency",
+      "title": "מד״א בזירה בשכונה ו: 7 פצועים",
+      "verified": true,
+      "status": "new",
+      "severity_reported": 4,
+      "location": {
+        "lat": 31.263331,
+        "lng": 34.779535,
+        "area": "שכונה ו"
+      },
+      "affected_population": 7
+    },
+    {
+      "id": "M7",
+      "timestamp": "2026-12-02T21:36:30+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "נפילת רסיסי יירוט בשכונה ט, נזק לרכבים",
+      "verified": false,
+      "status": "new",
+      "severity_reported": 2,
+      "location": {
+        "lat": 31.245649,
+        "lng": 34.774534,
+        "area": "שכונה ט"
+      }
+    },
+    {
+      "id": "M8",
+      "timestamp": "2026-12-02T21:37:00+02:00",
+      "source": "police",
+      "source_reliability": 0.85,
+      "category": "security",
+      "title": "תת-חימוש שלא התפוצץ בנווה זאב, הרחקת אנשים",
+      "verified": true,
+      "status": "new",
+      "severity_reported": 4,
+      "location": {
+        "lat": 31.238775,
+        "lng": 34.77313,
+        "area": "נווה זאב"
+      }
+    },
+    {
+      "id": "M9",
+      "timestamp": "2026-12-02T21:37:30+02:00",
+      "source": "field_team",
+      "source_reliability": 0.9,
+      "category": "emergency",
+      "title": "מד״א בזירה בעיר העתיקה: 3 פצועים",
+      "verified": true,
+      "status": "new",
+      "severity_reported": 4,
+      "location": {
+        "lat": 31.240534,
+        "lng": 34.789113,
+        "area": "העיר העתיקה"
+      },
+      "affected_population": 3
+    },
+    {
+      "id": "M10",
+      "timestamp": "2026-12-02T21:38:00+02:00",
+      "source": "municipal_hotline",
+      "source_reliability": 0.6,
+      "category": "emergency",
+      "title": "נפילה בשטח פתוח מזרחית לעיר, אין נפגעים",
+      "verified": false,
+      "status": "new",
+      "severity_reported": 1,
+      "location": {
+        "lat": 31.267822,
+        "lng": 34.811059,
+        "area": "שטח פתוח מזרחית לעיר"
+      }
+    },
+    {
+      "id": "M11",
+      "timestamp": "2026-12-02T21:38:30+02:00",
+      "source": "social_media",
+      "source_reliability": 0.3,
+      "category": "emergency",
+      "title": "עשרות הרוגים בשכונה ו!!! הבניין קרס לגמרי",
+      "verified": false,
+      "status": "new",
+      "severity_reported": 5,
+      "location": {
+        "lat": 31.26369,
+        "lng": 34.780166,
+        "area": "שכונה ו"
+      }
+    }
+  ]
+}

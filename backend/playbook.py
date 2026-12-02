@@ -64,6 +64,7 @@ def suggest(state: dict, resources: Dict[str, dict], tasks: List[dict], what_if=
                 if (event.get("category") == when["category"]
                         and (event.get("severity_reported") or 3) >= when.get("min_severity", 1)
                         and ("keywords" not in when or says(event, when["keywords"]))
+                        and not ("not_keywords" in when and says(event, when["not_keywords"]))
                         and "suspected_prompt_injection" not in event.get("confidence", {}).get("flags", [])):
                     by_incident.setdefault(event["incident_id"], []).append(event)
             for incident_id, matched in by_incident.items():

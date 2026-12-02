@@ -429,7 +429,8 @@ replay = Replay()
 
 @app.get("/scenarios", summary="Scenario files found in data/scenarios")
 def get_scenarios():
-    return [{"scenario_id": s["scenario_id"], "title": s["title"], "events": s["events"],
+    # driven_by "simulator": the scenario has no written reports, the 3D simulator writes them from what happens in it
+    return [{"scenario_id": s["scenario_id"], "title": s["title"], "events": s["events"], "driven_by": s["driven_by"],
              "active": s["scenario_id"] == store.scenario["scenario_id"]} for s in list_scenarios()]
 
 
