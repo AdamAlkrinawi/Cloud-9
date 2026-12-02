@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { patch, post } from '../api'
 import {
   LEVEL_HE, PHASE, RESOURCE_TYPE, incidentLevel, isFree, isOpenTask, rankedIncidents, shortUnit,
@@ -17,7 +17,16 @@ export default function Inbox({ state, current, clockOffset, onOpenIncident, onP
   const inField = state.tasks.filter((t) => isOpenTask(t) && t.field)
   const count = toClassify.length + decisions.length + noUnit.length
   // on half a screen the map is small: the list opens on demand
-  const [open, setOpen] = useState(() => window.matchMedia?.('(min-width: 1181px)').matches ?? true)
+  const [opened, setOpen] = useState(false)
+  const [wide, setWide] = useState(() => window.matchMedia?.('(min-width: 1181px)').matches ?? true)
+  useEffect(() => {
+    const m = window.matchMedia?.('(min-width: 1181px)')
+    if (!m) return undefined
+    const f = () => setWide(m.matches)
+    m.addEventListener('change', f)
+    return () => m.removeEventListener('change', f)
+  }, [])
+  const open = wide || opened         // docked as a column it is always open; over the map it opens on demand
 
   return (
     <aside className={`inbox glass${open ? '' : ' is-closed'}`} aria-label="מה מחכה לך">

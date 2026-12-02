@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { patch, post } from '../api'
 import { LEVEL_HE, PRIORITY, RESOURCE_TYPE, SOURCE, TASK_STATUS, clock, eventLevel, incidentLevel, rankedIncidents } from '../util'
 import { Icon } from './icons'
@@ -32,15 +32,37 @@ export default function FlowRail({ state, fresh, open, setOpen, current, onPick,
   const last = [...state.events].sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)))[0]
 
   const stages = [
-    { key: 'reports', n: state.events.length, label: 'דיווחים נכנסו', sub: last ? `${clock(last.timestamp)} · ${last.title}` : 'ממתין לדיווח ראשון' },
-    { key: 'incidents', n: state.incidents.length, label: 'אירועים', sub: state.events.length ? `ה-ML איחד ${state.events.length} ל-${state.incidents.length}` : 'איחוד דיווחים כפולים' },
-    { key: 'urgent', n: critical + high, label: 'דחופים', sub: `${critical} קריטיים · ${high} גבוהים`, alert: critical > 0 },
-    { key: 'decide', n: pending.length, label: 'ממתינות לאישורך', sub: pending.length ? `${pendingCritical} קריטיות` : 'הכול אושר' },
-    { key: 'field', n: active.length, label: 'בשטח', sub: toConfirm ? `${toConfirm} הגיעו, לאשר` : `${onWay} בדרך · ${there} בביצוע · ${done} הושלמו`, alert: toConfirm > 0 },
+    { key: 'reports', n: state.events.length, label: 'דיווחים נכנסו', short: 'דיווחים', sub: last ? `אחרון ${clock(last.timestamp)}: ${last.title}` : 'ממתין לדיווח ראשון', subOptional: true },
+    { key: 'incidents', n: state.incidents.length, label: 'אירועים', short: 'אירועים', sub: state.events.length ? `ה-ML איחד ${state.events.length} ל-${state.incidents.length}` : 'איחוד דיווחים כפולים' },
+    {
+      key: 'urgent', n: critical + high, label: 'דחופים', short: 'דחופים', sub: critical + high ? `${critical} קריטיים · ${high} גבוהים` : '', alert: critical > 0,
+      // the two danger levels, each in its own colour, instead of one number
+      body: critical + high > 0 && (
+        <>
+          {critical > 0 && <><span className="stage__n stage__n--critical">{critical}</span><span className="stage__label stage__label--lvl">קריטיים</span></>}
+          {critical > 0 && high > 0 && <span className="stage__sep" aria-hidden="true">·</span>}
+          {high > 0 && <><span className="stage__n stage__n--high">{high}</span><span className="stage__label stage__label--lvl">גבוהים</span></>}
+        </>
+      ),
+    },
+    { key: 'decide', n: pending.length, label: 'ממתינות לאישורך', short: 'לאישור', sub: pending.length ? (pendingCritical ? `${pendingCritical} קריטיות` : '') : 'הכול אושר' },
+    {
+      key: 'field', n: active.length, label: 'בשטח', short: 'בשטח', attn: toConfirm > 0,
+      sub: toConfirm ? `${toConfirm} הגיעו, לאשר` : active.length || done ? `${onWay} בדרך · ${there} בביצוע · ${done} הושלמו` : '',
+    },
   ]
 
+  // a click outside the open list closes it (the stages themselves toggle it)
+  const railRef = useRef(null)
+  useEffect(() => {
+    if (!open) return undefined
+    const outside = (e) => { if (!railRef.current?.contains(e.target)) setOpen(null) }
+    window.addEventListener('pointerdown', outside)
+    return () => window.removeEventListener('pointerdown', outside)
+  }, [open, setOpen])
+
   return (
-    <div className={`rail${flowing ? ' is-flowing' : ''}`}>
+    <div className={`rail${flowing ? ' is-flowing' : ''}`} ref={railRef}>
       {open && (
         <Sheet stage={stages.find((s) => s.key === open)} state={state} ranked={ranked} byId={byId} current={current}
           onClose={() => setOpen(null)} onPick={(id) => { onPick(id) }} toast={toast} />
@@ -48,11 +70,16 @@ export default function FlowRail({ state, fresh, open, setOpen, current, onPick,
       <nav className="rail__stages glass" aria-label="מהלך העבודה">
         {stages.map((s, i) => (
           <FragmentWithArrow key={s.key} arrow={i > 0}>
-            <button type="button" className={`stage${s.alert ? ' stage--alert' : ''}${open === s.key ? ' is-open' : ''}`}
-              aria-expanded={open === s.key} onClick={() => setOpen(open === s.key ? null : s.key)}>
-              <span className="stage__n">{s.n}</span>
-              <span className="stage__label">{s.label}</span>
-              <span className="stage__sub">{s.sub}</span>
+            <button type="button" className={`stage${s.alert ? ' stage--alert' : ''}${s.attn ? ' stage--attn' : ''}${open === s.key ? ' is-open' : ''}`}
+              aria-expanded={open === s.key} title={`${s.n} ${s.label}${s.sub ? `: ${s.sub}` : ''}. לחיצה פותחת את הרשימה`}
+              onClick={() => setOpen(open === s.key ? null : s.key)}>
+              {s.body || (
+                <>
+                  <span className="stage__n">{s.n}</span>
+                  <span className="stage__label"><span className="stage__long">{s.label}</span><span className="stage__short">{s.short}</span></span>
+                </>
+              )}
+              {s.sub && !s.body && <span className={`stage__sub${s.subOptional ? ' stage__sub--opt' : ''}`}>{s.sub}</span>}
             </button>
           </FragmentWithArrow>
         ))}
@@ -101,9 +128,10 @@ function Sheet({ stage, state, ranked, byId, current, onClose, onPick, toast }) 
     note = 'משימות שהמערכת הכינה. אף אחת לא מתבצעת עד שמאשרים.'
     rows = state.suggested_tasks.map((s) => (
       <Row key={s.id} current={current === byId[s.event_ids[0]]?.incident_id} onClick={() => onPick(s.event_ids[0])}
-        lead={<span className={`prio prio--${s.priority}`} style={{ width: 44 }}>{PRIORITY[s.priority]}</span>}
+        lead={<span className={`prio prio--${s.priority} row__prio`}>{PRIORITY[s.priority]}</span>}
         title={s.title} sub={s.suggested_resource_name || `אין ${RESOURCE_TYPE[s.resource_type] || 'יחידה'} פנויה`}
-        end={<button type="button" className="btn btn--sm" onClick={() => approve(s)}>אישור</button>} />
+        end={<button type="button" className="btn btn--sm" onClick={() => approve(s)}
+          title={s.suggested_resource_name ? `אישור ושליחה: ${s.suggested_resource_name}` : 'אישור המשימה'}>אישור</button>} />
     ))
   } else {
     note = 'משימות שאושרו, והיחידות שלהן.'
@@ -113,14 +141,14 @@ function Sheet({ stage, state, ranked, byId, current, onClose, onPick, toast }) 
         <Row key={t.id} onClick={() => t.event_ids[0] && onPick(t.event_ids[0])}
           lead={<span className="row__time">{t.id}</span>}
           title={t.title} sub={`${TASK_STATUS[t.status] || t.status} · ${res ? res.name : 'אין יחידה'}`}
-          end={isOpen(t) ? <button type="button" className="btn btn--sm" onClick={() => done(t)}>בוצע</button> : <Icon name="check" />} />
+          end={isOpen(t) ? <button type="button" className="btn btn--sm" onClick={() => done(t)}>בוצע</button> : <span className="row__done" title="הושלמה"><Icon name="check" size={16} /></span>} />
       )
     })
   }
   return (
     <section className="sheet glass" aria-label={title}>
       <header className="sheet__head">
-        <div className="grow"><h3>{title}</h3><p>{note}</p></div>
+        <div className="grow"><h3>{title} <span className="sheet__count num">{rows?.length || 0}</span></h3><p>{note}</p></div>
         <button type="button" className="iconbtn" onClick={onClose} aria-label="סגירה"><Icon name="close" /></button>
       </header>
       <ul className="sheet__list">{rows?.length ? rows : <li className="empty-row">אין כרגע.</li>}</ul>
@@ -130,7 +158,7 @@ function Sheet({ stage, state, ranked, byId, current, onClose, onPick, toast }) 
 
 function Row({ lead, title, sub, end, onClick, current }) {
   return (
-    <li className={`row${current ? ' is-current' : ''}`}>
+    <li className={`row${current ? ' is-current' : ''}`} aria-current={current || undefined}>
       {lead}
       <button type="button" className="row__main" onClick={onClick}>
         <span className="row__title">{title}</span>

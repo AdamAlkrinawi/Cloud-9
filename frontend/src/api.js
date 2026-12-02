@@ -3,7 +3,11 @@
 const fromQuery = new URLSearchParams(location.search).get('api')
 export const API = (fromQuery || import.meta.env.VITE_API || `http://${location.hostname || 'localhost'}:8000`).replace(/\/$/, '')
 
+// ?state=<file> shows a saved state, frozen (App.jsx): no action may reach a live server from it
+const VIEW_ONLY = new URLSearchParams(location.search).has('state')
+
 async function call(method, path, body) {
+  if (VIEW_ONLY && method !== 'GET') throw new Error('תצוגה מקובץ מצב: פעולות כבויות')
   const res = await fetch(API + path, {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : undefined,

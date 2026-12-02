@@ -107,7 +107,7 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
     map.attributionControl.setPosition('bottomleft')
     const osm = L.tileLayer(OSM_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION, className: 'tiles-osm' }).addTo(map)
     let loaded = 0, failed = 0
-    osm.on('tileload', () => { loaded++ })
+    osm.on('tileload', () => { loaded++; setTilesFailed(false) })        // slow, not gone: back to the street map
     osm.on('tileerror', () => { failed++; if (!loaded && failed >= 3) setTilesFailed(true) })
     const timer = setTimeout(() => { if (!loaded) setTilesFailed(true) }, 9000)
     if (navigator.onLine === false) setTilesFailed(true)
@@ -137,10 +137,12 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
   // ---------------------------------------------------------------- no internet: the city from the local file
   useEffect(() => {
     const map = mapRef.current, g = layers.current
-    if (!map || !g || !tilesFailed) return
-    map.removeLayer(g.osm)
-    g.local.addTo(map)
-    if (mapData) g.local.setShapes(vectorShapes(mapData))
+    if (!map || !g) return
+    // the local map goes on top while the street tiles fail; the tile layer stays, so it can recover
+    if (tilesFailed) {
+      g.local.addTo(map)
+      if (mapData) g.local.setShapes(vectorShapes(mapData))
+    } else if (map.hasLayer(g.local)) map.removeLayer(g.local)
   }, [tilesFailed, mapData, ready])
 
   // ---------------------------------------------------------------- frame the whole city when the scenario changes

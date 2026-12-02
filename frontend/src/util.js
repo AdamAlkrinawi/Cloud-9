@@ -149,3 +149,12 @@ export const AGREEMENT = {
 }
 export const howClassified = (u) => AGREEMENT[u?.agreement]
   || (u?.by === 'commander' ? AGREEMENT.commander : u?.by === 'rules' ? AGREEMENT.rules_only : 'סווג על ידי ה-AI')
+
+// the world's time as HH:MM, in the scenario's own time zone; the last report's time if there is no clock yet
+export function worldClockText(state, clockOffset = 0) {
+  const now = worldNow(state?.clock, clockOffset)
+  if (!now) return clock(state?.generated_at)
+  const zone = /([+-])(\d\d):(\d\d)$/.exec(state.clock.world || '')
+  const shift = zone ? (zone[1] === '-' ? -1 : 1) * (Number(zone[2]) * 60 + Number(zone[3])) * 60000 : 0
+  return new Date(now.getTime() + shift).toISOString().slice(11, 16)
+}

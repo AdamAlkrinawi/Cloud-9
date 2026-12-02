@@ -40,13 +40,13 @@ export default function DemoBar({ state, scenarios, scenarioId, setScenarioId, s
       <select aria-label="מהירות" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
         {[0, 5, 10, 20, 60].map((s) => <option key={s} value={s}>{s === 0 ? 'הכול מיד' : `מהירות ×${s}`}</option>)}
       </select>
-      <button type="button" className="btn btn--go" onClick={onStart} title="איפוס והזרמת התרחיש מההתחלה"><Icon name="play" filled size={15} /> הפעלה</button>
+      <button type="button" className="btn" onClick={onStart} title="איפוס והזרמת התרחיש מההתחלה"><Icon name="play" filled size={13} /> הפעלה</button>
       {status?.total > 0 && <span className="demo__progress num" title="דיווחים שנשלחו מהתרחיש">{status.sent}/{status.total}</span>}
       <button type="button" className="iconbtn" onClick={onReset} title="איפוס: מחיקת כל הדיווחים והמשימות" aria-label="איפוס"><Icon name="reset" /></button>
       <button type="button" className="btn btn--quiet" onClick={() => window.open('/simulator.html', 'cloud9-simulator')} title="סימולטור תלת-ממדי: רעידת אדמה בבאר שבע. הדיווחים שלו נשלחים לכאן">
         <Icon name="cube" /> 3D
       </button>
-      <button type="button" className="iconbtn" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="עוד"><Icon name="more" /></button>
+      <button type="button" className="iconbtn" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-haspopup="menu" aria-label="עוד" title="עוד: דוח מצב, מתקפות סייבר, תרגילי הטעיה"><Icon name="more" /></button>
       {menu && (
         <div className="menu glass" role="menu">
           <button type="button" role="menuitem" onClick={() => { setMenu(false); onSitrep() }} disabled={!state.events.length}>

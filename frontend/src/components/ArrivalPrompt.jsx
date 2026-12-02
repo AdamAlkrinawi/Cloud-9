@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { post } from '../api'
-import { howClassified } from '../util'
+import { clock, howClassified } from '../util'
 import { Icon, Spinner } from './icons'
 
 // A unit said on the radio that it arrived. Until the commander confirms, it does not count as there.
@@ -27,24 +27,35 @@ export default function ArrivalPrompt({ state, onPick, toast }) {
           <section key={task.id} className="arrival glass">
             <header className="arrival__head">
               <span className="arrival__pin" aria-hidden="true" />
-              <div>
+              <div className="arrival__titles">
                 <b>{unit} דיווחה שהגיעה</b>
                 <span>אל {task.field?.to?.name || 'האתר'} · {task.title}</span>
               </div>
+              <span className="arrival__tag">אישור הגעה</span>
             </header>
-            {said?.text && <p className="arrival__quote">"{said.text}"</p>}
-            <p className="tiny">ההודעה סווגה כ"הגענו": {howClassified(said)}. היחידה נחשבת במקום רק אחרי האישור שלך.</p>
+            {said?.text && (
+              <p className="arrival__quote">
+                {said.time && <span className="arrival__time num">{clock(said.time)}</span>}
+                "{said.text}"
+              </p>
+            )}
+            <p className="arrival__how">
+              {said ? <>סווגה כ"הגענו": {howClassified(said) || 'לא ידוע איך'}. </> : null}
+              היחידה נחשבת במקום רק אחרי האישור שלך.
+            </p>
             <div className="arrival__actions">
               <button type="button" className="btn btn--go btn--big" disabled={busy === task.id} onClick={() => answer(task, unit, true)}>
                 {busy === task.id ? <Spinner /> : <Icon name="check" />} כן, הם במקום
               </button>
               <button type="button" className="btn btn--big" disabled={busy === task.id} onClick={() => answer(task, unit, false)}>עוד לא</button>
-              <button type="button" className="btn btn--quiet" onClick={() => task.event_ids[0] && onPick(task.event_ids[0])}>הצג</button>
+              <button type="button" className="btn btn--quiet" onClick={() => task.event_ids[0] && onPick(task.event_ids[0])} title="הצגת האירוע בכרטיס ובמפה">
+                <Icon name="target" size={16} /> הצג
+              </button>
             </div>
           </section>
         )
       })}
-      {tasks.length > 2 && <div className="arrival__more glass">ועוד {tasks.length - 2} יחידות שדיווחו שהגיעו</div>}
+      {tasks.length > 2 && <div className="arrival__more glass">ועוד {tasks.length - 2} יחידות שדיווחו שהגיעו: {tasks.slice(2).map((t) => state.resources.find((r) => r.id === t.resource_id)?.name || t.resource_id).join(', ')}</div>}
     </div>
   )
 }
