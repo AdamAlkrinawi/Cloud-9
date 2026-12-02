@@ -115,6 +115,7 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
       osm,
       local: new VectorCity({ attribution: LOCAL_ATTRIBUTION }),
       footprints: L.layerGroup().addTo(map),
+      links: L.layerGroup().addTo(map),
       route: L.layerGroup().addTo(map),
       routes: L.layerGroup().addTo(map),
       services: L.layerGroup().addTo(map),
@@ -272,6 +273,20 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
       placeUnit(u, offset.current)
     })
     for (const [id, u] of units.current) if (!seenUnits.has(id)) { g.units.removeLayer(u.m); g.routes.removeLayer(u.line); units.current.delete(id) }
+
+    // ---- what the ML connected in this incident: a line per linked pair of reports, with the model's probability
+    g.links.clearLayers()
+    ;(incident?.links || []).forEach((l) => {
+      const a = byId[l.a]?.location, b = byId[l.b]?.location
+      if (!a || !b) return
+      const ev = l.evidence || {}
+      const facts = [ev.metres != null ? `${ev.metres < 1000 ? `${ev.metres} מ׳` : `${(ev.metres / 1000).toFixed(1)} ק״מ`}` : null,
+        ev.minutes != null ? `הפרש ${Math.round(ev.minutes)} דק׳` : null].filter(Boolean).join(' · ')
+      L.polyline([[a.lat, a.lng], [b.lat, b.lng]], { color: '#e8ecf3', weight: 1 + 2 * l.score, opacity: 0.35 + 0.5 * l.score, className: 'mlink' })
+        .bindTooltip(`<div class="tip" dir="rtl"><b>${esc(l.a)} ↔ ${esc(l.b)} · ${Math.round(l.score * 100)}%</b><div>מחוברים לפי מודל הקישור</div><span>${esc(facts)}</span></div>`,
+          { sticky: true, className: 'map-tip', opacity: 1 })
+        .addTo(g.links)
+    })
 
     // ---- the unit the decision would send, if it is still at its base: a faint straight line to the incident
     g.route.clearLayers()

@@ -375,7 +375,78 @@
               "strength": 1.0,
               "text": "הפרש של 1 דקות"
             }
-          ]
+          ],
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": 8.2,
+          "why": [
+            {
+              "feature": "near",
+              "value": 0.888,
+              "weight": 5.962,
+              "effect": 5.29,
+              "label": "קרובים במקום (עד כ-150 מ׳)",
+              "detail": "73 מ׳"
+            },
+            {
+              "feature": "near_recent",
+              "value": 0.803,
+              "weight": 6.534,
+              "effect": 5.25,
+              "label": "קרובים במקום ובזמן",
+              "detail": "73 מ׳, הפרש של 1 דק׳"
+            },
+            {
+              "feature": "recent",
+              "value": 0.905,
+              "weight": 3.184,
+              "effect": 2.88,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
+            },
+            {
+              "feature": "text",
+              "value": 0.632,
+              "weight": 2.852,
+              "effect": 1.8,
+              "label": "תוכן דומה",
+              "detail": "דמיון 63%: קהל"
+            },
+            {
+              "feature": "text_recent",
+              "value": 0.572,
+              "weight": 3.037,
+              "effect": 1.74,
+              "label": "תוכן דומה, קרובים בזמן",
+              "detail": "דמיון 63%: קהל"
+            },
+            {
+              "feature": "text_same_area",
+              "value": 0.629,
+              "weight": -0.495,
+              "effect": -0.31,
+              "label": "תוכן דומה באותו אזור",
+              "detail": "דמיון 63%: קהל"
+            },
+            {
+              "feature": "same_area",
+              "value": 0.995,
+              "weight": -0.212,
+              "effect": -0.21,
+              "label": "באותו אזור (עד כ-700 מ׳)",
+              "detail": "73 מ׳"
+            }
+          ],
+          "evidence": {
+            "metres": 73,
+            "minutes": 1.0,
+            "services": [],
+            "semantic": 0.63,
+            "domains": [
+              "crowd"
+            ],
+            "same_category": false
+          }
         },
         {
           "a": "E4",
@@ -393,7 +464,52 @@
               "strength": 1.0,
               "text": "הפרש של 3 דקות"
             }
-          ]
+          ],
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": 4.71,
+          "why": [
+            {
+              "feature": "near",
+              "value": 1.0,
+              "weight": 5.962,
+              "effect": 5.96,
+              "label": "קרובים במקום (עד כ-150 מ׳)",
+              "detail": "0 מ׳"
+            },
+            {
+              "feature": "near_recent",
+              "value": 0.741,
+              "weight": 6.534,
+              "effect": 4.84,
+              "label": "קרובים במקום ובזמן",
+              "detail": "0 מ׳, הפרש של 3 דק׳"
+            },
+            {
+              "feature": "recent",
+              "value": 0.741,
+              "weight": 3.184,
+              "effect": 2.36,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 3 דק׳"
+            },
+            {
+              "feature": "same_area",
+              "value": 1.0,
+              "weight": -0.212,
+              "effect": -0.21,
+              "label": "באותו אזור (עד כ-700 מ׳)",
+              "detail": "0 מ׳"
+            }
+          ],
+          "evidence": {
+            "metres": 0,
+            "minutes": 3.0,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          }
         },
         {
           "a": "E5",
@@ -411,7 +527,150 @@
               "strength": 1.0,
               "text": "הפרש של 2 דקות"
             }
-          ]
+          ],
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": 5.87,
+          "why": [
+            {
+              "feature": "near",
+              "value": 0.888,
+              "weight": 5.962,
+              "effect": 5.29,
+              "label": "קרובים במקום (עד כ-150 מ׳)",
+              "detail": "73 מ׳"
+            },
+            {
+              "feature": "near_recent",
+              "value": 0.727,
+              "weight": 6.534,
+              "effect": 4.75,
+              "label": "קרובים במקום ובזמן",
+              "detail": "73 מ׳, הפרש של 2 דק׳"
+            },
+            {
+              "feature": "recent",
+              "value": 0.819,
+              "weight": 3.184,
+              "effect": 2.61,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 2 דק׳"
+            },
+            {
+              "feature": "text",
+              "value": 0.346,
+              "weight": 2.852,
+              "effect": 0.99,
+              "label": "תוכן דומה",
+              "detail": "דמיון 35%: ביטחון"
+            },
+            {
+              "feature": "text_recent",
+              "value": 0.284,
+              "weight": 3.037,
+              "effect": 0.86,
+              "label": "תוכן דומה, קרובים בזמן",
+              "detail": "דמיון 35%: ביטחון"
+            },
+            {
+              "feature": "same_area",
+              "value": 0.995,
+              "weight": -0.212,
+              "effect": -0.21,
+              "label": "באותו אזור (עד כ-700 מ׳)",
+              "detail": "73 מ׳"
+            },
+            {
+              "feature": "text_same_area",
+              "value": 0.345,
+              "weight": -0.495,
+              "effect": -0.17,
+              "label": "תוכן דומה באותו אזור",
+              "detail": "דמיון 35%: ביטחון"
+            }
+          ],
+          "evidence": {
+            "metres": 73,
+            "minutes": 2.0,
+            "services": [],
+            "semantic": 0.35,
+            "domains": [
+              "security"
+            ],
+            "same_category": false
+          }
+        }
+      ],
+      "kept_apart": [
+        {
+          "score": 0.011,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.54,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.905,
+              "weight": 3.184,
+              "effect": 2.88,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 1.0,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "E4",
+          "other_event_id": "E2",
+          "other_incident_id": "INC-E1"
+        },
+        {
+          "score": 0.006,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -5.15,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 1.0,
+              "weight": 3.184,
+              "effect": 3.18,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של פחות מדקה"
+            },
+            {
+              "feature": "same_area",
+              "value": 0.404,
+              "weight": -0.212,
+              "effect": -0.09,
+              "label": "באותו אזור (עד כ-700 מ׳)",
+              "detail": "942 מ׳"
+            }
+          ],
+          "evidence": {
+            "metres": 942,
+            "minutes": 0.0,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "E4",
+          "other_event_id": "E3",
+          "other_incident_id": "INC-E1"
         }
       ]
     },
@@ -444,7 +703,62 @@
               "strength": 1.0,
               "text": "הפרש של 1 דקות"
             }
-          ]
+          ],
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": 2.91,
+          "why": [
+            {
+              "feature": "text_citywide",
+              "value": 0.577,
+              "weight": 7.305,
+              "effect": 4.22,
+              "label": "תוכן דומה בתחום שפוגע בכל העיר",
+              "detail": "דמיון 58%: תקשורת"
+            },
+            {
+              "feature": "recent",
+              "value": 0.905,
+              "weight": 3.184,
+              "effect": 2.88,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
+            },
+            {
+              "feature": "text",
+              "value": 0.577,
+              "weight": 2.852,
+              "effect": 1.65,
+              "label": "תוכן דומה",
+              "detail": "דמיון 58%: תקשורת"
+            },
+            {
+              "feature": "text_recent",
+              "value": 0.522,
+              "weight": 3.037,
+              "effect": 1.59,
+              "label": "תוכן דומה, קרובים בזמן",
+              "detail": "דמיון 58%: תקשורת"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 1.0,
+            "services": [],
+            "semantic": 0.58,
+            "domains": [
+              "telecom"
+            ],
+            "same_category": false
+          }
         },
         {
           "a": "E1",
@@ -462,7 +776,62 @@
               "strength": 1.0,
               "text": "הפרש של 2 דקות"
             }
-          ]
+          ],
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": 4.14,
+          "why": [
+            {
+              "feature": "text_citywide",
+              "value": 1.0,
+              "weight": 7.305,
+              "effect": 7.31,
+              "label": "תוכן דומה בתחום שפוגע בכל העיר",
+              "detail": "דמיון 100%: תקשורת"
+            },
+            {
+              "feature": "far",
+              "value": 1.0,
+              "weight": -2.859,
+              "effect": -2.86,
+              "label": "רחוקים (יותר מ-1.5 ק״מ)",
+              "detail": "2.3 ק״מ"
+            },
+            {
+              "feature": "text",
+              "value": 1.0,
+              "weight": 2.852,
+              "effect": 2.85,
+              "label": "תוכן דומה",
+              "detail": "דמיון 100%: תקשורת"
+            },
+            {
+              "feature": "recent",
+              "value": 0.819,
+              "weight": 3.184,
+              "effect": 2.61,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 2 דק׳"
+            },
+            {
+              "feature": "text_recent",
+              "value": 0.819,
+              "weight": 3.037,
+              "effect": 2.49,
+              "label": "תוכן דומה, קרובים בזמן",
+              "detail": "דמיון 100%: תקשורת"
+            }
+          ],
+          "evidence": {
+            "metres": 2256,
+            "minutes": 2.0,
+            "services": [],
+            "semantic": 1.0,
+            "domains": [
+              "telecom"
+            ],
+            "same_category": false
+          }
         },
         {
           "a": "E2",
@@ -485,7 +854,153 @@
               "strength": 1.0,
               "text": "הפרש של 1 דקות"
             }
-          ]
+          ],
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": 11.83,
+          "why": [
+            {
+              "feature": "service",
+              "value": 0.8,
+              "weight": 7.415,
+              "effect": 5.93,
+              "label": "אותו שירות או שירותים תלויים",
+              "detail": "שירות טלפוניה בענן (ספק צד ג׳) ↔ מוקד עירוני"
+            },
+            {
+              "feature": "text_citywide",
+              "value": 0.577,
+              "weight": 7.305,
+              "effect": 4.22,
+              "label": "תוכן דומה בתחום שפוגע בכל העיר",
+              "detail": "דמיון 58%: תקשורת"
+            },
+            {
+              "feature": "service_recent",
+              "value": 0.724,
+              "weight": 4.126,
+              "effect": 2.99,
+              "label": "שירות משותף, קרובים בזמן",
+              "detail": "שירות טלפוניה בענן (ספק צד ג׳) ↔ מוקד עירוני"
+            },
+            {
+              "feature": "recent",
+              "value": 0.905,
+              "weight": 3.184,
+              "effect": 2.88,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
+            },
+            {
+              "feature": "text",
+              "value": 0.577,
+              "weight": 2.852,
+              "effect": 1.65,
+              "label": "תוכן דומה",
+              "detail": "דמיון 58%: תקשורת"
+            },
+            {
+              "feature": "text_recent",
+              "value": 0.522,
+              "weight": 3.037,
+              "effect": 1.59,
+              "label": "תוכן דומה, קרובים בזמן",
+              "detail": "דמיון 58%: תקשורת"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 1.0,
+            "services": [
+              "svc-telephony",
+              "svc-hotline"
+            ],
+            "semantic": 0.58,
+            "domains": [
+              "telecom"
+            ],
+            "same_category": false
+          }
+        }
+      ],
+      "kept_apart": [
+        {
+          "score": 0.011,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.54,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.905,
+              "weight": 3.184,
+              "effect": 2.88,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 1.0,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "E2",
+          "other_event_id": "E4",
+          "other_incident_id": "INC-E4"
+        },
+        {
+          "score": 0.008,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -4.81,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.819,
+              "weight": 3.184,
+              "effect": 2.61,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 2 דק׳"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 2.0,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "E2",
+          "other_event_id": "E5",
+          "other_incident_id": "INC-E4"
         }
       ]
     },
@@ -499,7 +1014,79 @@
       "score": 67.2,
       "standalone": true,
       "explanation": "אירוע בודד, לא נמצא קשר לאירועים אחרים",
-      "links": []
+      "links": [],
+      "kept_apart": [
+        {
+          "score": 0.006,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -5.06,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.741,
+              "weight": 3.184,
+              "effect": 2.36,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 3 דק׳"
+            },
+            {
+              "feature": "no_location",
+              "value": 1.0,
+              "weight": 0.823,
+              "effect": 0.82,
+              "label": "לאחד הדיווחים אין מיקום",
+              "detail": null
+            }
+          ],
+          "evidence": {
+            "metres": null,
+            "minutes": 3.0,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "E6",
+          "other_event_id": "E2",
+          "other_incident_id": "INC-E1"
+        },
+        {
+          "score": 0.0,
+          "scorer": "model",
+          "threshold": 0.75,
+          "logit": -8.22,
+          "why": [
+            {
+              "feature": "recent",
+              "value": 0.905,
+              "weight": 3.184,
+              "effect": 2.88,
+              "label": "קרובים בזמן",
+              "detail": "הפרש של 1 דק׳"
+            },
+            {
+              "feature": "far",
+              "value": 1.0,
+              "weight": -2.859,
+              "effect": -2.86,
+              "label": "רחוקים (יותר מ-1.5 ק״מ)",
+              "detail": "2.7 ק״מ"
+            }
+          ],
+          "evidence": {
+            "metres": 2687,
+            "minutes": 1.0,
+            "services": [],
+            "semantic": 0.0,
+            "domains": [],
+            "same_category": false
+          },
+          "event_id": "E6",
+          "other_event_id": "E5",
+          "other_incident_id": "INC-E4"
+        }
+      ]
     }
   ],
   "services": [
@@ -709,6 +1296,72 @@
       "text": "מערכת הודעות לתושבים: כנראה כבר נפגע, בלי שהתקבל דיווח (210,000 תושבים). שרשרת: מוקד עירוני ← מערכת הודעות לתושבים"
     }
   ],
+  "models": {
+    "link": {
+      "model": "logistic regression",
+      "features": 14,
+      "threshold": 0.75,
+      "intercept": -8.24,
+      "weights": {
+        "near": 5.96,
+        "same_area": -0.21,
+        "far": -2.86,
+        "no_location": 0.82,
+        "service": 7.41,
+        "text": 2.85,
+        "text_citywide": 7.31,
+        "text_same_area": -0.5,
+        "text_far_local": -2.29,
+        "same_category": -0.35,
+        "recent": 3.18,
+        "near_recent": 6.53,
+        "service_recent": 4.13,
+        "text_recent": 3.04
+      },
+      "labels": {
+        "near": "קרובים במקום (עד כ-150 מ׳)",
+        "same_area": "באותו אזור (עד כ-700 מ׳)",
+        "far": "רחוקים (יותר מ-1.5 ק״מ)",
+        "no_location": "לאחד הדיווחים אין מיקום",
+        "service": "אותו שירות או שירותים תלויים",
+        "text": "תוכן דומה",
+        "text_citywide": "תוכן דומה בתחום שפוגע בכל העיר",
+        "text_same_area": "תוכן דומה באותו אזור",
+        "text_far_local": "תוכן דומה, אבל רחוק (אירוע מקומי)",
+        "same_category": "אותו סוג אירוע",
+        "recent": "קרובים בזמן",
+        "near_recent": "קרובים במקום ובזמן",
+        "service_recent": "שירות משותף, קרובים בזמן",
+        "text_recent": "תוכן דומה, קרובים בזמן"
+      },
+      "trained": "2026-12-01",
+      "trained_on": "simulated scenarios (ml/eval/generator.py), seeds 2000-2999",
+      "training_pairs": 27532,
+      "same_incident_pairs": 4333,
+      "test": {
+        "precision": 0.9884,
+        "recall": 1.0,
+        "f1": 0.9942,
+        "exact_match": 0.98
+      },
+      "test_rules_baseline": {
+        "precision": 0.9792,
+        "recall": 1.0,
+        "f1": 0.9895,
+        "exact_match": 0.9667
+      },
+      "test_pair_auc": 0.9998
+    },
+    "danger": {
+      "what": "two logistic regressions on real SF 911 calls: P(5+ units) and P(final priority = emergency), from call type and initial priority",
+      "source": "data.sf.gov nuek-vuh3 (SF Fire/EMS dispatched calls), fetched 2026-12-01",
+      "trained": "2026-12-01",
+      "train_calls": 778154,
+      "test_calls": 178684,
+      "auroc_emergency": 0.947,
+      "auroc_large": 0.851
+    }
+  },
   "suggested_tasks": [
     {
       "id": "evacuate:INC-E4",
@@ -1032,10 +1685,10 @@
     }
   ],
   "field_reports": [],
-  "server_ms": 1796195602249,
+  "server_ms": 1796198300132,
   "clock": {
     "latest": "2026-12-03T10:23:00+02:00",
-    "server_ms": 1796195602249
+    "server_ms": 1796198300132
   },
   "summary": {
     "events": 7,

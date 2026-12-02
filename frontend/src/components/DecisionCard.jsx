@@ -5,6 +5,7 @@ import {
   COMPONENT, FLAG, LEVEL_HE, PHASE, PHASE_ORDER, PRIORITY, RESOURCE_STATUS, RESOURCE_TYPE, SOURCE, TASK_STATUS,
   clock, distinctCount, estimateDrive, etaText, howClassified, incidentLevel, isFree, isOpenTask, num, pct, positionAge, shortUnit,
 } from '../util'
+import Connections from './Connections'
 import { Icon, Spinner } from './icons'
 
 const PRIO = { critical: 0, high: 1, normal: 2 }
@@ -27,6 +28,7 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
   const suggestions = state.suggested_tasks.filter((s) => s.event_ids.some((e) => ids.has(e))).sort((a, b) => (PRIO[a.priority] ?? 3) - (PRIO[b.priority] ?? 3))
   const tasks = state.tasks.filter((t) => t.event_ids.some((e) => ids.has(e)))
   const forecast = state.forecast.filter((f) => f.event_ids.some((e) => ids.has(e)))
+  const serviceName = Object.fromEntries((state.services || []).map((x) => [x.id, x.name]))
   const free = state.resources.filter(isFree).map((r) => r.id).join(',')
   const adviceKey = `${inc.event_ids.join(',')}|${Math.round(inc.score)}|${suggestions.map((s) => s.id + (s.suggested_resource_id || '')).join(',')}|${tasks.map((t) => t.id + t.status).join(',')}|${free}`
   const { advice, loading, error } = useAdvice(inc.id, adviceKey)
@@ -102,13 +104,9 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
           <Step n={1} state="done" label="דיווח" aside={evs.length > 1 ? `${evs.length} דיווחים · ${sources.join(', ')}` : SOURCE[lead?.source] || lead?.source}>
             <p className="quote clamp2">{lead?.description || lead?.title}</p>
             {flags.map((f) => <span key={f} className="warnline">{FLAG[f]?.he || f}</span>)}
-            {evs.length > 1 && (
-              <details className="more">
-                <summary className="tiny">ה-ML איחד {evs.length} דיווחים{distinct < evs.length ? ` (${distinct} שונים)` : ''} לאירוע אחד: למה?</summary>
-                <p className="small">{inc.explanation}</p>
-                <ul className="mini">{evs.map((e) => <li key={e.id}>{clock(e.timestamp)} · {SOURCE[e.source] || e.source}: {e.title}</li>)}</ul>
-              </details>
-            )}
+            {distinct < evs.length && <p className="tiny">{evs.length} דיווחים, {distinct} שונים: השאר הם אותו דבר שדווח שוב</p>}
+            {/* what the ML connected to this incident, with the link model's own arithmetic for every pair */}
+            <Connections state={state} inc={inc} byId={byId} evs={evs} />
           </Step>
 
           {/* 2. how bad: the ML score */}
@@ -117,7 +115,12 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
               {parts.slice(0, 2).map(([k, v], i) => <span key={k}>{i ? ' · ' : ''}{COMPONENT[k] || k} <b className="num">{Math.round(v)}</b></span>)}
               {lead?.risk?.real_data && <> · נלמד מ-{num(lead.risk.real_data.similar_calls)} קריאות 911 אמיתיות</>}
             </p>
-            {forecast.slice(0, 2).map((f) => <p key={f.service_id} className="impact">צפוי: <b>{f.service_name}</b>, {etaText(f)}</p>)}
+            {forecast.slice(0, 2).map((f) => (
+              <p key={f.service_id} className="impact" title={`ודאות ${pct(f.confidence)}: הוודאות של הדיווח שמתחיל את השרשרת, וקצת פחות בכל שלב בגרף התלויות`}>
+                צפוי: <b>{f.service_name}</b>, {etaText(f)}
+                {f.chain?.length > 1 && <span className="impact__chain"> · שרשרת: {f.chain.map((id) => serviceName[id] || id).join(' ← ')} · ודאות {pct(f.confidence)}</span>}
+              </p>
+            ))}
             <details className="more">
               <summary className="tiny">פירוט הציון</summary>
               <div className="score__parts">
@@ -128,6 +131,14 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
               {lead?.risk?.real_data && (
                 <p className="source911">{pct(lead.risk.real_data.p_emergency)} מקריאות "{lead.risk.real_data.call_type_he}" טופלו כחירום, {pct(lead.risk.real_data.p_large)} הצריכו 5 יחידות ומעלה.</p>
               )}
+              {lead?.risk?.real_data && state.models?.danger && (
+                <p className="source911">
+                  מודל הסכנה: שתי רגרסיות לוגיסטיות על {num(state.models.danger.train_calls)} קריאות 911 אמיתיות (סן פרנסיסקו),
+                  נבדקו על {num(state.models.danger.test_calls)} קריאות מ-2024 שלא ראו: AUROC {state.models.danger.auroc_emergency} לחירום,
+                  {' '}{state.models.danger.auroc_large} לתגובה של 5 יחידות ומעלה (0.5 = ניחוש, 1 = מושלם).
+                </p>
+              )}
+              {lead && !lead.risk?.real_data && <p className="source911">לסוג הדיווח הזה אין קריאות 911 דומות: סכנת החיים היא הערך שהצוות קבע לקטגוריה, כפול החומרה שדווחה.</p>}
             </details>
           </Step>
 

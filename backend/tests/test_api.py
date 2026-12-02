@@ -214,6 +214,17 @@ class Api(unittest.TestCase):
                          "להיפגע בשעה הקרובה (אספקת מים — שכונה ד׳, מערכת הודעות לתושבים). "
                          "5 משימות קריטיות עדיין ללא גורם מטפל.")
 
+    def test_every_link_says_why_in_the_models_own_numbers(self):
+        self.load_all()
+        state = self.client.get("/state").json()
+        self.assertEqual(state["models"]["link"]["model"], "logistic regression")
+        incident = next(i for i in state["incidents"] if "E2" in i["event_ids"])
+        link = next(l for l in incident["links"] if {l["a"], l["b"]} == {"E2", "E3"})
+        self.assertEqual(link["scorer"], "model")
+        self.assertGreaterEqual(link["score"], link["threshold"])
+        self.assertTrue(link["why"] and link["evidence"]["services"])
+        self.assertTrue(all(k["score"] < k["threshold"] for k in incident["kept_apart"]))
+
     def test_scenarios_can_be_listed_and_chosen(self):
         scenarios = self.client.get("/scenarios").json()
         self.assertIn("scenario-1020", [s["scenario_id"] for s in scenarios])

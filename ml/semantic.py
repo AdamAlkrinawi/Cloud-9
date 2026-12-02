@@ -38,6 +38,11 @@ DOMAINS: Dict[str, tuple] = {
                "צבע אדומ", "כיפת ברזל", "פגיעה ישירה", "פיצוצ", "תת חימוש", "פצצונ", "חבלנ"),
 }
 
+# The domains in Hebrew, for the explanation on screen ("תוכן דומה: אש, טילים").
+DOMAIN_HE = {"telecom": "תקשורת", "cyber": "סייבר", "power": "חשמל", "water": "מים", "crowd": "קהל",
+             "security": "ביטחון", "disinformation": "מידע כוזב", "traffic": "תנועה", "medical": "רפואה",
+             "fire": "אש", "strike": "טילים"}
+
 
 def normalise(text: str) -> str:
     text = _NIQQUD.sub("", text or "").lower().translate(_FINALS)

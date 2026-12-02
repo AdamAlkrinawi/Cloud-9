@@ -133,9 +133,65 @@
                 "strength": 1.0,
                 "text": "הפרש של 1 דקות"
               }
-            ]
+            ],
+            "scorer": "model",
+            "threshold": 0.75,
+            "logit": 2.91,
+            "why": [
+              {
+                "feature": "text_citywide",
+                "value": 0.577,
+                "weight": 7.305,
+                "effect": 4.22,
+                "label": "תוכן דומה בתחום שפוגע בכל העיר",
+                "detail": "דמיון 58%: תקשורת"
+              },
+              {
+                "feature": "recent",
+                "value": 0.905,
+                "weight": 3.184,
+                "effect": 2.88,
+                "label": "קרובים בזמן",
+                "detail": "הפרש של 1 דק׳"
+              },
+              {
+                "feature": "text",
+                "value": 0.577,
+                "weight": 2.852,
+                "effect": 1.65,
+                "label": "תוכן דומה",
+                "detail": "דמיון 58%: תקשורת"
+              },
+              {
+                "feature": "text_recent",
+                "value": 0.522,
+                "weight": 3.037,
+                "effect": 1.59,
+                "label": "תוכן דומה, קרובים בזמן",
+                "detail": "דמיון 58%: תקשורת"
+              },
+              {
+                "feature": "no_location",
+                "value": 1.0,
+                "weight": 0.823,
+                "effect": 0.82,
+                "label": "לאחד הדיווחים אין מיקום",
+                "detail": null
+              }
+            ],
+            "evidence": {
+              "metres": null,
+              "minutes": 1.0,
+              "services": [],
+              "semantic": 0.58,
+              "domains": [
+                "telecom"
+              ],
+              "same_category": false
+            }
           }
-        ]
+        ],
+        "kept_apart": []
       }
     ],
     "services": [
@@ -338,6 +394,72 @@
         "text": "מערכת הודעות לתושבים: כנראה כבר נפגע, בלי שהתקבל דיווח (210,000 תושבים). שרשרת: שירות טלפוניה בענן (ספק צד ג׳) ← מוקד עירוני ← מערכת הודעות לתושבים"
       }
     ],
+    "models": {
+      "link": {
+        "model": "logistic regression",
+        "features": 14,
+        "threshold": 0.75,
+        "intercept": -8.24,
+        "weights": {
+          "near": 5.96,
+          "same_area": -0.21,
+          "far": -2.86,
+          "no_location": 0.82,
+          "service": 7.41,
+          "text": 2.85,
+          "text_citywide": 7.31,
+          "text_same_area": -0.5,
+          "text_far_local": -2.29,
+          "same_category": -0.35,
+          "recent": 3.18,
+          "near_recent": 6.53,
+          "service_recent": 4.13,
+          "text_recent": 3.04
+        },
+        "labels": {
+          "near": "קרובים במקום (עד כ-150 מ׳)",
+          "same_area": "באותו אזור (עד כ-700 מ׳)",
+          "far": "רחוקים (יותר מ-1.5 ק״מ)",
+          "no_location": "לאחד הדיווחים אין מיקום",
+          "service": "אותו שירות או שירותים תלויים",
+          "text": "תוכן דומה",
+          "text_citywide": "תוכן דומה בתחום שפוגע בכל העיר",
+          "text_same_area": "תוכן דומה באותו אזור",
+          "text_far_local": "תוכן דומה, אבל רחוק (אירוע מקומי)",
+          "same_category": "אותו סוג אירוע",
+          "recent": "קרובים בזמן",
+          "near_recent": "קרובים במקום ובזמן",
+          "service_recent": "שירות משותף, קרובים בזמן",
+          "text_recent": "תוכן דומה, קרובים בזמן"
+        },
+        "trained": "2026-12-01",
+        "trained_on": "simulated scenarios (ml/eval/generator.py), seeds 2000-2999",
+        "training_pairs": 27532,
+        "same_incident_pairs": 4333,
+        "test": {
+          "precision": 0.9884,
+          "recall": 1.0,
+          "f1": 0.9942,
+          "exact_match": 0.98
+        },
+        "test_rules_baseline": {
+          "precision": 0.9792,
+          "recall": 1.0,
+          "f1": 0.9895,
+          "exact_match": 0.9667
+        },
+        "test_pair_auc": 0.9998
+      },
+      "danger": {
+        "what": "two logistic regressions on real SF 911 calls: P(5+ units) and P(final priority = emergency), from call type and initial priority",
+        "source": "data.sf.gov nuek-vuh3 (SF Fire/EMS dispatched calls), fetched 2026-12-01",
+        "trained": "2026-12-01",
+        "train_calls": 778154,
+        "test_calls": 178684,
+        "auroc_emergency": 0.947,
+        "auroc_large": 0.851
+      }
+    },
     "suggested_tasks": [
       {
         "id": "hotline-backup:svc-hotline",
@@ -505,10 +627,10 @@
       }
     ],
     "field_reports": [],
-    "server_ms": 1796195602239,
+    "server_ms": 1796198300122,
     "clock": {
       "latest": "2026-12-03T10:19:00+02:00",
-      "server_ms": 1796195602239
+      "server_ms": 1796198300122
     },
     "summary": {
       "events": 2,

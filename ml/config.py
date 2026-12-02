@@ -59,6 +59,7 @@ W_SEMANTIC = 0.7
 # A second fire across town is a different fire; a second telecom fault is probably the same one.
 NETWORK_DOMAINS = ("telecom", "cyber")
 LOCAL_REACH_M = 800.0      # for other domains, similar text counts within about this distance
+KEPT_APART_SHOWN = 2       # per incident: the nearest reports the link model did not join, with why
 LINK_THRESHOLD = 0.6       # links at or above this put two events in one incident
 # Duplicate = the same occurrence reported again: same category, same spot, minutes apart.
 DUPLICATE_GEO_M = 100.0

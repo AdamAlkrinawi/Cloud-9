@@ -1,6 +1,7 @@
 """Run with:  python3 -m unittest discover -s ml/tests -t .   (pytest also works)"""
 import copy
 import json
+import math
 import unittest
 
 from ml import Engine
@@ -319,3 +320,59 @@ class MissileSalvo(unittest.TestCase):
         self.assertEqual(self.by_id["M3"]["risk"]["real_data"]["call_type_he"], "פיצוץ")
         self.assertIn(self.by_id["M8"]["risk"]["level"], ("high", "critical"))  # a live submunition in a street
         self.assertEqual(self.by_id["M10"]["risk"]["level"], "low")              # open ground, nobody hurt
+
+
+class LinkExplanation(unittest.TestCase):
+    """Every link carries the trained model's own arithmetic, so the console can show why two reports are one."""
+
+    @classmethod
+    def setUpClass(cls):
+        _, _, cls.state = replay()
+        cls.model = LinkModel.load()
+
+    def pairs(self):
+        for inc in self.state["incidents"]:
+            for link in inc["links"]:
+                yield inc, link, True
+            for link in inc["kept_apart"]:
+                yield inc, link, False
+
+    def test_the_arithmetic_adds_up_to_the_probability_and_the_decision(self):
+        for inc, link, joined in self.pairs():
+            self.assertEqual(link["scorer"], "model")
+            total = self.model.intercept + sum(w["effect"] for w in link["why"])
+            self.assertAlmostEqual(total, link["logit"], delta=0.1)              # effects are rounded to 0.01
+            self.assertAlmostEqual(1 / (1 + math.exp(-link["logit"])), link["score"], delta=0.01)
+            self.assertEqual(link["score"] >= link["threshold"], joined, (inc["id"], link))
+
+    def test_every_effect_names_the_fact_behind_it(self):
+        for _, link, _ in self.pairs():
+            effects = [abs(w["effect"]) for w in link["why"]]
+            self.assertEqual(effects, sorted(effects, reverse=True))           # strongest first
+            for w in link["why"]:
+                self.assertTrue(w["label"])
+                if w["feature"] in ("near", "same_area", "far"):
+                    self.assertRegex(w["detail"], "מ׳|ק״מ")
+
+    def test_the_cyber_attack_is_tied_to_the_hotline_by_the_service_it_hits(self):
+        inc = next(i for i in self.state["incidents"] if "E2" in i["event_ids"])
+        link = next(l for l in inc["links"] if {l["a"], l["b"]} == {"E2", "E3"})
+        self.assertEqual(link["why"][0]["feature"], "service")
+        self.assertIn("מוקד עירוני", link["why"][0]["detail"])
+
+    def test_kept_apart_shows_different_reports_from_other_incidents(self):
+        for inc in self.state["incidents"]:
+            others = [k["other_event_id"] for k in inc["kept_apart"]]
+            self.assertEqual(len(others), len(set(others)))
+            for k in inc["kept_apart"]:
+                self.assertNotIn(k["other_event_id"], inc["event_ids"])
+                self.assertNotEqual(k["other_incident_id"], inc["id"])
+
+    def test_the_models_say_what_they_are_and_how_they_were_tested(self):
+        link = self.state["models"]["link"]
+        self.assertEqual((link["model"], link["threshold"]), ("logistic regression", self.model.threshold))
+        self.assertGreater(link["test"]["f1"], 0.95)
+        self.assertEqual(set(link["labels"]), set(FEATURES))
+        danger = self.state["models"]["danger"]
+        self.assertGreater(danger["auroc_emergency"], 0.9)
+        self.assertGreater(danger["train_calls"], 100000)

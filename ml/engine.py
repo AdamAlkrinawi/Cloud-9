@@ -117,7 +117,7 @@ class Engine:
     def state(self, now=None) -> dict:
         if not self.events:
             return {"generated_at": None, "priority": [], "events": [], "incidents": [],
-                    "services": [], "forecast": []}
+                    "services": [], "forecast": [], "models": self.models()}
         now_dt = self._now(now)
         events = list(self.events.values())
         links = list(self._links.values())
@@ -195,10 +195,25 @@ class Engine:
         by_id = {e["id"]: e for e in out_events}
         priority = sorted(by_id, key=lambda i: -by_id[i]["risk"]["score"])
 
+        shown = ("a", "b", "score", "kind", "reasons", "scorer", "threshold", "logit", "why", "evidence")
         incidents = []
         for group in groups:
             members = sorted(group, key=lambda i: -by_id[i]["risk"]["score"])
-            group_links = [l for l in links if l["linked"] and l["a"] in group and l["b"] in group]
+            inside = set(group)
+            group_links = [l for l in links if l["linked"] and l["a"] in inside and l["b"] in inside]
+            # the nearest reports the model kept out of this incident, and why: what it decided not to connect
+            across = sorted((l for l in links if (l["a"] in inside) != (l["b"] in inside)),
+                            key=lambda l: (-l["score"], -(l["logit"] if l["logit"] is not None else -1e9)))
+            kept_apart, others = [], set()
+            for l in across:
+                mine, other = (l["a"], l["b"]) if l["a"] in inside else (l["b"], l["a"])
+                if other in others:            # one row per outside report: its closest pair with this incident
+                    continue
+                others.add(other)
+                kept_apart.append(dict({k: l[k] for k in shown if k not in ("a", "b", "kind", "reasons")},
+                                       event_id=mine, other_event_id=other, other_incident_id=incident_of[other]))
+                if len(kept_apart) >= cfg.KEPT_APART_SHOWN:
+                    break
             reasons = sorted({r["text"] for l in group_links for r in l["reasons"] if r["type"] != "time"})
             incidents.append({
                 "id": "INC-" + group[0],
@@ -208,7 +223,9 @@ class Engine:
                 "score": by_id[members[0]]["risk"]["score"],
                 "standalone": len(group) == 1,
                 "explanation": "; ".join(reasons) if reasons else "אירוע בודד, לא נמצא קשר לאירועים אחרים",
-                "links": [{k: l[k] for k in ("a", "b", "score", "kind", "reasons")} for l in group_links],
+                # every link with the model's own reasoning (why: each feature's weight x value, logit, threshold)
+                "links": [{k: l[k] for k in shown} for l in group_links],
+                "kept_apart": kept_apart,
             })
         incidents.sort(key=lambda i: -i["score"])
 
@@ -237,6 +254,15 @@ class Engine:
             "incidents": incidents,
             "services": services,
             "forecast": forecast,
+            "models": self.models(),
+        }
+
+    def models(self) -> dict:
+        """What decides what, read from the model files: the link model and the danger model, with their tests."""
+        return {
+            "link": self.link_model.info() if self.link_model is not None
+            else {"model": "rules", "threshold": cfg.LINK_THRESHOLD},
+            "danger": self.triage.info() if self.triage is not None else None,
         }
 
     # --- alternatives ----------------------------------------------------------------

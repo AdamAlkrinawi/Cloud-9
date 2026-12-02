@@ -421,6 +421,8 @@ class Store:
             "incidents": self._ml_state["incidents"],
             "services": self.services(),
             "forecast": self._ml_state["forecast"],
+            # the models behind the links and the danger, with how they were tested (from their files)
+            "models": self._ml_state.get("models"),
             "suggested_tasks": suggestions,
             "tasks": tasks,
             "resources": list(self.resources.values()),

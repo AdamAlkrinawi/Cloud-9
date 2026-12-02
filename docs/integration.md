@@ -108,7 +108,16 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
     "id": "INC-E4", "event_ids": ["E4", "E5", "E7"], "lead_event_id": "E5",
     "label": "אירוע ביטחוני בכיכר המרכזית", "score": 94.3, "standalone": false,
     "explanation": "אותו מקום (כ-73 מטר); תוכן דומה (crowd)",
-    "links": [{ "a": "E4", "b": "E5", "score": 1.0, "kind": "related", "reasons": [] }]
+    "links": [{ "a": "E4", "b": "E5", "score": 1.0, "kind": "related", "reasons": [],
+                "scorer": "model", "threshold": 0.75, "logit": 8.2,
+                "why": [{ "feature": "near", "label": "קרובים במקום (עד כ-150 מ׳)", "detail": "73 מ׳",
+                          "value": 0.888, "weight": 5.962, "effect": 5.29 }],
+                "evidence": { "metres": 73, "minutes": 1.0, "services": [], "semantic": 0.63,
+                              "domains": ["crowd"], "same_category": false } }],
+    "kept_apart": [{ "event_id": "E4", "other_event_id": "E2", "other_incident_id": "INC-E1", "score": 0.011,
+                     "scorer": "model", "threshold": 0.75, "logit": -4.54,
+                     "why": [{ "feature": "recent", "label": "קרובים בזמן", "detail": "הפרש של 1 דק׳",
+                               "value": 0.905, "weight": 3.184, "effect": 2.88 }], "evidence": { "metres": null, "minutes": 1.0 } }]
   }],
   "services": [{
     "id": "svc-hotline", "name": "מוקד עירוני", "criticality": 5, "population_served": 210000,
@@ -168,6 +177,9 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
 | `risk.real_data` | לדיווחי שריפה, קריסה, גז, פיצוץ, חומ״ס, חילוץ ותאונה: מה קריאות 911 אמיתיות מאותו סוג היו צריכות (`call_type`, `call_type_he`, `p_emergency`, `p_large` = הסיכוי ל-5+ יחידות, `units_per_call`, `similar_calls`, `danger`). `null` לשאר. מאיפה ואיך נלמד: `ml/HOW_IT_WORKS.md` |
 | מתקפת סייבר | ה-SOC כבר זיהה אותה, אז היא מסוכנת כמו מה שהיא יכולה להפיל: `life_safety` שלה הוא לפחות הקריטיות הגבוהה ביותר בין השירותים שהיא תוקפת והשירותים שתלויים בהם (החלטה D8). ההסבר מונה את השירותים התלויים. |
 | `incidents[].links[].score` | 0 עד 1: ההסתברות ששני האירועים שייכים לאותה תקרית, לפי המודל המאומן ב-`ml/` |
+| `incidents[].links[].why` | החשבון של המודל עצמו לזוג הזה, מהחזק לחלש: לכל מאפיין `value` × `weight` (המשקל שנלמד) = `effect`. `label` אומר מה המאפיין, `detail` את העובדה שמאחוריו ("73 מ׳", "הפרש של 2 דק׳", "שירות טלפוניה בענן ↔ מוקד עירוני", "דמיון 58%: תקשורת"). `state.models.link.intercept` ועוד כל ה-`effect` = `logit`, ו-`score` = 1/(1+e^-logit). מעל `threshold` הזוג באותה תקרית. `scorer`: `model` (המודל המאומן), `rules` (בלי קובץ המודל) או `time_rule` (יותר משעתיים בהפרש: אף פעם לא מחוברים). `evidence`: העובדות הגולמיות (`metres`, `minutes`, `services`, `semantic`, `domains`, `same_category`). |
+| `incidents[].kept_apart` | עד שני הדיווחים הכי קרובים מחוץ לתקרית שהמודל לא חיבר אליה, עם אותו חשבון (`why`, `logit`, `score` מתחת ל-`threshold`), `other_incident_id`. מראה מה המודל החליט לא לחבר ולמה. |
+| `models` | מה מחליט מה, מתוך קבצי המודלים: `link` (סוג המודל, `threshold`, `intercept`, `weights`, `labels`, `trained`, `training_pairs`, ותוצאות הבדיקה `test` מול `test_rules_baseline`) ו-`danger` (מודל הסכנה מקריאות 911: `train_calls`, `test_calls`, `auroc_emergency`, `auroc_large`). |
 | `confidence.value`, `degradation_*`, `expected_degradation` | 0 עד 1 |
 | `confidence.flags` | `unverified`, `needs_verification`, `suspected_disinformation`, `suspected_prompt_injection` (הטקסט נותן הוראות למודל; הוודאות יורדת ל-0.1 והטקסט לא נשלח למודל), `suspected_flooding` (4 עותקים ומעלה של אותו דיווח ממקורות חלשים) |
 | `duplicate_of` | דיווחים על אותו דבר (אותו סוג, אותו מקום, דקות זה מזה). עותקים נספרים פעם אחת ב"תקרית מתרחבת": עשר שיחות על אותו בניין הן דיווח אחד. |
@@ -233,7 +245,7 @@ ws.onmessage = (msg) => {
 | מפת COP | `events[].location` לסמנים, `risk.score` לצבע, `incident_id` לקיבוץ. `services[].location` ו-`status` לשכבת השירותים. `resources[].location` למשאבים. |
 | רשימה מדורגת | `events` לפי הסדר שבו הם מגיעים. להציג `risk.score` ו-`risk.explanation`. לסמן אירוע עם `needs_verification` ב-`confidence.flags`. |
 | Timeline | `timeline[]` לפי `seq`: דיווחים, קישורים בין אירועים, תחזיות ומשימות |
-| תקריות | `incidents[]`: `label`, `event_ids`, `explanation` |
+| תקריות | `incidents[]`: `label`, `event_ids`, `explanation`; מה מחובר ולמה: `links[].why` ו-`kept_apart` (החשבון של המודל) |
 | תחזית | `forecast[].text`, `within_minutes` |
 | לוח משימות ומשאבים | `suggested_tasks[]` (ממתינות לאישור), `tasks[]`, `resources[]` |
 | תדריך ה-AI | `GET /briefing`. לקרוא שוב אחרי כל הודעה ב-`/live`. `headline` היא שורת הסיכום: המצב בכמה מילים, ו"מומלץ קודם (Q1): ..." שהיא אותה המלצה שה-AI נתן לתקרית הדחופה ביותר; `pending: true` = המודל עוד כותב, מוצג בינתיים תדריך הגיבוי. |
