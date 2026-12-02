@@ -115,7 +115,7 @@ export default function MapCanvas({
   state, incident, unitId, fresh, wide, onPick, clockOffset = 0,
   fullMap = false, onToggleFull, levels = LEVELS, onToggleLevel, flyKey = 0, drawerOpen = false,
   pickMode = false, onMapPick, draftLocation = null, graphOpen = false, onGraph = null, unitFocus = null, serviceFocus = null,
-  domain = 'map', onDomain = null, cyberCount = 0,
+  domain = 'map', onDomain = null, cyberCount = 0, onFutures = null,
 }) {
   // manual report: while picking, a click on the map sets the place (a temporary marker, not a report yet)
   const mapPick = useRef(null)
@@ -619,6 +619,10 @@ export default function MapCanvas({
           {onGraph && (
             <button type="button" className={`mapchip glass${graphOpen ? ' is-on' : ''}`} onClick={onGraph} aria-pressed={graphOpen}
               title="מה תלוי במה: השירותים בעיר, מה פגוע, ומה ה-ML צופה שייפגע">גרף תלויות</button>
+          )}
+          {onFutures && (
+            <button type="button" className="mapchip glass mapchip--futures" onClick={onFutures}
+              title="שעה קדימה: בלי התוכנית ועם התוכנית של ה-ML, זו לצד זו">שני עתידים</button>
           )}
           {fullMap && unplacedChip}
           {tilesFailed && <div className="mapchip glass">אין חיבור לשרת המפות: מפה מקומית</div>}

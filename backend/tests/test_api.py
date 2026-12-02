@@ -505,6 +505,45 @@ class Api(unittest.TestCase):
         self.assertEqual((state["timeline"], state["suggested_tasks"]), ([], []))
 
 
+class TwoFutures(unittest.TestCase):
+    """POST /plan: the next hour as things stand and with the backup units placed by the ML (ml/plan.py)."""
+
+    def setUp(self):
+        self.client = TestClient(app)
+        self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
+
+    def test_no_plan_before_any_report(self):
+        self.assertEqual(self.client.post("/plan", json={}).status_code, 409)
+
+    def test_the_plan_and_both_futures(self):
+        self.client.post("/scenario/start", params={"speed": 0})
+        body = self.client.post("/plan", json={}).json()
+        without, with_plan = body["futures"]["without"], body["futures"]["with"]
+        self.assertEqual(len(without["curve"]), body["horizon_minutes"] + 1)
+        self.assertLess(with_plan["harm"], without["harm"])
+        placed = {a["unit_id"]: a for a in body["plan"]["assignments"]}
+        self.assertEqual(placed["res-generator-d"]["service_id"], "svc-water-pump-d")
+        self.assertIn("act_within_minutes", placed["res-generator-d"])
+        self.assertIsNotNone(body["playbook"])          # the playbook's own placement, judged the same way
+        self.assertEqual(body["summary"]["source"], "rule")   # the plan in one plain sentence, at once
+        # computes only: nothing was sent
+        self.assertEqual(self.client.get("/tasks").json(), [])
+
+    def test_a_unit_left_out(self):
+        self.client.post("/scenario/start", params={"speed": 0})
+        full = self.client.post("/plan", json={}).json()
+        body = self.client.post("/plan", json={"exclude": ["res-generator-d"]}).json()
+        self.assertNotIn("res-generator-d", [a["unit_id"] for a in body["plan"]["assignments"]])
+        self.assertGreaterEqual(body["plan"]["harm"], full["plan"]["harm"])
+        self.assertEqual(self.client.post("/plan", json={"exclude": ["res-nope"]}).status_code, 404)
+
+    def test_the_sentence_without_the_model_says_the_numbers(self):
+        self.client.post("/scenario/start", params={"speed": 0})
+        body = self.client.post("/plan/explain", json={"exclude": ["res-generator-d"]}).json()
+        self.assertEqual(body["source"], "rule")
+        self.assertIn("גנרטור", body["sentence"])
+
+
 class AgencyAnswers(unittest.TestCase):
     """The simulated world answers a forwarded report as the body's dispatch system would (backend/field.py)."""
 
