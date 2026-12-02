@@ -285,7 +285,7 @@ class Store:
 
     def report_phase(self, task_id: str, phase: str, text: str = "", by: str = "commander",
                      confidence: Optional[float] = None, eta_minutes: Optional[float] = None,
-                     report_id: Optional[str] = None) -> dict:
+                     report_id: Optional[str] = None, agreement: Optional[str] = None) -> dict:
         """A unit says it is on its way, or that it arrived. On the way moves it on the map; arrived waits for
         the commander to confirm (confirm_arrival). Raises KeyError if the task has no unit in the field."""
         task = self.tasks[task_id]
@@ -310,7 +310,7 @@ class Store:
             field["eta_reported"] = eta_minutes
         field["phase_text"] = PHASE_TEXT[field["phase"]]
         field["updates"].append({"ms": now_ms(), "phase": phase, "text": text, "by": by,
-                                 "confidence": confidence, "report_id": report_id})
+                                 "confidence": confidence, "agreement": agreement, "report_id": report_id})
         if changed:
             what = "בדרך אל {}".format(to) if phase == "en_route" else "דיווחה שהגיעה אל {}, ממתין לאישור".format(to)
             self._log("field", "{} {}{}".format(unit, what, " (סווג על ידי AI)" if by == "ai" else ""),
@@ -357,15 +357,15 @@ class Store:
                 and (c.get("confidence") or 0) >= AUTO_APPLY:
             try:
                 self.report_phase(c["task_id"], c["phase"], text, c.get("by") or "ai", c.get("confidence"),
-                                  c.get("eta_minutes"), report["id"])
+                                  c.get("eta_minutes"), report["id"], c.get("agreement"))
                 report["status"] = "applied"
             except KeyError:
                 pass
-        elif c.get("phase") == "other" and (c.get("confidence") or 0) >= AUTO_APPLY:
-            report["status"] = "not_a_unit_update"
+        # anything else waits for the commander, chatter included: "we need another ambulance" or "the road is
+        # blocked" matters, and a status update the classifier missed must not disappear
         self.field_reports.append(report)
         if report["status"] == "needs_review":
-            self._log("field", "דיווח קשר שלא סווג: {}".format(text), report_id=report["id"])
+            self._log("field", "הודעת קשר מחכה למפקד: {}".format(text), report_id=report["id"])
         return report
 
     def classify_report(self, report_id: str, task_id: Optional[str], phase: str) -> dict:
@@ -378,7 +378,10 @@ class Store:
         else:
             if task_id not in self.tasks:
                 raise KeyError("unknown task: {}".format(task_id))
-            self.report_phase(task_id, phase, report["text"], "commander", None, None, report_id)
+            ai = report.get("classification") or {}
+            self.report_phase(task_id, phase, report["text"], "commander", None, None, report_id,
+                              "commander_agreed_with_ai" if ai.get("task_id") == task_id and ai.get("phase") == phase
+                              else "commander")
             report["status"] = "classified"
         report["classified_by_commander"] = {"task_id": task_id, "phase": phase}
         return report

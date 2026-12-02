@@ -33,7 +33,7 @@ export default function Inbox({ state, current, clockOffset, onOpenIncident, onP
         {!count && !inField.length && <p className="tiny inbox__empty">אין כרגע החלטות שמחכות לך.</p>}
 
         {toClassify.length > 0 && (
-          <Section title="דיווחי קשר לסיווג" note="ה-AI לא היה בטוח מאיזו יחידה ההודעה או מה היא אומרת">
+          <Section title="הודעות קשר שמחכות לך" note="מה שה-AI והכללים לא הסכימו עליו, או שאינו עדכון מיקום">
             {toClassify.map((r) => <ClassifyRow key={r.id} report={r} state={state} toast={toast} />)}
           </Section>
         )}
@@ -100,6 +100,7 @@ function ClassifyRow({ report, state, toast }) {
   const candidates = state.tasks.filter((t) => isOpenTask(t) && t.field && t.field.phase !== 'on_scene')
   const guess = report.classification?.task_id
   const [taskId, setTaskId] = useState(guess || candidates[0]?.id || '')
+  const aiPhase = guess && guess === taskId ? report.classification?.phase : null   // the AI's guess, ready to confirm
   const [busy, setBusy] = useState(false)
   const send = async (phase) => {
     setBusy(true)
@@ -110,7 +111,8 @@ function ClassifyRow({ report, state, toast }) {
   return (
     <div className="classify">
       <p className="classify__quote">"{report.text}"</p>
-      <p className="tiny">{report.classification?.reason || 'לא סווג'}</p>
+      <p className="tiny">{report.classification?.reason || 'לא סווג'}{guess && report.classification?.unit
+        ? ` · ה-AI חושב: ${shortUnit(report.classification.unit)} ${report.classification.phase === 'en_route' ? 'בדרך' : report.classification.phase === 'arrived' ? 'הגיעה' : ''}` : ''}</p>
       {candidates.length > 0 ? (
         <>
           <label className="unitpick">
@@ -120,12 +122,12 @@ function ClassifyRow({ report, state, toast }) {
             </select>
           </label>
           <div className="classify__actions">
-            <button type="button" className="btn btn--sm" disabled={busy || !taskId} onClick={() => send('en_route')}>בדרך</button>
-            <button type="button" className="btn btn--sm" disabled={busy || !taskId} onClick={() => send('arrived')}>הגיעה</button>
-            <button type="button" className="btn btn--sm btn--quiet" disabled={busy} onClick={() => send('ignore')}>לא רלוונטי</button>
+            <button type="button" className={`btn btn--sm${aiPhase === 'en_route' ? ' btn--go' : ''}`} disabled={busy || !taskId} onClick={() => send('en_route')}>בדרך</button>
+            <button type="button" className={`btn btn--sm${aiPhase === 'arrived' ? ' btn--go' : ''}`} disabled={busy || !taskId} onClick={() => send('arrived')}>הגיעה</button>
+            <button type="button" className="btn btn--sm btn--quiet" disabled={busy} onClick={() => send('ignore')}>ראיתי</button>
           </div>
         </>
-      ) : <button type="button" className="btn btn--sm btn--quiet" disabled={busy} onClick={() => send('ignore')}>אין יחידה שנשלחה: לסמן כלא רלוונטי</button>}
+      ) : <button type="button" className="btn btn--sm btn--quiet" disabled={busy} onClick={() => send('ignore')}>ראיתי</button>}
     </div>
   )
 }

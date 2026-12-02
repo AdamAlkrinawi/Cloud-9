@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { get } from '../api'
-import { LEVEL_HE, TASK_STATUS, clock, incidentLevel, minutes, num, rankedIncidents } from '../util'
+import { LEVEL_HE, PHASE, TASK_STATUS, clock, incidentLevel, isOpenTask, minutes, num, rankedIncidents } from '../util'
 
 // SITREP: one printable page from /state and /briefing
 export default function Sitrep({ state, onClose }) {
@@ -41,6 +41,15 @@ export default function Sitrep({ state, onClose }) {
             <ul>{b.unverified.length ? b.unverified.map((x, i) => <li key={i}>{x.text}</li>) : <li>אין</li>}</ul>
             <h2>החלטות לאישור</h2>
             <ul>{b.decision_options.map((d) => <li key={d.suggestion_id}>{d.decision}: {d.options[0]?.upside}. מחיר: {d.options[0]?.cost}</li>)}</ul>
+            <h2>יחידות בשטח</h2>
+            <ul>
+              {state.tasks.filter((t) => isOpenTask(t) && t.field).length
+                ? state.tasks.filter((t) => isOpenTask(t) && t.field).map((t) => {
+                  const unit = state.resources.find((r) => r.id === t.resource_id)
+                  return <li key={t.id}>{unit?.name}: {PHASE[t.field.phase]?.he}, אל {t.field.to?.name}{t.field.distance_km ? ` (${t.field.distance_km} ק״מ ברחובות, כ-${t.field.eta_reported ?? t.field.eta_minutes} דק׳ נסיעה)` : ''}. משימה {t.id}: {t.title}</li>
+                })
+                : <li>אף יחידה לא נשלחה עדיין</li>}
+            </ul>
             <h2>משימות</h2>
             <table>
               <tbody>

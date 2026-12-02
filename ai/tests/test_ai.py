@@ -225,7 +225,12 @@ class FieldMessages(unittest.TestCase):
         from ai.field import classify
         agree = classify(self.state, "ניידת 21: הגענו", llm=lambda m, s: {
             "task_id": self.police["id"], "phase": "arrived", "eta_minutes": None})
-        self.assertEqual((agree["by"], agree["confidence"]), ("ai", 0.95))
+        self.assertEqual((agree["by"], agree["confidence"], agree["agreement"]), ("ai", 0.95, "both"))
+        alone = classify(self.state, "21 בתנועה לכיוון שכונה א׳", llm=lambda m, s: {
+            "task_id": self.police["id"], "phase": "en_route", "eta_minutes": None})
+        from backend.store import AUTO_APPLY
+        self.assertEqual(alone["agreement"], "ai_only")
+        self.assertLess(alone["confidence"], AUTO_APPLY)        # the model alone waits for the commander
         disagree = classify(self.state, "ניידת 21: הגענו", llm=lambda m, s: {
             "task_id": self.other["id"], "phase": "arrived", "eta_minutes": None})
         self.assertLess(disagree["confidence"], 0.7)

@@ -3,7 +3,7 @@ import { patch, post } from '../api'
 import { useAdvice, useElapsed } from '../hooks'
 import {
   COMPONENT, FLAG, LEVEL_HE, PHASE, PHASE_ORDER, PRIORITY, RESOURCE_STATUS, RESOURCE_TYPE, SOURCE, TASK_STATUS,
-  clock, distinctCount, estimateDrive, etaText, incidentLevel, isFree, isOpenTask, minutesLeft, num, pct, shortUnit,
+  clock, distinctCount, estimateDrive, etaText, howClassified, incidentLevel, isFree, isOpenTask, minutesLeft, num, pct, shortUnit,
 } from '../util'
 import { Icon, Spinner } from './icons'
 
@@ -314,7 +314,7 @@ function TaskLine({ t, state, toast, clockOffset }) {
       )}
       {f?.from && <div className="task__who">יצאה מ{f.from.name} אל {f.to?.name}{f.distance_km ? ` · ${f.distance_km} ק״מ ברחובות` : ''}</div>}
       {radio.map((u, i) => (
-        <p key={i} className="radioline"><span>"{u.text}"</span><small>{u.by === 'ai' ? `סווג על ידי ה-AI${u.confidence != null ? ` ${Math.round(u.confidence * 100)}%` : ''}` : u.by === 'rules' ? 'סווג לפי כללים' : 'סווג על ידך'}</small></p>
+        <p key={i} className="radioline"><span>"{u.text}"</span><small>{howClassified(u)}</small></p>
       ))}
       {isOpenTask(t) && (
         <div className="task__actions">

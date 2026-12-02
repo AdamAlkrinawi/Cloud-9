@@ -93,8 +93,10 @@ export default function App() {
       setFresh({ key: ++freshKey.current, ids: s.events.map((e) => e.id) })
     } else if (msg.reason.startsWith('field:')) {
       const r = (s.field_reports || []).find((x) => x.id === msg.reason.slice(6))
-      if (r?.status === 'applied' && r.classification?.phase === 'en_route') toast(`ה-AI סיווג הודעת קשר: ${r.classification.unit} בדרך`, 'info')
-      else if (r?.status === 'needs_review') toast('הודעת קשר שה-AI לא הצליח לסווג: מחכה לך ב"מה מחכה לך"', 'warn')
+      if (r?.status === 'applied' && r.classification?.phase === 'en_route') toast(`הודעת קשר: ${r.classification.unit} בדרך (ה-AI והכללים הסכימו)`, 'info')
+      else if (r?.status === 'needs_review') toast(r.classification?.agreement === 'ai_only'
+        ? `הודעת קשר: ה-AI חושב ש${r.classification.unit} ${r.classification.phase === 'arrived' ? 'הגיעה' : 'בדרך'}. מחכה לאישורך ב"מה מחכה לך"`
+        : 'הודעת קשר שלא סווגה: מחכה לך ב"מה מחכה לך"', 'warn')
     }
   }, setConn)), []) // eslint-disable-line react-hooks/exhaustive-deps
 

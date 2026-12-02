@@ -120,19 +120,20 @@ def classify(state: dict, text: str, unit_id: Optional[str] = None,
     by_task = {c["task_id"]: c for c in cands}
     ruled = rules(text, cands, unit_id)
 
-    def result(task_id, phase, eta, by, confidence, reason):
+    def result(task_id, phase, eta, by, confidence, reason, agreement):
         c = by_task.get(task_id) or {}
         return {"task_id": task_id if c else None, "unit_id": c.get("unit_id"), "unit": c.get("unit"),
-                "phase": phase, "eta_minutes": eta, "by": by, "confidence": round(confidence, 2), "reason": reason}
+                "phase": phase, "eta_minutes": eta, "by": by, "confidence": round(confidence, 2), "reason": reason,
+                "agreement": agreement}
 
     def by_rules():
         if ruled["task_id"] and ruled["phase"] != "other":
             return result(ruled["task_id"], ruled["phase"], ruled["eta_minutes"], "rules", 0.8,
-                          "שם היחידה והמילים בהודעה")
+                          "שם היחידה והמילים בהודעה", "rules_only")
         if not cands:
-            return result(None, ruled["phase"], ruled["eta_minutes"], "rules", 0.3, "אין יחידה שנשלחה ועוד לא במקום")
+            return result(None, ruled["phase"], ruled["eta_minutes"], "rules", 0.3, "אין יחידה שנשלחה ועוד לא במקום", "unsure")
         return result(ruled["task_id"], ruled["phase"], ruled["eta_minutes"], "rules", 0.3,
-                      "לא ברור מאיזו יחידה ההודעה" if not ruled["task_id"] else "לא ברור מה ההודעה אומרת")
+                      "לא ברור מאיזו יחידה ההודעה" if not ruled["task_id"] else "לא ברור מה ההודעה אומרת", "unsure")
 
     if offline or not cands:
         return by_rules()
@@ -155,13 +156,17 @@ def classify(state: dict, text: str, unit_id: Optional[str] = None,
     # the model decides; the rules say how sure we can be
     if phase == "other":
         return result(task_id, "other", None, "ai", 0.75 if ruled["phase"] == "other" else 0.4,
-                      "ההודעה לא אומרת שהיחידה בדרך או הגיעה")
+                      "ההודעה לא אומרת שהיחידה בדרך או הגיעה", "both" if ruled["phase"] == "other" else "disagree")
     if not task_id:
-        return result(ruled["task_id"], phase, eta, "ai", 0.4, "ה-AI לא זיהה מאיזו יחידה ההודעה")
+        return result(ruled["task_id"], phase, eta, "ai", 0.4, "ה-AI לא זיהה מאיזו יחידה ההודעה", "unsure")
     if ruled["task_id"] and ruled["task_id"] != task_id:
-        return result(task_id, phase, eta, "ai", 0.4, "ה-AI והכללים זיהו יחידות שונות")
+        return result(task_id, phase, eta, "ai", 0.4, "ה-AI והכללים זיהו יחידות שונות", "disagree")
     if ruled["phase"] not in ("other", phase):
-        return result(task_id, phase, eta, "ai", 0.45, "ה-AI והכללים הבינו את ההודעה אחרת")
+        return result(task_id, phase, eta, "ai", 0.45, "ה-AI והכללים הבינו את ההודעה אחרת", "disagree")
     sure = ruled["task_id"] == task_id and ruled["phase"] == phase
-    return result(task_id, phase, eta, "ai", 0.95 if sure else 0.8,
-                  "ה-AI זיהה את היחידה ומה היא מדווחת" + (", והכללים מסכימים" if sure else ""))
+    # measured (python3 -m ai.eval_field): when the model and the rules agree, every applied message was right;
+    # when only the model understood the message, 9 of 11 were right. So only agreement is applied by itself;
+    # the model alone is a suggestion the commander confirms with one click.
+    return result(task_id, phase, eta, "ai", 0.95 if sure else 0.6,
+                  "ה-AI זיהה את היחידה ומה היא מדווחת" + (", והכללים מסכימים" if sure else ""),
+                  "both" if sure else "ai_only")

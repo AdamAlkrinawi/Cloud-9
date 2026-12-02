@@ -155,3 +155,16 @@ export function minutesLeft(field, clockOffset = 0) {
   if (!total) return null
   return Math.max(0, Math.ceil(total * (1 - tripProgress(field, clockOffset))))
 }
+
+// How a radio message was classified. Not a probability: which checks agreed (ai/field.py, measured in ai/eval_field.py).
+export const AGREEMENT = {
+  both: 'ה-AI והכללים הסכימו',
+  ai_only: 'רק ה-AI זיהה, מחכה לאישורך',
+  rules_only: 'זוהה לפי שם היחידה ומילות ההודעה',
+  disagree: 'ה-AI והכללים לא הסכימו',
+  unsure: 'לא ברור מאיזו יחידה או מה נאמר',
+  commander: 'סווג על ידך',
+  commander_agreed_with_ai: 'אישרת את הזיהוי של ה-AI',
+}
+export const howClassified = (u) => AGREEMENT[u?.agreement]
+  || (u?.by === 'commander' ? AGREEMENT.commander : u?.by === 'rules' ? AGREEMENT.rules_only : 'סווג על ידי ה-AI')

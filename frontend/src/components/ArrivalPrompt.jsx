@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import { post } from '../api'
+import { howClassified } from '../util'
 import { Icon, Spinner } from './icons'
-
-const byWhom = (u) => (u?.by === 'ai' ? `ה-AI סיווג את ההודעה כ"הגענו"${u.confidence != null ? ` (${Math.round(u.confidence * 100)}%)` : ''}`
-  : u?.by === 'rules' ? 'סווג לפי מילות ההודעה' : 'סווג על ידך')
 
 // A unit said on the radio that it arrived. Until the commander confirms, it does not count as there.
 export default function ArrivalPrompt({ state, onPick, toast }) {
@@ -35,7 +33,7 @@ export default function ArrivalPrompt({ state, onPick, toast }) {
               </div>
             </header>
             {said?.text && <p className="arrival__quote">"{said.text}"</p>}
-            <p className="tiny">{byWhom(said)}. היחידה נחשבת במקום רק אחרי האישור שלך.</p>
+            <p className="tiny">ההודעה סווגה כ"הגענו": {howClassified(said)}. היחידה נחשבת במקום רק אחרי האישור שלך.</p>
             <div className="arrival__actions">
               <button type="button" className="btn btn--go btn--big" disabled={busy === task.id} onClick={() => answer(task, unit, true)}>
                 {busy === task.id ? <Spinner /> : <Icon name="check" />} כן, הם במקום
