@@ -202,6 +202,7 @@ class Procedures(unittest.TestCase):
         self.assertTrue(GENERIC.search("יש סיכון לנפגעים"))
         self.assertTrue(LEAK.search("FACTS.chosen מונע אירוע רב נפגעים"))      # the prompt's words never reach the screen
         self.assertIsNone(GENERIC.search("8 פצועים בשכונה ו׳ מפונים לסורוקה"))
+        self.assertIsNone(GENERIC.search("400 תלמידים נמצאים בסכנת חיים, הבדיקה קובעת מתי יחזרו"))     # names who
 
         def stubborn(messages, schema):
             if "reason" in schema["properties"]:

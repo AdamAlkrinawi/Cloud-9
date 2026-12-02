@@ -52,8 +52,9 @@ PRIORITY_ORDER = {"critical": 0, "high": 1, "normal": 2}
 # the prompt's own words, never part of a sentence for the commander ("FACTS.chosen מונע ...")
 LEAK = re.compile(r"\b(?:FACTS|PROCEDURES|RESOURCE_TYPES|task_id|suggested_tasks|forward_to|why_first_by_the_rule)\b")
 # what says nothing: a sentence of the model that only says this is asked again (see _explain_chosen)
+# ("400 תלמידים נמצאים בסכנת חיים" names who: that stays; "אנשים נמצאים בסכנת חיים" does not)
 GENERIC = re.compile(r"בעיה קריטית|מצב קריטי|יש דחיפות|דחיפות מיידית|טיפול מיידי|אנשים (?:נמצאים )?בסכנת חיים|"
-                     r"נמצאים בסכנת חיים|קריטי ביותר|חשוב מאוד|סיכון לנפגעים")
+                     r"קריטי ביותר|חשוב מאוד|יש סיכון לנפגעים")
 
 
 def _incident(state: dict, incident_id: str) -> dict:
