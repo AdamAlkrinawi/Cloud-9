@@ -19,9 +19,8 @@ export default function Dock({ tab, onClose, children }) {
       {tab !== 'graph' && (
         <header className="dock__head">
           <span className="dock__icon" aria-hidden="true"><Icon name={d.icon} size={16} /></span>
-          <span className="dock__titles">
+          <span className="dock__titles" title={d.sub || undefined}>
             <h2>{d.title}</h2>
-            {d.sub && <span>{d.sub}</span>}
           </span>
           <button type="button" className="iconbtn iconbtn--sm" onClick={onClose} aria-label={`סגירת ${d.title}`} title="סגירה">
             <Icon name="close" size={15} />

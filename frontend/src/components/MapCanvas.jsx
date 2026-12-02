@@ -365,8 +365,8 @@ export default function MapCanvas({
         const tone = s.status === 'down' ? HEX.critical : s.status === 'degraded' || s.status === 'at_risk' ? HEX.high : '#9fb4d9'
         const big = w.scope === 'city' || w.scope === 'half'
         L.circle([s.location.lat, s.location.lng], {
-          radius: s.zone_m || 400, color: tone, weight: big ? 2 : 1.4, opacity: big ? 0.85 : 0.6, dashArray: '10 6 3 6',
-          fill: true, fillColor: tone, fillOpacity: big ? 0.06 : 0.035, interactive: false, className: 'site-zone',
+          radius: s.zone_m || 400, color: tone, weight: big ? 1.4 : 1, opacity: big ? 0.6 : 0.4, dashArray: '8 6 2 6',
+          fill: true, fillColor: tone, fillOpacity: big ? 0.04 : 0.025, interactive: false, className: 'site-zone',
         }).addTo(g.sites)
         const chain = w.services.filter((h) => h.service_id !== s.id).slice(0, 6)
           .map((h) => `<li>${esc(h.name)} · ${h.within_minutes ? `בעוד ${h.within_minutes} דק׳` : 'מיד'}${h.level < 0.8 ? ' (חלקית)' : ''}</li>`).join('')

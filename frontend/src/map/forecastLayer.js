@@ -22,7 +22,7 @@ const PIN_R = 18                                  // an incident pin, with room 
 
 function drawEdges(map, group, edges) {
   edges.forEach(({ a, b }) => {
-    L.polyline([a, b], { pane: 'fcUnder', color: AMBER, weight: 2.5, opacity: 0.95, dashArray: '8 8', interactive: false, className: 'fc-arrow' })
+    L.polyline([a, b], { pane: 'fcUnder', color: AMBER, weight: 1.8, opacity: 0.75, dashArray: '6 7', interactive: false, className: 'fc-arrow' })
       .addTo(group)
     // the head, near the end, turned along the line as it looks on screen (the angle does not change with zoom)
     const pa = map.project(a, 15), pb = map.project(b, 15)
