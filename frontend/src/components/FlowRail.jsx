@@ -45,7 +45,7 @@ export default function FlowRail({ state, fresh, open, setOpen, current, onPick,
         </>
       ),
     },
-    { key: 'decide', n: pending.length, label: 'ממתינות לאישורך', short: 'לאישור', sub: pending.length ? (pendingCritical ? `${pendingCritical} קריטיות` : '') : 'הכול אושר' },
+    { key: 'decide', n: pending.length, label: 'להעביר', short: 'להעביר', sub: pending.length ? (pendingCritical ? `${pendingCritical} קריטיות` : '') : 'הכול הועבר' },
     {
       key: 'field', n: active.length, label: 'בשטח', short: 'בשטח', attn: toConfirm > 0,
       sub: toConfirm ? `${toConfirm} הגיעו, לאשר` : active.length || done ? `${onWay} בדרך · ${there} בביצוע · ${done} הושלמו` : '',
@@ -99,7 +99,10 @@ function Sheet({ stage, state, ranked, byId, current, onClose, onPick, toast }) 
     return () => window.removeEventListener('keydown', k)
   }, [onClose])
   const approve = async (s) => {
-    try { const t = await post('/tasks', { suggestion_id: s.id, resource_id: s.suggested_resource_id || null }); toast(`אושר ונשלח: ${t.title}`, 'ok') } catch (e) { toast(e.message, 'warn') }
+    try {
+      const t = await post('/tasks', s.agency ? { suggestion_id: s.id, forward: true } : { suggestion_id: s.id, resource_id: s.suggested_resource_id || null })
+      toast(s.agency ? `הועבר ל${s.agency.name}: ${t.title}` : `אושר: ${t.title}`, 'ok')
+    } catch (e) { toast(e.message, 'warn') }
   }
   const done = async (t) => { try { await patch(`/tasks/${t.id}`, { status: 'done' }) } catch (e) { toast(e.message, 'warn') } }
 
@@ -125,13 +128,13 @@ function Sheet({ stage, state, ranked, byId, current, onClose, onPick, toast }) 
       )
     })
   } else if (stage.key === 'decide') {
-    note = 'משימות שהמערכת הכינה. אף אחת לא מתבצעת עד שמאשרים.'
+    note = 'מה להעביר ולמי. שום דבר לא יוצא עד שמעבירים.'
     rows = state.suggested_tasks.map((s) => (
       <Row key={s.id} current={current === byId[s.event_ids[0]]?.incident_id} onClick={() => onPick(s.event_ids[0])}
         lead={<span className={`prio prio--${s.priority} row__prio`}>{PRIORITY[s.priority]}</span>}
-        title={s.title} sub={s.suggested_resource_name || `אין ${RESOURCE_TYPE[s.resource_type] || 'יחידה'} פנויה`}
+        title={s.title} sub={s.agency ? `אל: ${s.agency.name}` : s.suggested_resource_name || `אין ${RESOURCE_TYPE[s.resource_type] || 'יחידה'} פנויה`}
         end={<button type="button" className="btn btn--sm" onClick={() => approve(s)}
-          title={s.suggested_resource_name ? `אישור ושליחה: ${s.suggested_resource_name}` : 'אישור המשימה'}>אישור</button>} />
+          title={s.agency ? `העברה ל${s.agency.name}` : 'אישור המשימה'}>{s.agency ? 'העבר' : 'אישור'}</button>} />
     ))
   } else {
     note = 'משימות שאושרו, והיחידות שלהן.'

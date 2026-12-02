@@ -46,7 +46,7 @@ _OPENAPI_EVENT = {k: v for k, v in EVENT_SCHEMA.items() if not k.startswith("$")
 def current_state() -> dict:
     """The state object, plus what the AI assistant is doing right now (`assistant`)."""
     state = store.state()
-    state["assistant"] = assistant.status()
+    state["assistant"] = assistant.status(state)
     return state
 
 
@@ -246,6 +246,15 @@ class TaskCreate(BaseModel):
     event_ids: List[str] = []
     resource_id: Optional[str] = None
     deadline: Optional[str] = None
+    forward: bool = Field(False, description="Forward the report to the body responsible (police, MDA, ...) "
+                                             "instead of sending a unit: that body picks its unit")
+    agency_id: Optional[str] = Field(None, description="Who to forward to (state.agencies); default: the suggestion's")
+
+
+class ForwardAck(BaseModel):
+    unit_id: Optional[str] = Field(None, description="The unit the body sends, or null if none is free")
+    text: str = ""
+    timestamp: Optional[str] = Field(None, description="When the body answered (ISO 8601)")
 
 
 class TaskUpdate(BaseModel):
@@ -293,6 +302,19 @@ async def post_task(body: TaskCreate):
     except KeyError as error:
         raise HTTPException(404, str(error.args[0]))
     await live.broadcast("task:{}".format(task["id"]))
+    return task
+
+
+@app.post("/tasks/{task_id}/acknowledge", summary="The body a report was forwarded to answers (which unit goes)")
+async def acknowledge_task(task_id: str, body: ForwardAck):
+    """From the dispatch system of the body the report was forwarded to (in the demo: the simulated world)."""
+    if task_id not in store.tasks:
+        raise HTTPException(404, "unknown task: {}".format(task_id))
+    try:
+        task = store.acknowledge_forward(task_id, body.unit_id, body.text, _stamp(body.timestamp))
+    except KeyError as error:
+        raise HTTPException(409, str(error.args[0]))
+    await live.broadcast("ack:{}".format(task_id))
     return task
 
 

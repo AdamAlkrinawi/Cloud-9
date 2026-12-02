@@ -85,7 +85,7 @@ def suggest(state: dict, resources: Dict[str, dict], tasks: List[dict], what_if=
                     continue
                 related.sort(key=lambda e: -e["risk"]["score"])
                 found.append({
-                    "id": "{}:{}".format(rule["id"], service["id"]), "rule": rule, "lead": related[0],
+                    "id": "{}:{}".format(rule["id"], service["id"]), "rule": rule, "lead": related[0], "service": service,
                     "event_ids": [e["id"] for e in related],
                     "reason": "{}: {}".format(service["name"], {"down": "מושבת", "degraded": "פגוע",
                                                                  "at_risk": "צפוי להיפגע"}[service["status"]]),
@@ -99,7 +99,9 @@ def suggest(state: dict, resources: Dict[str, dict], tasks: List[dict], what_if=
     suggestions = []
     for item in found:
         rule, lead = item["rule"], item["lead"]
-        place = (lead.get("location") or {}).get("area") or "האזור"
+        # a rule on a service happens at that service; any other at its most serious report
+        place = ((item.get("service") or {}).get("location") or {}).get("area") \
+            or (lead.get("location") or {}).get("area") or "האזור"
         hit = []
         for event_id in item["event_ids"]:
             for service_id in events[event_id].get("affected_services") or []:
@@ -122,6 +124,7 @@ def suggest(state: dict, resources: Dict[str, dict], tasks: List[dict], what_if=
                 resources.get(rule.get("resource_id"), {}).get("type")),
             "action": rule.get("action"),
             "impact": None,
+            "agency_id": rule.get("agency"),       # the store turns it into `agency` (who the report goes to)
         }
         if rule.get("action") and what_if:
             result = what_if([rule["action"]])

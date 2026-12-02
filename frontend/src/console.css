@@ -764,3 +764,38 @@ body { font-size: 14px; }
 .conn__how b { color: var(--text-2); font-weight: 500; }
 .leaflet-interactive.mlink { cursor: help; }
 .impact__chain { color: var(--text-3); font-size: 12.5px; }
+.mapchip.is-on { color: var(--text); border-color: var(--accent, #4c8dff); }
+
+/* ---------- forwarding rows, what is expected ---------- */
+.inrow--fwd { display: flex; align-items: center; gap: 8px; padding: 0; }
+.inrow__open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: transparent; color: inherit; text-align: start; padding: 8px 6px; font: inherit; cursor: pointer; }
+.inrow--fwd .btn--sm { flex: none; margin-inline-end: 6px; }
+.phasechip--soon { background: var(--high-soft, rgba(242, 163, 58, 0.16)); color: var(--high); }
+
+/* ---------- larger, shorter text (read from across the room) ---------- */
+.small { font-size: 14.5px; }
+.tiny { font-size: 13.5px; }
+.quote { font-size: 17px; }
+.card__title { font-size: 23px; }
+.card__meta { font-size: 14px; }
+.step__label, .insec h3 { font-size: 13px; letter-spacing: 0.04em; }
+.step__aside { font-size: 13.5px; }
+.impact { font-size: 14.5px; }
+.rec__do { font-size: 21px; }
+.rec__why, .rec__steps li { font-size: 15px; }
+.source911 { font-size: 13.5px; }
+.choice__title { font-size: 17.5px; }
+.choice__who { font-size: 14.5px; }
+.task__head { font-size: 15px; }
+.task__who, .radioline { font-size: 14px; }
+.radioline small { font-size: 12.5px; }
+.inrow__title { font-size: 15px; }
+.inrow__sub { font-size: 13px; }
+.phasechip { font-size: 12.5px; }
+.calc { font-size: 13.5px; }
+.pair__head { font-size: 14.5px; }
+.conn__note, .conn__how { font-size: 13.5px; }
+.inbox__head h2 { font-size: 17px; }
+.stage__label { font-size: 15px; }
+.stage__sub { font-size: 13px; }
+.copilot__text { font-size: 15px; }

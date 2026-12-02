@@ -117,10 +117,21 @@ class Assistant:
     def model(self) -> Optional[str]:
         return getattr(__import__("ai.briefing", fromlist=["MODEL"]), "MODEL", None) if self.available() else None
 
-    def status(self) -> dict:
-        """Shown in the state as `assistant`: is the model on, and what is it doing now."""
+    def status(self, state: Optional[dict] = None) -> dict:
+        """Shown in the state as `assistant`: is the model on, what is it doing now, and `picks`: for each incident
+        whose current facts it already advised on, the prepared task it recommends (advice options[0].suggestion_id).
+        The console uses it to say "the AI suggests forwarding to ..." for a report nobody forwarded yet."""
+        picks = {}
+        for incident in (state or {}).get("incidents", []):
+            try:
+                advice = self.advice.get(incident_key(state, incident["id"]))
+            except KeyError:
+                continue
+            option = (advice or {}).get("options") or [{}]
+            if option[0].get("suggestion_id"):
+                picks[incident["id"]] = option[0]["suggestion_id"]
         return {"enabled": self.available(), "model": self.model(), "writing": self.writing,
-                "last_seconds": self.last_seconds}
+                "last_seconds": self.last_seconds, "picks": picks}
 
     # --- the briefing ------------------------------------------------------------------
 

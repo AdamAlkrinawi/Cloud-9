@@ -6,6 +6,7 @@ import ArrivalPrompt from './components/ArrivalPrompt'
 import Copilot from './components/Copilot'
 import DecisionCard from './components/DecisionCard'
 import DemoBar from './components/DemoBar'
+import DependencyGraph from './components/DependencyGraph'
 import FlowRail from './components/FlowRail'
 import Inbox from './components/Inbox'
 import MapCanvas from './components/MapCanvas'
@@ -49,6 +50,7 @@ export default function App() {
   const [sheet, setSheet] = useState(null)
   const [fresh, setFresh] = useState(null)
   const [sitrep, setSitrep] = useState(false)
+  const [graph, setGraph] = useState(false)          // the dependency graph over the map
   const [demo, setDemo] = useState(DEMO_AT_START)
   useEffect(() => {
     const k = (e) => {
@@ -171,7 +173,9 @@ export default function App() {
       </header>
 
       <div className="mapwrap">
-        <MapCanvas state={state} incident={inc} unitId={unitId} fresh={fresh} wide={wide} onPick={pick} clockOffset={clockOffset} />
+        <MapCanvas state={state} incident={inc} unitId={unitId} fresh={fresh} wide={wide} onPick={pick} clockOffset={clockOffset}
+          graphOpen={graph} onGraph={() => setGraph((g) => !g)} />
+        {graph && <DependencyGraph state={state} focus={inc} onPick={pick} onClose={() => setGraph(false)} />}
       </div>
 
       <Inbox state={state} current={inc?.id} clockOffset={clockOffset} onPick={pick} toast={toast}

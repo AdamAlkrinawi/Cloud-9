@@ -80,7 +80,7 @@ function placeUnit(u, offset) {
   }
 }
 
-export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick, clockOffset = 0 }) {
+export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick, clockOffset = 0, graphOpen = false, onGraph = null }) {
   const elRef = useRef(null)
   const mapRef = useRef(null)
   const layers = useRef(null)
@@ -340,6 +340,10 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
           <span><i className="dot" /> אחר</span>
         </div>
         <button type="button" className="mapchip glass" onClick={fitCity}>כל העיר</button>
+        {onGraph && (
+          <button type="button" className={`mapchip glass${graphOpen ? ' is-on' : ''}`} onClick={onGraph} aria-pressed={graphOpen}
+            title="מה תלוי במה: השירותים בעיר, מה פגוע, ומה ה-ML צופה שייפגע">גרף תלויות</button>
+        )}
         {unplaced.length > 0 && (
           <div className="mapchip glass">
             {unplaced.length === 1 ? 'דיווח אחד' : `${unplaced.length} דיווחים`} בלי מיקום:

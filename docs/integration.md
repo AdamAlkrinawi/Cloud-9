@@ -184,7 +184,10 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
 | `confidence.flags` | `unverified`, `needs_verification`, `suspected_disinformation`, `suspected_prompt_injection` (הטקסט נותן הוראות למודל; הוודאות יורדת ל-0.1 והטקסט לא נשלח למודל), `suspected_flooding` (4 עותקים ומעלה של אותו דיווח ממקורות חלשים) |
 | `duplicate_of` | דיווחים על אותו דבר (אותו סוג, אותו מקום, דקות זה מזה). עותקים נספרים פעם אחת ב"תקרית מתרחבת": עשר שיחות על אותו בניין הן דיווח אחד. |
 | `city` | העיר של התרחיש: `name`, `center`, `population`, ו-`map` (נתיב למפה אמיתית ב-`frontend/public`, או `null`) |
-| `assistant` | מה עושה ה-AI עכשיו: `enabled`, `model`, `writing` (`briefing`, `advice:<incident>` או `null`), `last_seconds` |
+| `assistant` | מה עושה ה-AI עכשיו: `enabled`, `model`, `writing` (`briefing`, `advice:<incident>` או `null`), `last_seconds`, ו-`picks`: לכל תקרית שה-AI כבר כתב לה המלצה (על העובדות הנוכחיות שלה), המשימה המוכנה שהוא ממליץ עליה (`suggestion_id`). כך המסוף אומר "ה-AI מציע להעביר ל..." על דיווח שעוד לא הועבר |
+| `agencies` | הגורמים שאפשר להעביר אליהם דיווח (`backend/agencies.json`): `id`, `name`, `desk`, `resource_types` (סוגי היחידות שלהם) |
+| `tasks[].forward` | `null` למשימה שהמפקד שלח אליה יחידה בעצמו. למשימה שהועברה: `agency_id`, `agency`, `sent_at`, `ack` (`null` עד שהגורם עונה; אחר כך `time`, `unit_id` או `null` אם הדיווח בתור, `text`) |
+| `suggested_tasks[].agency` | למי הדיווח עובר: `{id, name}`, לפי `agency` בחוק או לפי סוג היחידה (`resource_type`) |
 | `services[].status` | `ok`, `at_risk` (לא דווח אבל צפוי להיפגע), `degraded`, `down` |
 | `services[].protected` | `true` אחרי שמשימה עם `action` על השירות הושלמה |
 | `forecast[].already_likely` | `true` = כנראה כבר נפגע, אבל אף מקור לא דיווח |
@@ -207,8 +210,8 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
 
 ## מחזור החיים של משימה
 
-1. המערכת מציעה משימות ב-`suggested_tasks`, לפי החוקים ב-`backend/playbook.json`. לכל הצעה יש משאב מוצע, וכשאפשר גם `impact`.
-2. המפקד מאשר: `POST /tasks` עם `suggestion_id` ו-`resource_id`. ההצעה נעלמת מהרשימה ונוצרת משימה בסטטוס `assigned`.
+1. המערכת מציעה משימות ב-`suggested_tasks`, לפי החוקים ב-`backend/playbook.json`. לכל הצעה יש `agency`: הגורם שהדיווח עובר אליו (`{id, name}`: משטרה, מד״א, כבאות והצלה, פיקוד העורף, חברת החשמל, מערך הסייבר הלאומי, או אגף בעירייה; הרשימה ב-`backend/agencies.json` וב-`state.agencies`), משאב מוצע, וכשאפשר גם `impact`.
+2. **המפקד מעביר את הדיווח לגורם (D18):** `POST /tasks` עם `suggestion_id` ו-`"forward": true` (או `title`, `event_ids`, `"forward": true`, `agency_id`). ההצעה נעלמת ונוצרת משימה בסטטוס `open` עם `forward: {agency_id, agency, sent_at, ack: null}` ובלי יחידה: **הגורם בוחר את היחידה שלו**, לא המפקד. הגורם עונה ב-`POST /tasks/{id}/acknowledge` עם `{unit_id, text, timestamp}` (`unit_id: null` = אין כרגע יחידה פנויה, הדיווח בתור): `forward.ack` מתמלא, והיחידה משובצת (`assigned`) ונוסעת כמו קודם. בהדגמה העולם המדומה עונה במקום מערכת הקריאות של הגורם (`backend/field.py`): היחידה הפנויה הקרובה, אחרי כ-2.5 שניות. גורם בלי יחידות שעוקבים אחריהן (חברת החשמל, מערך הסייבר) רק מאשר קבלה. הדרך הישנה עדיין עובדת: `POST /tasks` עם `suggestion_id` ו-`resource_id` שולח יחידה ישירות.
 3. הסטטוס מתקדם ב-`PATCH /tasks/{id}`: `in_progress`, ואז `done`.
 4. כשמשימה עם `action` מגיעה ל-`done`, הפעולה נכנסת לתוקף: השירות מסומן `protected`, התחזית מחושבת מחדש, ב-`timeline` נוספת שורת `forecast_cleared`, והמשאב עובר ל-`in_use`. משימה בלי `action` שמסתיימת משחררת את המשאב.
 
@@ -247,7 +250,8 @@ ws.onmessage = (msg) => {
 | Timeline | `timeline[]` לפי `seq`: דיווחים, קישורים בין אירועים, תחזיות ומשימות |
 | תקריות | `incidents[]`: `label`, `event_ids`, `explanation`; מה מחובר ולמה: `links[].why` ו-`kept_apart` (החשבון של המודל) |
 | תחזית | `forecast[].text`, `within_minutes` |
-| לוח משימות ומשאבים | `suggested_tasks[]` (ממתינות לאישור), `tasks[]`, `resources[]` |
+| לוח משימות ומשאבים | `suggested_tasks[]` (מה להעביר ולמי), `tasks[]` (`forward` = הועבר ולמי, `ack` = מה הגורם ענה), `resources[]` |
+| מה צפוי לקרות | `forecast[]` לפי `within_minutes`: השירות, מתי, `chain` (דרך אילו שירותים), `confidence` |
 | תדריך ה-AI | `GET /briefing`. לקרוא שוב אחרי כל הודעה ב-`/live`. `headline` היא שורת הסיכום: המצב בכמה מילים, ו"מומלץ קודם (Q1): ..." שהיא אותה המלצה שה-AI נתן לתקרית הדחופה ביותר; `pending: true` = המודל עוד כותב, מוצג בינתיים תדריך הגיבוי. |
 | מה עושים בתקרית | `GET /incidents/{id}/advice`: מה לעשות עכשיו. `options[0]` היא ההמלצה (`title`, `why`, `steps`, `procedure`, `resource_type`, ו-`suggestion_id`: המשימה מ-`suggested_tasks` שמבצעת אותה, או `null`); `options[1]` אם יש, החלופה (גם ב-`alternative`); `caution`; `conflicts` (משימה בתקרית שלא נשארה לה יחידה פנויה). אישור: עם `suggestion_id`, `POST /tasks` עם `suggestion_id`; בלי, `POST /tasks` עם `title`. השרת כותב מראש את ההמלצות לתקריות הדחופות, אז בדרך כלל התשובה מיידית; אחרת כמה שניות. |
 | שאלה לעוזר | `POST /ask` עם `{"question": "..."}` (עד 300 תווים). תשובה: `answer`, `event_ids`, `procedures`, `source` (`ai`, או `none` כשאין מודל או שהתשובה לא עברה את הבדיקה). 5 עד 30 שניות. |

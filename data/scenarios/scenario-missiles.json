@@ -12,7 +12,137 @@
     "population": 215000
   },
   "map": "maps/beersheva.json",
+  "attack": {
+    "about": "Read by the 3D simulator only (frontend/src/simulator/missiles.js): the salvo, the splitting missiles, the Iron Dome batteries and the cyber attack on the power grid (cyber_power). Seconds and metres. The same seed plays the same salvo; the simulator's 'new salvo' button takes the next seed.",
+    "start": "2026-12-02T21:30:00+02:00",
+    "seed": 19,
+    "calm_s": 3,
+    "approach_s": 90,
+    "salvo": {
+      "missiles": 10,
+      "splitting": 3,
+      "window_s": 14,
+      "from_bearing_deg": 84,
+      "bearing_spread_deg": 14,
+      "entry_altitude_m": 26000,
+      "entry_range_m": 22000,
+      "flight_s": [
+        18,
+        22
+      ],
+      "aim_sigma_m": 900,
+      "aim": [
+        {
+          "name": "מרכז העיר",
+          "lat": 31.2457,
+          "lng": 34.7999,
+          "weight": 3
+        },
+        {
+          "name": "שכונה ב׳",
+          "lat": 31.2553,
+          "lng": 34.7921,
+          "weight": 2
+        },
+        {
+          "name": "רמות",
+          "lat": 31.2712,
+          "lng": 34.8114,
+          "weight": 1
+        }
+      ]
+    },
+    "splitting": {
+      "split_altitude_m": [
+        7800,
+        9200
+      ],
+      "submunitions": [
+        8,
+        12
+      ],
+      "spread_mps": [
+        25,
+        70
+      ],
+      "terminal_mps": 240,
+      "dud_rate": 0.12
+    },
+    "iron_dome": {
+      "batteries": [
+        {
+          "id": "B1",
+          "name": "סוללה מזרחית",
+          "lat": 31.25451,
+          "lng": 34.83018,
+          "launchers": 3,
+          "rounds_per_launcher": 4,
+          "spare_rounds": 4
+        },
+        {
+          "id": "B2",
+          "name": "סוללה צפונית",
+          "lat": 31.28165,
+          "lng": 34.7976,
+          "launchers": 3,
+          "rounds_per_launcher": 4,
+          "spare_rounds": 4
+        },
+        {
+          "id": "B3",
+          "name": "סוללה דרומית",
+          "lat": 31.22737,
+          "lng": 34.79971,
+          "launchers": 3,
+          "rounds_per_launcher": 4,
+          "spare_rounds": 4
+        }
+      ],
+      "reload_s": 40,
+      "launch_interval_s": 1.2,
+      "interceptor_speed_mps": 950,
+      "boost_s": 2,
+      "min_intercept_altitude_m": 1200,
+      "max_intercept_altitude_m": 7500,
+      "max_range_m": 8500,
+      "detect_delay_s": 0.8,
+      "decide_delay_s": 1.2,
+      "kill_probability": {
+        "warhead": 0.62,
+        "bus": 0.62,
+        "submunition": 0.8
+      },
+      "interceptors_per_threat": {
+        "warhead": 2,
+        "bus": 2,
+        "submunition": 1
+      },
+      "preferred_intercept_altitude_m": [
+        3200,
+        7000
+      ],
+      "defended_radius_m": 150
+    },
+    "cyber_power": {
+      "about": "A cyber attack on the electric company's control system during the salvo (frontend/src/simulator/blackout.js): disconnect commands to the substations, half of the city goes dark. at_s: scenario seconds after the alert (auto), or the simulator's HUD button. dark_half: east | west | north | south (east: map x > 0).",
+      "auto": true,
+      "at_s": 96,
+      "dark_half": "east",
+      "target": "svc-power-scada",
+      "substations": [
+        "svc-power-sub-d",
+        "svc-power-sub-n"
+      ]
+    }
+  },
   "services": [
+    {
+      "id": "svc-power-scada",
+      "name": "מערכת הבקרה של חברת החשמל — מחוז דרום",
+      "criticality": 5,
+      "population_served": 215000,
+      "note": "SCADA: השליטה מרחוק בתחנות המשנה. אין לה מיקום בעיר"
+    },
     {
       "id": "svc-hotline",
       "name": "מוקד 106 (עיריית באר שבע)",
@@ -70,6 +200,17 @@
       }
     },
     {
+      "id": "svc-power-sub-n",
+      "name": "תחנת המשנה הצפונית",
+      "criticality": 5,
+      "population_served": 70000,
+      "location": {
+        "lat": 31.2671,
+        "lng": 34.8008,
+        "area": "שכונה ד"
+      }
+    },
+    {
       "id": "svc-water-pump-d",
       "name": "תחנת שאיבה — רמות",
       "criticality": 5,
@@ -121,6 +262,43 @@
       "impact": 0.5,
       "delay_min": 10,
       "note": "אמבולנסים מגיעים לסורוקה דרך שד׳ רגר"
+    },
+    {
+      "from": "svc-power-scada",
+      "to": "svc-power-sub-d",
+      "impact": 1.0,
+      "delay_min": 0,
+      "note": "פקודות ניתוק מרחוק מנתקות את התחנה מיד"
+    },
+    {
+      "from": "svc-power-scada",
+      "to": "svc-power-sub-n",
+      "impact": 1.0,
+      "delay_min": 0,
+      "note": "פקודות ניתוק מרחוק מנתקות את התחנה מיד"
+    },
+    {
+      "from": "svc-power-sub-n",
+      "to": "svc-cellular",
+      "impact": 0.6,
+      "delay_min": 0,
+      "backup_min": 45,
+      "note": "אנטנות במזרח העיר על סוללות לכ-45 דקות"
+    },
+    {
+      "from": "svc-power-sub-n",
+      "to": "svc-road-soroka",
+      "impact": 0.5,
+      "delay_min": 0,
+      "note": "רמזורים כבויים בצמתים בדרך לסורוקה"
+    },
+    {
+      "from": "svc-power-sub-n",
+      "to": "svc-public-alerts",
+      "impact": 0.6,
+      "delay_min": 0,
+      "backup_min": 40,
+      "note": "צופרים ומערכת ההודעות על גיבוי של כ-40 דקות"
     }
   ],
   "resources": [

@@ -483,6 +483,10 @@
           ],
           "residents_protected": 210000,
           "harm_avoided_pct": 55
+        },
+        "agency": {
+          "id": "logistics",
+          "name": "אגף הלוגיסטיקה בעירייה"
         }
       },
       {
@@ -497,7 +501,11 @@
         "suggested_resource_name": "צוות מערכות מידע",
         "resource_type": "it_team",
         "action": null,
-        "impact": null
+        "impact": null,
+        "agency": {
+          "id": "it",
+          "name": "אגף המחשוב בעירייה"
+        }
       },
       {
         "id": "network-check:INC-E1",
@@ -511,7 +519,11 @@
         "suggested_resource_name": "צוות שטח 2",
         "resource_type": "field_team",
         "action": null,
-        "impact": null
+        "impact": null,
+        "agency": {
+          "id": "engineering",
+          "name": "אגף ההנדסה בעירייה"
+        }
       }
     ],
     "tasks": [],
@@ -575,6 +587,86 @@
         "status": "available"
       }
     ],
+    "agencies": [
+      {
+        "id": "police",
+        "name": "משטרה",
+        "desk": "מוקד המשטרה",
+        "resource_types": [
+          "security_patrol"
+        ]
+      },
+      {
+        "id": "mda",
+        "name": "מד״א",
+        "desk": "מוקד מד״א",
+        "resource_types": [
+          "ambulance"
+        ]
+      },
+      {
+        "id": "fire",
+        "name": "כבאות והצלה",
+        "desk": "מוקד כבאות והצלה",
+        "resource_types": [
+          "fire_team"
+        ]
+      },
+      {
+        "id": "hfc",
+        "name": "פיקוד העורף",
+        "desk": "חמ״ל פיקוד העורף",
+        "resource_types": [
+          "search_rescue"
+        ]
+      },
+      {
+        "id": "iec",
+        "name": "חברת החשמל",
+        "desk": "מוקד חברת החשמל",
+        "resource_types": []
+      },
+      {
+        "id": "cyber",
+        "name": "מערך הסייבר הלאומי",
+        "desk": "מרכז הסייבר הלאומי (119)",
+        "resource_types": []
+      },
+      {
+        "id": "engineering",
+        "name": "אגף ההנדסה בעירייה",
+        "desk": "אגף ההנדסה",
+        "resource_types": [
+          "engineer",
+          "field_team"
+        ]
+      },
+      {
+        "id": "spokesperson",
+        "name": "דוברות העירייה",
+        "desk": "דוברות העירייה",
+        "resource_types": [
+          "communications"
+        ]
+      },
+      {
+        "id": "it",
+        "name": "אגף המחשוב בעירייה",
+        "desk": "אגף המחשוב",
+        "resource_types": [
+          "it_team"
+        ]
+      },
+      {
+        "id": "logistics",
+        "name": "אגף הלוגיסטיקה בעירייה",
+        "desk": "אגף הלוגיסטיקה",
+        "resource_types": [
+          "generator",
+          "backup_facility"
+        ]
+      }
+    ],
     "timeline": [
       {
         "seq": 1,
@@ -627,10 +719,10 @@
       }
     ],
     "field_reports": [],
-    "server_ms": 1796198300122,
+    "server_ms": 1796204586481,
     "clock": {
       "latest": "2026-12-03T10:19:00+02:00",
-      "server_ms": 1796198300122
+      "server_ms": 1796204586481
     },
     "summary": {
       "events": 2,
@@ -646,7 +738,8 @@
       "enabled": false,
       "model": null,
       "writing": null,
-      "last_seconds": null
+      "last_seconds": null,
+      "picks": {}
     }
   }
 }

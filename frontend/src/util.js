@@ -66,6 +66,14 @@ export const LINK_KIND = { duplicate: 'אותו דיווח', related: 'קשור'
 
 export const clock = (iso) => (iso ? iso.slice(11, 16) : '—')
 export const pct = (x) => `${Math.round((x || 0) * 100)}%`
+// the body a report goes to for this kind of unit (state.agencies, backend/agencies.json)
+export const agencyForType = (state, type) => (state.agencies || []).find((a) => (a.resource_types || []).includes(type)) || null
+// minutes from a stamped time to the time of the latest information received (the product's clock)
+export function minutesSince(state, ts) {
+  const now = Date.parse(state.clock?.latest || state.generated_at || '')
+  const then = Date.parse(ts || '')
+  return Number.isFinite(now) && Number.isFinite(then) ? Math.max(0, Math.round((now - then) / 60000)) : null
+}
 export const num = (n) => (n == null ? '—' : Number(n).toLocaleString('he-IL'))
 export const minutes = (m, likely) => (likely || m <= 0 ? 'כנראה כבר נפגע' : `בתוך ~${Math.round(m)} דק׳`)
 // the same, as a badge on the map and in lists

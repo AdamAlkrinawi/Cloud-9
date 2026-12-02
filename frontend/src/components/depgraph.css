@@ -1,0 +1,4 @@
+/* the dependency graph: a panel over the map (inside .mapwrap), never over the card or the inbox */
+.depgraph { position: absolute; z-index: 650; top: 12px; inset-inline: 12px; max-height: calc(100% - 64px); display: flex; flex-direction: column; overflow: hidden; border-radius: 10px; }
+.depgraph__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.depgraph__head h3 { margin: 0; font-size: 15px; font-weight: 600; }

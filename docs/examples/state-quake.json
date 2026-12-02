@@ -2130,7 +2130,11 @@
       "suggested_resource_name": "צוות כבאות — תחנה מרכזית",
       "resource_type": "fire_team",
       "action": null,
-      "impact": null
+      "impact": null,
+      "agency": {
+        "id": "fire",
+        "name": "כבאות והצלה"
+      }
     },
     {
       "id": "rescue-collapse:INC-Q2",
@@ -2146,7 +2150,11 @@
       "suggested_resource_name": "פלוגת חילוץ — פיקוד העורף",
       "resource_type": "search_rescue",
       "action": null,
-      "impact": null
+      "impact": null,
+      "agency": {
+        "id": "hfc",
+        "name": "פיקוד העורף"
+      }
     },
     {
       "id": "mass-casualty:INC-Q9",
@@ -2160,7 +2168,11 @@
       "suggested_resource_name": "צוות מד״א 2",
       "resource_type": "ambulance",
       "action": null,
-      "impact": null
+      "impact": null,
+      "agency": {
+        "id": "mda",
+        "name": "מד״א"
+      }
     },
     {
       "id": "rescue-collapse:INC-Q13",
@@ -2174,7 +2186,11 @@
       "suggested_resource_name": null,
       "resource_type": "search_rescue",
       "action": null,
-      "impact": null
+      "impact": null,
+      "agency": {
+        "id": "hfc",
+        "name": "פיקוד העורף"
+      }
     },
     {
       "id": "generator-pump-d:svc-water-pump-d",
@@ -2198,6 +2214,10 @@
         ],
         "residents_protected": 30000,
         "harm_avoided_pct": 8
+      },
+      "agency": {
+        "id": "logistics",
+        "name": "אגף הלוגיסטיקה בעירייה"
       }
     },
     {
@@ -2222,6 +2242,10 @@
         ],
         "residents_protected": 215000,
         "harm_avoided_pct": 25
+      },
+      "agency": {
+        "id": "logistics",
+        "name": "אגף הלוגיסטיקה בעירייה"
       }
     },
     {
@@ -2245,6 +2269,10 @@
         ],
         "residents_protected": 100000,
         "harm_avoided_pct": 11
+      },
+      "agency": {
+        "id": "engineering",
+        "name": "אגף ההנדסה בעירייה"
       }
     },
     {
@@ -2259,7 +2287,11 @@
       "suggested_resource_name": "דוברות העירייה",
       "resource_type": "communications",
       "action": null,
-      "impact": null
+      "impact": null,
+      "agency": {
+        "id": "spokesperson",
+        "name": "דוברות העירייה"
+      }
     },
     {
       "id": "quake-public-guidance:INC-Q1",
@@ -2273,7 +2305,29 @@
       "suggested_resource_name": null,
       "resource_type": "communications",
       "action": null,
-      "impact": null
+      "impact": null,
+      "agency": {
+        "id": "spokesperson",
+        "name": "דוברות העירייה"
+      }
+    },
+    {
+      "id": "blackout-guidance:INC-Q7",
+      "title": "הנחיה לתושבים בלי חשמל: להישאר במרחב המוגן, לא להשתמש במעליות, לחסוך בסוללה",
+      "priority": "high",
+      "event_ids": [
+        "Q7"
+      ],
+      "reason": "תחנת המשנה המזרחית נפלה — הפסקת חשמל ברמות ובשכונה ג׳ (ציון 78)",
+      "suggested_resource_id": null,
+      "suggested_resource_name": null,
+      "resource_type": "communications",
+      "action": null,
+      "impact": null,
+      "agency": {
+        "id": "spokesperson",
+        "name": "דוברות העירייה"
+      }
     },
     {
       "id": "network-check:INC-Q8",
@@ -2287,7 +2341,11 @@
       "suggested_resource_name": null,
       "resource_type": "field_team",
       "action": null,
-      "impact": null
+      "impact": null,
+      "agency": {
+        "id": "engineering",
+        "name": "אגף ההנדסה בעירייה"
+      }
     },
     {
       "id": "engineer-check:INC-Q12",
@@ -2301,7 +2359,11 @@
       "suggested_resource_name": "מהנדס קונסטרוקציה עירוני",
       "resource_type": "engineer",
       "action": null,
-      "impact": null
+      "impact": null,
+      "agency": {
+        "id": "engineering",
+        "name": "אגף ההנדסה בעירייה"
+      }
     }
   ],
   "tasks": [],
@@ -2460,6 +2522,86 @@
       "type": "communications",
       "name": "דוברות העירייה",
       "status": "available"
+    }
+  ],
+  "agencies": [
+    {
+      "id": "police",
+      "name": "משטרה",
+      "desk": "מוקד המשטרה",
+      "resource_types": [
+        "security_patrol"
+      ]
+    },
+    {
+      "id": "mda",
+      "name": "מד״א",
+      "desk": "מוקד מד״א",
+      "resource_types": [
+        "ambulance"
+      ]
+    },
+    {
+      "id": "fire",
+      "name": "כבאות והצלה",
+      "desk": "מוקד כבאות והצלה",
+      "resource_types": [
+        "fire_team"
+      ]
+    },
+    {
+      "id": "hfc",
+      "name": "פיקוד העורף",
+      "desk": "חמ״ל פיקוד העורף",
+      "resource_types": [
+        "search_rescue"
+      ]
+    },
+    {
+      "id": "iec",
+      "name": "חברת החשמל",
+      "desk": "מוקד חברת החשמל",
+      "resource_types": []
+    },
+    {
+      "id": "cyber",
+      "name": "מערך הסייבר הלאומי",
+      "desk": "מרכז הסייבר הלאומי (119)",
+      "resource_types": []
+    },
+    {
+      "id": "engineering",
+      "name": "אגף ההנדסה בעירייה",
+      "desk": "אגף ההנדסה",
+      "resource_types": [
+        "engineer",
+        "field_team"
+      ]
+    },
+    {
+      "id": "spokesperson",
+      "name": "דוברות העירייה",
+      "desk": "דוברות העירייה",
+      "resource_types": [
+        "communications"
+      ]
+    },
+    {
+      "id": "it",
+      "name": "אגף המחשוב בעירייה",
+      "desk": "אגף המחשוב",
+      "resource_types": [
+        "it_team"
+      ]
+    },
+    {
+      "id": "logistics",
+      "name": "אגף הלוגיסטיקה בעירייה",
+      "desk": "אגף הלוגיסטיקה",
+      "resource_types": [
+        "generator",
+        "backup_facility"
+      ]
     }
   ],
   "timeline": [
@@ -2667,16 +2809,16 @@
     }
   ],
   "field_reports": [],
-  "server_ms": 1796198300239,
+  "server_ms": 1796204586606,
   "clock": {
     "latest": "2026-12-03T11:43:50+02:00",
-    "server_ms": 1796198300239
+    "server_ms": 1796204586606
   },
   "summary": {
     "events": 13,
     "incidents": 9,
     "unassigned_critical_tasks": 8,
-    "pending_suggestions": 11,
+    "pending_suggestions": 12,
     "unverified_event_ids": [
       "Q11"
     ],
@@ -2688,6 +2830,7 @@
     "enabled": false,
     "model": null,
     "writing": null,
-    "last_seconds": null
+    "last_seconds": null,
+    "picks": {}
   }
 }

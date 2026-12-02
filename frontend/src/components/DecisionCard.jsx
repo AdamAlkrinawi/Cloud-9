@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { patch, post } from '../api'
 import { useAdvice, useElapsed } from '../hooks'
 import {
-  COMPONENT, FLAG, LEVEL_HE, PHASE, PHASE_ORDER, PRIORITY, RESOURCE_STATUS, RESOURCE_TYPE, SOURCE, TASK_STATUS,
-  clock, distinctCount, estimateDrive, etaText, howClassified, incidentLevel, isFree, isOpenTask, num, pct, positionAge, shortUnit,
+  COMPONENT, FLAG, LEVEL_HE, PHASE, PHASE_ORDER, PRIORITY, RESOURCE_TYPE, SOURCE, TASK_STATUS,
+  agencyForType, clock, distinctCount, etaText, howClassified, incidentLevel, isFree, isOpenTask, num, pct, positionAge, shortUnit,
 } from '../util'
 import Connections from './Connections'
 import { Icon, Spinner } from './icons'
@@ -49,20 +49,21 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
   const [picked, setPicked] = useState(null)
   const chosen = choices.find((c) => c.key === picked) || choices[0] || null
 
-  const [units, setUnits] = useState({})            // the unit the commander picked, per suggestion
-  const unitFor = (s) => (s.id in units ? units[s.id] : s.suggested_resource_id || '')
-  const fieldUnit = tasks.find((t) => isOpenTask(t) && t.resource_id)?.resource_id
-  const shownUnit = (chosen?.kind === 'suggestion' ? unitFor(chosen.s) : '') || fieldUnit || null
-  useEffect(() => { onUnit(shownUnit) }, [shownUnit]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the unit on the map is the one the body that got the report sent, once it answered
+  const fieldUnit = tasks.find((t) => isOpenTask(t) && t.resource_id)?.resource_id || null
+  useEffect(() => { onUnit(fieldUnit) }, [fieldUnit]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // who gets the report: the body of the prepared task, or for the AI's own words the body of the kind of unit it names
+  const agencyOf = (c) => (c?.kind === 'suggestion' ? c.s.agency : agencyForType(state, rec?.resource_type))
   const [busy, setBusy] = useState(false)
   const approve = async (c) => {
     setBusy(true)
+    const to = agencyOf(c)
     try {
       const t = c.kind === 'suggestion'
-        ? await post('/tasks', { suggestion_id: c.s.id, resource_id: unitFor(c.s) || null })
-        : await post('/tasks', { title: c.title, priority: lvl === 'critical' ? 'critical' : 'high', event_ids: inc.event_ids })
-      toast(`אושר ונשלח: ${t.title}`, 'ok')
+        ? await post('/tasks', to ? { suggestion_id: c.s.id, forward: true } : { suggestion_id: c.s.id, resource_id: c.s.suggested_resource_id || null })
+        : await post('/tasks', { title: c.title, priority: lvl === 'critical' ? 'critical' : 'high', event_ids: inc.event_ids, ...(to ? { forward: true, agency_id: to.id } : {}) })
+      toast(to ? `הועבר ל${to.name}: ${t.title}` : `אושר: ${t.title}`, 'ok')
       setPicked(null)
     } catch (e) { toast(e.message, 'warn') }
     setBusy(false)
@@ -75,7 +76,7 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
   const distinct = distinctCount(evs)
   const sources = [...new Set(evs.map((e) => SOURCE[e.source] || e.source))]
   const parts = Object.entries(lead?.risk?.components || {}).sort((a, b) => b[1] - a[1])
-  const chosenUnit = chosen?.kind === 'suggestion' ? state.resources.find((r) => r.id === unitFor(chosen.s)) : null
+  const chosenTo = agencyOf(chosen)
 
   return (
     <section className={`card glass card--${lvl}`} aria-label={`אירוע ${inc.id}`}>
@@ -147,24 +148,23 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
             <Recommendation advice={advice} loading={loading} error={error} writing={state.assistant?.writing === `advice:${inc.id}`} onPick={onPick} />
           </Step>
 
-          {/* 4. the commander decides: pick one of the choices, and who goes */}
-          <Step n={4} state={s4} label="ההחלטה שלך" big>
+          {/* 4. the commander decides what to forward, and to whom: the body that gets it sends its own unit */}
+          <Step n={4} state={s4} label="למי להעביר" big>
             {choices.length > 0 ? (
-              <div className="choices" role="radiogroup" aria-label="מה לעשות">
-                <p className="small">בחר מה לעשות ומי יוצא. {choices.length > 1 ? 'ה-AI סימן את ההמלצה שלו.' : ''}</p>
+              <div className="choices" role="radiogroup" aria-label="מה להעביר ולמי">
+                {choices.length > 1 && <p className="small">ה-AI סימן את ההמלצה שלו.</p>}
                 {choices.map((c, i) => (
-                  <Choice key={c.key} c={c} i={i} on={chosen === c} onPick={() => setPicked(c.key)} state={state} lead={lead}
-                    unit={c.kind === 'suggestion' ? unitFor(c.s) : ''} setUnit={(v) => setUnits((u) => ({ ...u, [c.s.id]: v }))} />
+                  <Choice key={c.key} c={c} i={i} on={chosen === c} onPick={() => setPicked(c.key)} to={agencyOf(c)} />
                 ))}
               </div>
             ) : tasks.length > 0
-              ? <p className="approved"><Icon name="check" /> אושר. אין עוד משימות שמחכות להחלטה באירוע הזה.</p>
+              ? <p className="approved"><Icon name="check" /> הועבר. אין עוד מה להעביר באירוע הזה.</p>
               : <p className="small">אין משימה מוכנה לאירוע הזה. {advice ? '' : 'ה-AI עוד כותב.'}</p>}
           </Step>
 
-          {/* 5. in the field: sent -> on the way -> arrived (you confirm) -> on scene -> done */}
-          <Step n={5} state={s5} label="ביצוע בשטח">
-            {!tasks.length && <p className="small muted">מתחיל אחרי האישור: היחידה יוצאת, ומיקומה מופיע על המפה.</p>}
+          {/* 5. forwarded -> the body answers with its unit -> on the way -> arrived (you confirm) -> on scene -> done */}
+          <Step n={5} state={s5} label="מעקב">
+            {!tasks.length && <p className="small muted">אחרי ההעברה: הגורם מאשר, שולח יחידה, והיא מופיעה על המפה.</p>}
             {tasks.map((t) => <TaskLine key={t.id} t={t} state={state} toast={toast} clockOffset={clockOffset} />)}
           </Step>
         </ol>
@@ -174,12 +174,11 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
       {chosen && (
         <footer className="card__act">
           <span className="card__act-what">
-            {chosen.ai ? 'המלצת ה-AI: ' : 'בחרת: '}{chosen.kind === 'suggestion' ? chosen.s.title : chosen.title}
-            {chosen.kind === 'suggestion' ? ` · ${chosenUnit ? shortUnit(chosenUnit.name) : 'בלי יחידה'}` : ''}
+            {chosen.ai ? 'המלצת ה-AI: ' : ''}{chosen.kind === 'suggestion' ? chosen.s.title : chosen.title}
           </span>
           <button type="button" className="btn btn--go btn--big" disabled={busy} onClick={() => approve(chosen)}>
             {busy ? <Spinner /> : <Icon name="check" />}
-            {chosen.kind === 'suggestion' ? (chosenUnit ? `אישור ושליחת ${shortUnit(chosenUnit.name)}` : 'אישור המשימה') : 'אישור ההמלצה כמשימה'}
+            {chosenTo ? `העברה ל${chosenTo.name}` : 'אישור המשימה'}
           </button>
         </footer>
       )}
@@ -200,14 +199,9 @@ function Step({ n, state, label, aside, big, children }) {
   )
 }
 
-// one thing the commander can decide: a prepared task (with the unit that goes), or the AI's own words
-function Choice({ c, i, on, onPick, state, lead, unit, setUnit }) {
+// one thing the commander can decide: a prepared task, or the AI's own words; and the body the report goes to
+function Choice({ c, i, on, onPick, to }) {
   const s = c.kind === 'suggestion' ? c.s : null
-  const pool = s ? state.resources.filter((r) => r.type === s.resource_type) : []
-  const busyWith = (r) => state.tasks.find((t) => t.resource_id === r.id && isOpenTask(t))
-  const drive = (r) => estimateDrive(r?.position || r?.location, lead?.location)    // from where it last reported
-  const picked = s ? state.resources.find((r) => r.id === unit) : null
-  const d = drive(picked)
   return (
     <div className={`choice${on ? ' is-on' : ''}`}>
       <button type="button" className="choice__pick" role="radio" aria-checked={on} onClick={onPick}>
@@ -219,33 +213,10 @@ function Choice({ c, i, on, onPick, state, lead, unit, setUnit }) {
             {s && <span className={`prio prio--${s.priority}`}>{PRIORITY[s.priority]}</span>}
           </span>
           <b className="choice__title">{s ? s.title : c.title}</b>
-          {s && (
-            <span className="choice__who">
-              {picked ? <>{shortUnit(picked.name)}{d ? ` · ~${d.minutes} דק׳ נסיעה · ${d.km} ק״מ` : ''}</> : `אין ${RESOURCE_TYPE[s.resource_type] || 'יחידה'} פנויה`}
-            </span>
-          )}
-          {!s && <span className="choice__who">משימה חדשה; יחידה משבצים אחרי האישור</span>}
-          {s?.impact && <span className="choice__who">מונע כ-{s.impact.harm_avoided_pct}% מהפגיעה הצפויה, {num(s.impact.residents_protected)} תושבים</span>}
+          <span className="choice__who">{to ? <>אל: <b>{to.name}</b></> : 'משימה פנימית'}</span>
+          {s?.impact && <span className="choice__who">מונע כ-{s.impact.harm_avoided_pct}% מהפגיעה הצפויה · {num(s.impact.residents_protected)} תושבים</span>}
         </span>
       </button>
-      {on && s && pool.length > 0 && (
-        <label className="unitpick">
-          <span>מי יוצא</span>
-          <select value={unit} onChange={(e) => setUnit(e.target.value)}>
-            <option value="">בלי יחידה (לשבץ אחר כך)</option>
-            {[...pool].sort((a, b) => (drive(a)?.minutes ?? 99) - (drive(b)?.minutes ?? 99)).map((r) => {
-              const other = busyWith(r)
-              const dd = drive(r)
-              return (
-                <option key={r.id} value={r.id} disabled={!!other}>
-                  {r.name}{dd ? ` · ~${dd.minutes} דק׳` : ''} · {other ? `במשימה ${other.id}` : RESOURCE_STATUS[r.status]?.he || r.status}
-                </option>
-              )
-            })}
-          </select>
-        </label>
-      )}
-      {on && s && !s.suggested_resource_id && <p className="warnline">כל יחידות ה{RESOURCE_TYPE[s.resource_type] || 'סוג הזה'} מוצעות למשימות אחרות או כבר בשטח. ההחלטה בין האתרים שלך.</p>}
     </div>
   )
 }
@@ -309,12 +280,17 @@ function TaskLine({ t, state, toast, clockOffset }) {
   const left = f?.phase === 'en_route' ? f.eta_left_minutes : null       // from its last reported position
   const age = positionAge(res, clockOffset)
   const radio = (f?.updates || []).filter((u) => u.text && u.report_id).slice(-3)
+  const fw = t.forward
+  const status = t.status === 'done' || t.status === 'cancelled' ? TASK_STATUS[t.status]
+    : fw && !fw.ack ? 'ממתין לאישור קבלה' : fw && !t.resource_id ? 'בתור אצל הגורם' : TASK_STATUS[t.status] || t.status
   return (
     <div className="task">
       <div className="task__head">
-        <b>{res ? shortUnit(res.name) : 'אין יחידה'} · {t.title}</b>
-        <span className={`task__status${t.status === 'done' ? ' task__status--done' : ''}`}>{TASK_STATUS[t.status] || t.status}</span>
+        <b>{fw ? `${fw.agency}${res ? ` · ${shortUnit(res.name)}` : ''}` : res ? shortUnit(res.name) : 'אין יחידה'} · {t.title}</b>
+        <span className={`task__status${t.status === 'done' ? ' task__status--done' : ''}`}>{status}</span>
       </div>
+      {fw && <div className="task__who">הועבר ל{fw.agency}{fw.sent_at ? ` ב-${clock(fw.sent_at)}` : ''}</div>}
+      {fw?.ack?.text && <p className="radioline"><span>"{fw.ack.text}"</span><small>אישור קבלה{fw.ack.time ? ` · ${clock(fw.ack.time)}` : ''}</small></p>}
       {f && (
         <ol className="track" aria-label="איפה היחידה">
           {TRACK.map(([key, label], i) => (
@@ -341,13 +317,13 @@ function TaskLine({ t, state, toast, clockOffset }) {
             <button type="button" className="btn btn--sm btn--go" onClick={() => arrival(true)}><Icon name="check" size={15} /> הם במקום</button>
             <button type="button" className="btn btn--sm" onClick={() => arrival(false)}>עוד לא</button>
           </>}
-          {!t.resource_id && (
+          {!t.resource_id && !fw && (
             <select value="" aria-label="שיבוץ יחידה" onChange={(e) => e.target.value && upd({ resource_id: e.target.value })}>
               <option value="">שיבוץ יחידה…</option>
               {state.resources.filter(isFree).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
           )}
-          {(f?.phase === 'on_scene' || !f) && <button type="button" className="btn btn--sm" onClick={() => upd({ status: 'done' })}>בוצע</button>}
+          {(f?.phase === 'on_scene' || (!f && (!fw || fw.ack))) && <button type="button" className="btn btn--sm" onClick={() => upd({ status: 'done' })}>בוצע</button>}
         </div>
       )}
     </div>
@@ -366,8 +342,8 @@ function EmptyCard({ state, onStart }) {
           <li>נקודה על המפה, ברגע שהדיווח נכנס</li>
           <li>ה-ML מאחד דיווחים על אותו אירוע ונותן ציון סיכון</li>
           <li>ה-AI המקומי קורא את הנהלים ואומר מה לעשות</li>
-          <li>אתה בוחר ומאשר, ויחידה יוצאת</li>
-          <li>היחידה על המפה בדרך, מדווחת בקשר, ואתה מאשר שהגיעה</li>
+          <li>אתה מעביר את הדיווח לגורם המטפל (משטרה, מד״א, כבאות...)</li>
+          <li>הגורם שולח יחידה: היא על המפה, מדווחת בקשר, ואתה מאשר שהגיעה</li>
         </ol>
         {onStart ? (
           <>
