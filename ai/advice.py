@@ -175,10 +175,12 @@ incident commander. The system chose the FIRST action for this incident by a fix
 You get FACTS (JSON from the live state) and PROCEDURES (draft playbooks with ids like PB-12).
 
 Return JSON:
-- why: one Hebrew sentence, under 25 words, from FACTS: who is at risk, how many (a number from FACTS when it has
-  one), where, and what the chosen action prevents. Concrete, like a line in the duty officer's log. Never generic
-  phrases such as "אנשים נמצאים בסכנת חיים" or "בעיה קריטית". Correct Hebrew agreement in gender and number
-  (שתי נפילות, המערכת נותקה, הפצועים פונו).
+- why: one Hebrew sentence, under 20 words, from FACTS only: who is at risk, how many (a number from FACTS when it
+  has one) and where: the fact that makes the chosen action come first. Concrete, like a line in the duty officer's
+  log. Never generic phrases such as "אנשים נמצאים בסכנת חיים" or "בעיה קריטית". Residents a service failure affects
+  are תושבים; only
+  people FACTS reports as injured are פצועים or נפגעים. Correct Hebrew: verbs, adjectives and numbers agree with
+  their noun in gender and number.
 - procedure: the id of the procedure FACTS.chosen follows (one of PROCEDURES).
 - message: if FACTS.chosen.forward_to is set, one Hebrew sentence under 30 words addressed to that body: what
   happened, where, and what is asked of it; otherwise "".
