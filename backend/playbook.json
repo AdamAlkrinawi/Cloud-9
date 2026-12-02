@@ -1,5 +1,5 @@
 {
-  "_comment": "Which task to suggest in which situation. A rule fires on an event category (optionally with min_severity and keywords that must appear in the report) or on a service status (at_risk = only forecast so far). Edit freely; the content expert should review it. life_rank: the life-first order (1 = most life-critical): the system picks the first action of an incident by it, and the AI only explains it. life_kind: life (people in danger now), lifeline (a service that keeps people alive), other. life_why: the reason, shown to the commander. A content expert should review it.",
+  "_comment": "Which task to suggest in which situation. A rule fires on an event category (optionally with min_severity and keywords that must appear in the report) or on a service status (at_risk = only forecast so far). Edit freely; the content expert should review it. life_rank: the life-first order (1 = most life-critical): the system picks the first action of an incident by it, and the AI only explains it. life_kind: life (people in danger now), lifeline (a service that keeps people alive), other. life_why: the reason, shown to the commander. A content expert should review it. alt_agencies: other bodies that can do the same job (ids of backend/agencies.json); the console offers them as alternatives to the recommended body. Also for the content expert to review.",
   "rules": [
     {
       "id": "shelter-guidance",
@@ -18,7 +18,10 @@
       "priority": "critical",
       "life_rank": 9,
       "life_kind": "life",
-      "life_why": "יש התרעה פעילה: אנשים צריכים להיות במרחב המוגן עכשיו."
+      "life_why": "יש התרעה פעילה: אנשים צריכים להיות במרחב המוגן עכשיו.",
+      "alt_agencies": [
+        "hfc"
+      ]
     },
     {
       "id": "uxo-sapper",
@@ -60,7 +63,10 @@
       "priority": "critical",
       "life_rank": 5,
       "life_kind": "life",
-      "life_why": "אירוע ביטחוני חמור במקום שיש בו אנשים: להרחיק אותם."
+      "life_why": "אירוע ביטחוני חמור במקום שיש בו אנשים: להרחיק אותם.",
+      "alt_agencies": [
+        "hfc"
+      ]
     },
     {
       "id": "rescue-collapse",
@@ -79,7 +85,10 @@
       "priority": "critical",
       "life_rank": 1,
       "life_kind": "life",
-      "life_why": "אנשים לכודים מתחת להריסות: סיכויי ההישרדות יורדים בכל שעה, ורק יחידת חילוץ מגיעה אליהם."
+      "life_why": "אנשים לכודים מתחת להריסות: סיכויי ההישרדות יורדים בכל שעה, ורק יחידת חילוץ מגיעה אליהם.",
+      "alt_agencies": [
+        "fire"
+      ]
     },
     {
       "id": "fire-gas",
@@ -138,7 +147,10 @@
       "priority": "high",
       "life_rank": 7,
       "life_kind": "life",
-      "life_why": "זירת פגיעה עוד יכולה לבעור או לקרוס: להרחיק סקרנים ולשמור ציר פתוח לכוחות ההצלה."
+      "life_why": "זירת פגיעה עוד יכולה לבעור או לקרוס: להרחיק סקרנים ולשמור ציר פתוח לכוחות ההצלה.",
+      "alt_agencies": [
+        "hfc"
+      ]
     },
     {
       "id": "cyber-power",
@@ -155,7 +167,10 @@
       "priority": "critical",
       "life_rank": 20,
       "life_kind": "other",
-      "life_why": "להעביר את המתקפה על הרשת למערך הסייבר: זה עוצר את הגורם, אבל מי שכבר בסכנה קודם."
+      "life_why": "להעביר את המתקפה על הרשת למערך הסייבר: זה עוצר את הגורם, אבל מי שכבר בסכנה קודם.",
+      "alt_agencies": [
+        "iec"
+      ]
     },
     {
       "id": "hospital-power",
@@ -170,7 +185,10 @@
       "priority": "critical",
       "life_rank": 11,
       "life_kind": "lifeline",
-      "life_why": "בית החולים על גנרטורים, חירום בלבד: חיי המטופלים תלויים בהם."
+      "life_why": "בית החולים על גנרטורים, חירום בלבד: חיי המטופלים תלויים בהם.",
+      "alt_agencies": [
+        "logistics"
+      ]
     },
     {
       "id": "elevator-rescue",
@@ -186,7 +204,10 @@
       "priority": "high",
       "life_rank": 6,
       "life_kind": "life",
-      "life_why": "אנשים תקועים במעליות בהפסקת חשמל: חום, פאניקה ומצבים רפואיים."
+      "life_why": "אנשים תקועים במעליות בהפסקת חשמל: חום, פאניקה ומצבים רפואיים.",
+      "alt_agencies": [
+        "hfc"
+      ]
     },
     {
       "id": "dark-junctions",
@@ -201,7 +222,10 @@
       "priority": "high",
       "life_rank": 18,
       "life_kind": "other",
-      "life_why": "צמתים בלי רמזורים: סכנת תאונות ואמבולנסים איטיים יותר, אבל אף אחד לא נפגע עדיין."
+      "life_why": "צמתים בלי רמזורים: סכנת תאונות ואמבולנסים איטיים יותר, אבל אף אחד לא נפגע עדיין.",
+      "alt_agencies": [
+        "engineering"
+      ]
     },
     {
       "id": "blackout-guidance",
@@ -216,7 +240,10 @@
       "priority": "high",
       "life_rank": 17,
       "life_kind": "other",
-      "life_why": "הנחיה לתושבים בלי חשמל: חשובה, אבל אין התרעה פעילה ואף אחד לא דווח בסכנה."
+      "life_why": "הנחיה לתושבים בלי חשמל: חשובה, אבל אין התרעה פעילה ואף אחד לא דווח בסכנה.",
+      "alt_agencies": [
+        "hfc"
+      ]
     },
     {
       "id": "site-check-power",
@@ -244,7 +271,10 @@
       "priority": "high",
       "life_rank": 16,
       "life_kind": "lifeline",
-      "life_why": "נפילה ליד אתר מים: לבדוק אותו לפני שהבתים שהוא מספק יישארו בלי מים."
+      "life_why": "נפילה ליד אתר מים: לבדוק אותו לפני שהבתים שהוא מספק יישארו בלי מים.",
+      "alt_agencies": [
+        "engineering"
+      ]
     },
     {
       "id": "hotline-backup",
@@ -265,7 +295,10 @@
       },
       "life_rank": 13,
       "life_kind": "lifeline",
-      "life_why": "התושבים לא מגיעים למוקד: מי שבסכנה לא יכול לבקש עזרה."
+      "life_why": "התושבים לא מגיעים למוקד: מי שבסכנה לא יכול לבקש עזרה.",
+      "alt_agencies": [
+        "it"
+      ]
     },
     {
       "id": "deny-fake",
@@ -298,7 +331,10 @@
       },
       "life_rank": 14,
       "life_kind": "lifeline",
-      "life_why": "תחנת השאיבה מאבדת חשמל: אלפי בתים בלי מים בתוך שעה."
+      "life_why": "תחנת השאיבה מאבדת חשמל: אלפי בתים בלי מים בתוך שעה.",
+      "alt_agencies": [
+        "water"
+      ]
     },
     {
       "id": "clear-road",
@@ -318,7 +354,10 @@
       },
       "life_rank": 12,
       "life_kind": "lifeline",
-      "life_why": "הציר לבית החולים חסום: אמבולנסים לא מגיעים לחדר המיון."
+      "life_why": "הציר לבית החולים חסום: אמבולנסים לא מגיעים לחדר המיון.",
+      "alt_agencies": [
+        "hfc"
+      ]
     },
     {
       "id": "contain-cyber",
@@ -334,7 +373,10 @@
       "priority": "critical",
       "life_rank": 21,
       "life_kind": "other",
-      "life_why": "לבודד את המערכת המותקפת עם ה-SOC: זה עוצר את ההתפשטות, אבל חיים לא תלויים בדקות הקרובות."
+      "life_why": "לבודד את המערכת המותקפת עם ה-SOC: זה עוצר את ההתפשטות, אבל חיים לא תלויים בדקות הקרובות.",
+      "alt_agencies": [
+        "cyber"
+      ]
     },
     {
       "id": "engineer-check",
@@ -349,7 +391,10 @@
       "priority": "high",
       "life_rank": 19,
       "life_kind": "other",
-      "life_why": "האנשים כבר מחוץ לבניין הסדוק: הבדיקה קובעת מתי יחזרו."
+      "life_why": "האנשים כבר מחוץ לבניין הסדוק: הבדיקה קובעת מתי יחזרו.",
+      "alt_agencies": [
+        "hfc"
+      ]
     },
     {
       "id": "quake-public-guidance",
@@ -365,7 +410,10 @@
       "priority": "high",
       "life_rank": 10,
       "life_kind": "life",
-      "life_why": "צפויים רעשי משנה: אנשים צריכים להישאר מחוץ לבניינים פגועים."
+      "life_why": "צפויים רעשי משנה: אנשים צריכים להישאר מחוץ לבניינים פגועים.",
+      "alt_agencies": [
+        "hfc"
+      ]
     },
     {
       "id": "crowd-control",
@@ -377,7 +425,10 @@
       "priority": "high",
       "life_rank": 8,
       "life_kind": "life",
-      "life_why": "קהל צפוף הרבה מהרגיל יכול למחוץ אנשים ולחסום את היציאה."
+      "life_why": "קהל צפוף הרבה מהרגיל יכול למחוץ אנשים ולחסום את היציאה.",
+      "alt_agencies": [
+        "police"
+      ]
     },
     {
       "id": "network-check",
@@ -389,7 +440,10 @@
       "priority": "high",
       "life_rank": 23,
       "life_kind": "other",
-      "life_why": "בדיקת ציוד רשת בשטח: מחזירה שירות, אף אחד לא בסכנה ממנה."
+      "life_why": "בדיקת ציוד רשת בשטח: מחזירה שירות, אף אחד לא בסכנה ממנה.",
+      "alt_agencies": [
+        "it"
+      ]
     },
     {
       "id": "debris-check",
@@ -405,7 +459,10 @@
       "priority": "normal",
       "life_rank": 24,
       "life_kind": "other",
-      "life_why": "רסיסי יירוט פגעו ברכבים ואף אחד לא נפגע: לבדוק אחרי שהמשטרה תפנה את האזור."
+      "life_why": "רסיסי יירוט פגעו ברכבים ואף אחד לא נפגע: לבדוק אחרי שהמשטרה תפנה את האזור.",
+      "alt_agencies": [
+        "hfc"
+      ]
     }
   ]
 }

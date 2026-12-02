@@ -12,9 +12,21 @@ const FILTERS = [
 // (not verified, possibly fake, instructions aimed at the AI, a flood of identical posts), and whether the link
 // model put it together with other reports. A click opens its incident. Nothing here is ranked or filtered away
 // unless the commander picks a filter.
+const PRIO = { critical: 0, high: 1, normal: 2 }
+const lifeOrder = (a, b) => (a.life_rank ?? 99) - (b.life_rank ?? 99) || (PRIO[a.priority] ?? 3) - (PRIO[b.priority] ?? 3)
+
 export default function ReportsPanel({ state, current, onOpen }) {
   const [filter, setFilter] = useState('all')
   const incidents = Object.fromEntries(state.incidents.map((i) => [i.id, i]))
+  // per incident: the recommended body (life first) while something waits, else the body it went to
+  const route = {}
+  state.incidents.forEach((inc) => {
+    const mine = (x) => x.event_ids.some((id) => inc.event_ids.includes(id))
+    const next = state.suggested_tasks.filter(mine).sort(lifeOrder)[0]
+    const sent = state.tasks.find((t) => t.forward && mine(t))
+    route[inc.id] = next ? { to: next.agency?.name || null, task: next.title, waiting: true } : sent ? { to: sent.forward.agency, waiting: false } : null
+  })
+  const notes = state.assistant?.notes || {}
   const all = [...state.events].sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)))
   const flagged = (e) => (e.confidence?.flags || []).length > 0
   const counts = { all: all.length, urgent: all.filter((e) => URGENT.includes(eventLevel(e))).length, check: all.filter(flagged).length }
@@ -48,6 +60,16 @@ export default function ReportsPanel({ state, current, onOpen }) {
                   <span className="rep__meta">
                     <span className="num">{clock(e.timestamp)}</span> · {SOURCE[e.source] || e.source}{e.location?.area ? ` · ${e.location.area}` : ''} · <span className="num">{e.id}</span>
                   </span>
+                  {route[e.incident_id] && (
+                    <span className="rep__route">
+                      {route[e.incident_id].waiting
+                        ? <>להעביר ← <b>{route[e.incident_id].to || 'משימה פנימית'}</b></>
+                        : <>הועבר ← {route[e.incident_id].to}</>}
+                    </span>
+                  )}
+                  {inc?.lead_event_id === e.id && notes[inc.id] && (
+                    <span className="rep__ai" title="ההסבר של ה-AI המקומי, נבדק מול המצב"><i>AI</i>{notes[inc.id]}</span>
+                  )}
                   {(flags.length > 0 || e.duplicate_of?.length > 0 || others > 0) && (
                     <span className="rep__tags">
                       {flags.map((f) => <span key={f} className={`rtag rtag--${FLAG[f].tone}`}>{FLAG[f].he}</span>)}

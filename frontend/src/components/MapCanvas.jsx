@@ -42,12 +42,10 @@ const km = (a, b) => {
 }
 
 // what the floating card and rail cover, so a framed place is never hidden under them
-function padding(wide, fullMap, drawer) {
+function padding(wide, fullMap) {
   // full map mode: the compact list floats on the right (RTL start); keep framed places clear of it
   if (fullMap) return { paddingTopLeft: [80, 70], paddingBottomRight: [wide ? 330 : 60, 70] }
-  // the incident drawer opens over the right side of the map
-  if (drawer && wide) return { paddingTopLeft: [70, 70], paddingBottomRight: [500, 70] }
-  // the panels are docked beside the map, not over it: only keep the place off the edges
+  // the open incident is in the side column now, beside the map (not over it): only keep the place off the edges
   return wide ? { paddingTopLeft: [70, 90], paddingBottomRight: [70, 70] } : { paddingTopLeft: [40, 40], paddingBottomRight: [40, 40] }
 }
 
@@ -101,7 +99,7 @@ function placeUnit(u, offset) {
 export default function MapCanvas({
   state, incident, unitId, fresh, wide, onPick, clockOffset = 0,
   fullMap = false, onToggleFull, levels = LEVELS, onToggleLevel, flyKey = 0, drawerOpen = false,
-  pickMode = false, onMapPick, draftLocation = null, graphOpen = false, onGraph = null,
+  pickMode = false, onMapPick, draftLocation = null, graphOpen = false, onGraph = null, unitFocus = null,
 }) {
   // manual report: while picking, a click on the map sets the place (a temporary marker, not a report yet)
   const mapPick = useRef(null)
@@ -343,7 +341,7 @@ export default function MapCanvas({
       const phase = field?.phase || 'idle'
       const root = u.m.getElement()?.firstChild
       if (root) {
-        root.className = `unit unit--${phase}${unitId === r.id ? ' is-focus' : ''}${focus && task && task.event_ids.some((x) => focus.has(x)) ? ' is-mine' : ''}`
+        root.className = `unit unit--${phase}${unitId === r.id || unitFocus?.id === r.id ? ' is-focus' : ''}${focus && task && task.event_ids.some((x) => focus.has(x)) ? ' is-mine' : ''}`
       }
       u.m.setZIndexOffset(phase === 'idle' ? 5000 : 7000)
       u.line.setStyle({ opacity: phase === 'dispatched' ? 0.35 : 0.9 })
@@ -447,7 +445,7 @@ export default function MapCanvas({
         }).addTo(g.services)
       })
     }
-  }, [state, incident, unitId, fresh, mapData, ready, levels, forecastOn]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state, incident, unitId, unitFocus?.id, fresh, mapData, ready, levels, forecastOn]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------------------------------------------------------------- what the ML expects to be hit next, on the map
   useEffect(() => {
@@ -460,6 +458,16 @@ export default function MapCanvas({
     layer.place()
   }, [state, forecastOn, ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ---------------------------------------------------------------- a unit picked from the list: go to where it last reported
+  useEffect(() => {
+    const map = mapRef.current
+    const unit = unitFocus?.id ? (state.resources || []).find((r) => r.id === unitFocus.id) : null
+    const at = unit?.position || unit?.location
+    if (!map || !at) return
+    if (reducedMotion()) map.setView([at.lat, at.lng], Math.max(map.getZoom(), 16))
+    else map.flyTo([at.lat, at.lng], Math.max(map.getZoom(), 16), { duration: 0.8 })
+  }, [unitFocus?.key]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---------------------------------------------------------------- fly to the incident on the card
   useEffect(() => {
     const map = mapRef.current
@@ -471,7 +479,7 @@ export default function MapCanvas({
     const t = setTimeout(() => {
       map.invalidateSize()
       const b = L.latLngBounds(pts.map((p) => [p.lat, p.lng]))
-      const opts = { ...padding(wide, fullMap, drawerOpen), maxZoom: 16.25 }
+      const opts = { ...padding(wide, fullMap), maxZoom: 16.25 }
       if (reducedMotion()) map.fitBounds(b, { ...opts, animate: false })
       else map.flyToBounds(b, { ...opts, duration: 0.9 })
     }, 80)

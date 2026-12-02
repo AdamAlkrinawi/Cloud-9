@@ -192,6 +192,9 @@ class Store:
             # who the report goes to: the body named by the rule, else the one whose units do this
             a = self.agency(s.pop("agency_id", None), s.get("resource_type"))
             s["agency"] = {"id": a["id"], "name": a["name"]} if a else None
+            # other bodies that can do the same job: the console offers them as alternatives (POST /tasks agency_id)
+            alts = [self.agency(x) for x in s.pop("alt_agency_ids", [])]
+            s["alternatives"] = [{"id": x["id"], "name": x["name"]} for x in alts if x and (not a or x["id"] != a["id"])]
         return out
 
     def create_task(self, data: dict) -> dict:

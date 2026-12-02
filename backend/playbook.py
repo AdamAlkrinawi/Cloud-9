@@ -143,6 +143,7 @@ def suggest(state: dict, resources: Dict[str, dict], tasks: List[dict], what_if=
             "action": rule.get("action"),
             "impact": None,
             "agency_id": rule.get("agency"),       # the store turns it into `agency` (who the report goes to)
+            "alt_agency_ids": rule.get("alt_agencies") or [],   # and these into `alternatives` (who else can do it)
             # life first: 1 = most life-critical; life / lifeline (a service that keeps people alive) / other; and why
             "life_rank": rule.get("life_rank", 99), "life_kind": rule.get("life_kind"), "life_why": rule.get("life_why"),
         }

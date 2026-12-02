@@ -754,7 +754,13 @@
         "agency": {
           "id": "logistics",
           "name": "אגף הלוגיסטיקה בעירייה"
-        }
+        },
+        "alternatives": [
+          {
+            "id": "it",
+            "name": "אגף המחשוב בעירייה"
+          }
+        ]
       },
       {
         "id": "contain-cyber:INC-E1",
@@ -775,7 +781,13 @@
         "agency": {
           "id": "it",
           "name": "אגף המחשוב בעירייה"
-        }
+        },
+        "alternatives": [
+          {
+            "id": "cyber",
+            "name": "מערך הסייבר הלאומי"
+          }
+        ]
       },
       {
         "id": "network-check:INC-E1",
@@ -796,7 +808,13 @@
         "agency": {
           "id": "engineering",
           "name": "אגף ההנדסה בעירייה"
-        }
+        },
+        "alternatives": [
+          {
+            "id": "it",
+            "name": "אגף המחשוב בעירייה"
+          }
+        ]
       }
     ],
     "tasks": [],
@@ -998,10 +1016,10 @@
       }
     ],
     "field_reports": [],
-    "server_ms": 1796209942383,
+    "server_ms": 1796214743563,
     "clock": {
       "latest": "2026-12-03T10:19:00+02:00",
-      "server_ms": 1796209942383
+      "server_ms": 1796214743563
     },
     "summary": {
       "events": 2,
@@ -1019,7 +1037,8 @@
       "writing": null,
       "last_seconds": null,
       "picks": {},
-      "ai_choices": {}
+      "ai_choices": {},
+      "notes": {}
     }
   }
 }

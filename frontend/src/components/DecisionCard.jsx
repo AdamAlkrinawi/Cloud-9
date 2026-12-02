@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { patch, post } from '../api'
 import { useAdvice, useElapsed } from '../hooks'
 import {
-  COMPONENT, FLAG, LEVEL_HE, PHASE, PHASE_ORDER, PRIORITY, RESOURCE_TYPE, SOURCE, TASK_STATUS,
-  SCOPE, agencyForType, clock, distinctCount, etaText, howClassified, incidentLevel, isFree, isOpenTask, num, pct, positionAge, shortUnit, thousands,
+  COMPONENT, FLAG, LEVEL_HE, RESOURCE_TYPE, SOURCE, SCOPE, agencyForType, clock, distinctCount, etaText, incidentLevel, isFree, isOpenTask, num, pct,
+  positionAge, shortUnit, thousands,
 } from '../util'
 import Connections from './Connections'
 import { Icon, Spinner } from './icons'
@@ -13,9 +13,9 @@ const PRIO = { critical: 0, high: 1, normal: 2 }
 // the rest; the state already lists suggested_tasks in this order, and the system's recommendation is the first one
 const lifeOrder = (a, b) => (a.life_rank ?? 99) - (b.life_rank ?? 99) || (PRIO[a.priority] ?? 3) - (PRIO[b.priority] ?? 3)
 
-// One incident, and its whole way through the system, top to bottom:
-// the report(s) -> the ML score -> what the local AI says -> your decision -> the unit in the field.
-// Each step lights up when it is done. Nothing is sent anywhere until you press "approve".
+// One incident: what to do now first (why, by the rule and by the local AI; the choices and who gets it), then what
+// was forwarded and where it stands, then why (the reports, the ML score, what is expected), folded.
+// Nothing is sent anywhere until you press the button.
 export default function DecisionCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUnit, onStart, toast, clockOffset,
   newcomer, onCompare, onSwitch, onDismissNew }) {
   if (!inc) return <EmptyCard state={state} onStart={onStart} />
@@ -45,7 +45,11 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
   const recommended = linked || suggestions[0] || null
   const aiOwn = advice?.ai_choice || null      // the AI's blind pick; null when there was no real choice
   const choices = []
-  if (recommended) choices.push({ key: recommended.id, kind: 'suggestion', s: recommended, rec: true })
+  if (recommended) {
+    choices.push({ key: recommended.id, kind: 'suggestion', s: recommended, rec: true })
+    // the same job, forwarded to another body that can do it (backend/playbook.json alt_agencies)
+    ;(recommended.alternatives || []).forEach((a) => choices.push({ key: `${recommended.id}@${a.id}`, kind: 'suggestion', s: recommended, agency: a, altBody: true }))
+  }
   // with no prepared task at all, the AI's own words become the choice, only when they are fresh and not already
   // being done: right after an approval the old answer is still on screen while the new one is written
   const bare = (s) => String(s || '').replace(/[()\s.,׳'"״-]/g, '')
@@ -55,6 +59,10 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
     choices.push({ key: 'ai', kind: 'free', title: rec.title, free: true })
   }
   suggestions.filter((s) => s !== recommended).forEach((s) => choices.push({ key: s.id, kind: 'suggestion', s }))
+  // nobody verified these reports yet: checking with the source first is a real choice (an internal task, nothing sent)
+  if (choices.length && evs.length && evs.every((e) => !e.verified)) {
+    choices.push({ key: 'verify', kind: 'verify', title: 'לאמת קודם את הדיווח מול המקור, ורק אז להעביר' })
+  }
   const aiOther = aiOwn && !aiOwn.agrees && choices.some((c) => c.key === aiOwn.suggestion_id) ? aiOwn.suggestion_id : null
   const [picked, setPicked] = useState(null)
   const chosen = choices.find((c) => c.key === picked) || choices[0] || null
@@ -64,24 +72,25 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
   useEffect(() => { onUnit(fieldUnit) }, [fieldUnit]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // who gets the report: the body of the prepared task, or for the AI's own words the body of the kind of unit it names
-  const agencyOf = (c) => (c?.kind === 'suggestion' ? c.s.agency : agencyForType(state, rec?.resource_type))
+  const agencyOf = (c) => (c?.agency || (c?.kind === 'suggestion' ? c.s.agency : c?.kind === 'verify' ? null : agencyForType(state, rec?.resource_type)))
   const [busy, setBusy] = useState(false)
   const approve = async (c) => {
     setBusy(true)
     const to = agencyOf(c)
     try {
       const t = c.kind === 'suggestion'
-        ? await post('/tasks', to ? { suggestion_id: c.s.id, forward: true } : { suggestion_id: c.s.id, resource_id: c.s.suggested_resource_id || null })
-        : await post('/tasks', { title: c.title, priority: lvl === 'critical' ? 'critical' : 'high', event_ids: inc.event_ids, ...(to ? { forward: true, agency_id: to.id } : {}) })
+        ? await post('/tasks', to
+          ? { suggestion_id: c.s.id, forward: true, ...(c.altBody ? { agency_id: to.id } : {}) }
+          : { suggestion_id: c.s.id, resource_id: c.s.suggested_resource_id || null })
+        : c.kind === 'verify'
+          ? await post('/tasks', { title: c.title, priority: 'high', event_ids: inc.event_ids })
+          : await post('/tasks', { title: c.title, priority: lvl === 'critical' ? 'critical' : 'high', event_ids: inc.event_ids, ...(to ? { forward: true, agency_id: to.id } : {}) })
       toast(to ? `הועבר ל${to.name}: ${t.title}` : `אושר: ${t.title}`, 'ok')
       setPicked(null)
     } catch (e) { toast(e.message, 'warn') }
     setBusy(false)
   }
 
-  const s3 = advice ? 'done' : 'active'
-  const s4 = tasks.length && !suggestions.length ? 'done' : choices.length ? 'active' : 'todo'
-  const s5 = !tasks.length ? 'todo' : tasks.some(isOpenTask) ? 'active' : 'done'
   const flags = [...new Set(evs.flatMap((e) => e.confidence?.flags || []))]
   const distinct = distinctCount(evs)
   const sources = [...new Set(evs.map((e) => SOURCE[e.source] || e.source))]
@@ -124,86 +133,71 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
       )}
 
       <div className="card__body card__enter">
-        <ol className="flow">
-          {/* 1. what came in */}
-          <Step n={1} state="done" label="דיווח" aside={evs.length > 1 ? `${evs.length} דיווחים · ${sources.join(', ')}` : SOURCE[lead?.source] || lead?.source}>
-            <p className="quote clamp2">{lead?.description || lead?.title}</p>
-            {evs.some((e) => e.raw?.manual) && (
-              <span className="manualline">דיווח ידני של המפעיל{evs.every((e) => e.raw?.manual) ? '' : ` (${evs.filter((e) => e.raw?.manual).length} מתוך ${evs.length})`} · לא מאומת</span>
-            )}
-            {flags.length > 0 && <div className="warnlines">{flags.map((f) => <span key={f} className="warnline">{FLAG[f]?.he || f}</span>)}</div>}
-            {distinct < evs.length && <p className="tiny">{evs.length} דיווחים, {distinct} שונים: השאר הם אותו דבר שדווח שוב</p>}
-            {/* what the ML connected to this incident, with the link model's own arithmetic for every pair */}
-            <Connections state={state} inc={inc} byId={byId} evs={evs} />
-          </Step>
+        {/* 1. what to do now: why this first (the rule, the AI), and the choices */}
+        <section className="cs">
+          <h3 className="cs__h">מה לעשות עכשיו</h3>
+          <Recommendation advice={advice} loading={loading} error={error} writing={state.assistant?.writing === `advice:${inc.id}`} onPick={onPick}
+            first={recommended} aiOther={aiOther} onChooseAi={() => aiOther && setPicked(aiOther)} />
+          {choices.length > 0 ? (
+            <div className="choices" role="radiogroup" aria-label="מה להעביר ולמי">
+              {choices.map((c, i) => (
+                <Choice key={c.key} c={c} i={i} on={chosen === c} onPick={() => setPicked(c.key)} to={agencyOf(c)} aiOwn={c.key === aiOther} />
+              ))}
+            </div>
+          ) : tasks.length > 0
+            ? <p className="approved"><Icon name="check" /> הועבר. אין עוד מה להעביר באירוע הזה.</p>
+            : <p className="small">אין משימה מוכנה לאירוע הזה. {advice ? '' : 'ה-AI עוד כותב.'}</p>}
+        </section>
 
-          {/* 2. how bad: the ML score */}
-          <Step n={2} state="done" label="ציון סיכון (ML)" aside={`${Math.round(inc.score)} ${LEVEL_HE[lvl]}`}>
-            <p className="small">
-              {parts.slice(0, 2).map(([k, v], i) => <span key={k}>{i ? ' · ' : ''}{COMPONENT[k] || k} <b className="num">{Math.round(v)}</b></span>)}
-              {lead?.risk?.real_data && <> · נלמד מ-{num(lead.risk.real_data.similar_calls)} קריאות 911 אמיתיות</>}
-            </p>
-            {(() => {
-              // a physical report close to a critical site: what that site carries (ML, distance; no AI)
-              const near = evs.flatMap((e) => e.near_sites || []).sort((a, b) => a.metres - b.metres)[0]
-              return near ? (
-                <p className="impact impact--site"><b>{near.metres} מ׳ מ{near.name}</b>: אם ייפגע, {SCOPE[near.scope] || near.scope} ({thousands(near.residents)} תושבים)</p>
-              ) : null
-            })()}
-            {/* one short line each; the chain itself is drawn on the map and in the dependency graph (hover: here too) */}
-            {forecast.slice(0, 2).map((f) => (
-              <p key={f.service_id} className="impact"
-                title={`${f.chain?.length > 1 ? `שרשרת: ${f.chain.map((id) => serviceName[id] || id).join(' ← ')}. ` : ''}ודאות ${pct(f.confidence)}: הוודאות של הדיווח שמתחיל את השרשרת, וקצת פחות בכל שלב`}>
-                צפוי: <b>{f.service_name}</b> · {etaText(f)} · ודאות {pct(f.confidence)}
-              </p>
-            ))}
-            <details className="more">
-              <summary className="tiny">פירוט הציון</summary>
-              <div className="score__parts">
-                {parts.map(([k, v]) => (
-                  <div className="part" key={k}><span>{COMPONENT[k] || k}</span><span className="part__bar"><i style={{ width: `${Math.max(2, Math.min(100, v))}%` }} /></span><b>{Math.round(v)}</b></div>
-                ))}
-              </div>
-              {lead?.risk?.real_data && (
-                <p className="source911">{pct(lead.risk.real_data.p_emergency)} מקריאות "{lead.risk.real_data.call_type_he}" טופלו כחירום, {pct(lead.risk.real_data.p_large)} הצריכו 5 יחידות ומעלה.</p>
-              )}
-              {lead?.risk?.real_data && state.models?.danger && (
-                <p className="source911">
-                  מודל הסכנה: שתי רגרסיות לוגיסטיות על {num(state.models.danger.train_calls)} קריאות 911 אמיתיות (סן פרנסיסקו),
-                  נבדקו על {num(state.models.danger.test_calls)} קריאות מ-2024 שלא ראו: AUROC {state.models.danger.auroc_emergency} לחירום,
-                  {' '}{state.models.danger.auroc_large} לתגובה של 5 יחידות ומעלה (0.5 = ניחוש, 1 = מושלם).
-                </p>
-              )}
-              {lead && !lead.risk?.real_data && <p className="source911">לסוג הדיווח הזה אין קריאות 911 דומות: סכנת החיים היא הערך שהצוות קבע לקטגוריה, כפול החומרה שדווחה.</p>}
-            </details>
-          </Step>
-
-          {/* 3. what to do first: the system's choice (life first), explained by the local AI, and the AI's own pick */}
-          <Step n={3} state={s3} label="מה לעשות קודם" aside={advice && loading ? 'מתעדכן…' : null}>
-            <Recommendation advice={advice} loading={loading} error={error} writing={state.assistant?.writing === `advice:${inc.id}`} onPick={onPick}
-              first={recommended} aiOther={aiOther} onChooseAi={() => aiOther && setPicked(aiOther)} />
-          </Step>
-
-          {/* 4. the commander decides what to forward, and to whom: the body that gets it sends its own unit */}
-          <Step n={4} state={s4} label="למי להעביר" big>
-            {choices.length > 0 ? (
-              <div className="choices" role="radiogroup" aria-label="מה להעביר ולמי">
-                {choices.length > 1 && recommended && <p className="small">לפי חיי אדם קודם: הראשונה מומלצת. הבחירה שלך.</p>}
-                {choices.map((c, i) => (
-                  <Choice key={c.key} c={c} i={i} on={chosen === c} onPick={() => setPicked(c.key)} to={agencyOf(c)} aiOwn={c.key === aiOther} />
-                ))}
-              </div>
-            ) : tasks.length > 0
-              ? <p className="approved"><Icon name="check" /> הועבר. אין עוד מה להעביר באירוע הזה.</p>
-              : <p className="small">אין משימה מוכנה לאירוע הזה. {advice ? '' : 'ה-AI עוד כותב.'}</p>}
-          </Step>
-
-          {/* 5. forwarded -> the body answers with its unit -> on the way -> arrived (you confirm) -> on scene -> done */}
-          <Step n={5} state={s5} label="מעקב">
-            {!tasks.length && <p className="small muted">אחרי ההעברה: הגורם מאשר, שולח יחידה, והיא מופיעה על המפה.</p>}
+        {/* 2. what was forwarded, and where it stands */}
+        {tasks.length > 0 && (
+          <section className="cs">
+            <h3 className="cs__h">מה הועבר</h3>
             {tasks.map((t) => <TaskLine key={t.id} t={t} state={state} toast={toast} clockOffset={clockOffset} />)}
-          </Step>
-        </ol>
+          </section>
+        )}
+
+        {/* 3. why: the reports, the ML score, what is expected; folded */}
+        <details className="cs cs--why">
+          <summary>
+            <span className="cs__h">למה</span>
+            <span className="cs__sum">{evs.length > 1 ? `${evs.length} דיווחים` : 'דיווח אחד'} · ציון ML {Math.round(inc.score)}{forecast.length ? ` · ${forecast.length} צפויים להיפגע` : ''}</span>
+          </summary>
+          <p className="quote clamp2">{lead?.description || lead?.title}</p>
+          <p className="tiny">{sources.join(', ')}{flags.length ? ` · ${flags.map((f) => FLAG[f]?.he || f).join(' · ')}` : ''}</p>
+          {evs.some((e) => e.raw?.manual) && (
+            <span className="manualline">דיווח ידני של המפעיל{evs.every((e) => e.raw?.manual) ? '' : ` (${evs.filter((e) => e.raw?.manual).length} מתוך ${evs.length})`} · לא מאומת</span>
+          )}
+          {distinct < evs.length && <p className="tiny">{evs.length} דיווחים, {distinct} שונים: השאר הם אותו דבר שדווח שוב</p>}
+          {/* what the ML connected to this incident, with the link model's own arithmetic for every pair */}
+          <Connections state={state} inc={inc} byId={byId} evs={evs} />
+          <p className="small">
+            {parts.slice(0, 2).map(([k, v], i) => <span key={k}>{i ? ' · ' : ''}{COMPONENT[k] || k} <b className="num">{Math.round(v)}</b></span>)}
+            {lead?.risk?.real_data && <> · נלמד מ-{num(lead.risk.real_data.similar_calls)} קריאות 911 אמיתיות</>}
+          </p>
+          {(() => {
+            // a physical report close to a critical site: what that site carries (ML, distance; no AI)
+            const near = evs.flatMap((e) => e.near_sites || []).sort((a, b) => a.metres - b.metres)[0]
+            return near ? (
+              <p className="impact impact--site"><b>{near.metres} מ׳ מ{near.name}</b>: אם ייפגע, {SCOPE[near.scope] || near.scope} ({thousands(near.residents)} תושבים)</p>
+            ) : null
+          })()}
+          {forecast.slice(0, 2).map((f) => (
+            <p key={f.service_id} className="impact"
+              title={`${f.chain?.length > 1 ? `שרשרת: ${f.chain.map((id) => serviceName[id] || id).join(' ← ')}. ` : ''}ודאות ${pct(f.confidence)}: הוודאות של הדיווח שמתחיל את השרשרת, וקצת פחות בכל שלב`}>
+              צפוי: <b>{f.service_name}</b> · {etaText(f)} · ודאות {pct(f.confidence)}
+            </p>
+          ))}
+          <div className="score__parts">
+            {parts.map(([k, v]) => (
+              <div className="part" key={k}><span>{COMPONENT[k] || k}</span><span className="part__bar"><i style={{ width: `${Math.max(2, Math.min(100, v))}%` }} /></span><b>{Math.round(v)}</b></div>
+            ))}
+          </div>
+          {lead?.risk?.real_data && (
+            <p className="source911">{pct(lead.risk.real_data.p_emergency)} מקריאות "{lead.risk.real_data.call_type_he}" טופלו כחירום, {pct(lead.risk.real_data.p_large)} הצריכו 5 יחידות ומעלה (מודל הסכנה, {num(state.models?.danger?.train_calls || 0)} קריאות 911 אמיתיות).</p>
+          )}
+          {lead && !lead.risk?.real_data && <p className="source911">לסוג הדיווח הזה אין קריאות 911 דומות: סכנת החיים היא הערך שהצוות קבע לקטגוריה, כפול החומרה שדווחה.</p>}
+        </details>
       </div>
 
       {/* the decision, always in reach */}
@@ -214,7 +208,7 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
           </span>
           <button type="button" className="btn btn--go btn--big" disabled={busy} onClick={() => approve(chosen)}>
             {busy ? <Spinner /> : <Icon name="check" />}
-            {chosenTo ? `העברה ל${chosenTo.name}` : 'אישור המשימה'}
+            {chosenTo ? `העברה ל${chosenTo.name}` : chosen.kind === 'verify' ? 'פתיחת משימת אימות' : 'אישור המשימה'}
           </button>
         </footer>
       )}
@@ -222,33 +216,8 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
   )
 }
 
-// each stage of the way has its own identity, so a report, an ML score, an AI recommendation,
-// a commander's decision and a field update are never mistaken for one another (display only)
-const STAGE = {
-  1: { kind: 'report', icon: 'doc', tag: 'דיווח נכנס' },
-  2: { kind: 'ml', icon: 'chart', tag: 'הערכת ML' },
-  3: { kind: 'ai', icon: 'spark', tag: 'המלצה, לא עובדה מאומתת' },
-  4: { kind: 'decision', icon: 'check', tag: 'החלטת מפקד' },
-  5: { kind: 'field', icon: 'radio', tag: 'עדכוני שטח' },
-}
-
-function Step({ n, state, label, aside, big, children }) {
-  const stage = STAGE[n] || {}
-  return (
-    <li className={`step step--${state}${big ? ' step--big' : ''}${stage.kind ? ` step--k-${stage.kind}` : ''}`}>
-      <span className="step__node" aria-hidden="true">{state === 'done' ? <Icon name="check" size={13} /> : state === 'todo' ? n : null}</span>
-      <div className="step__head">
-        {stage.icon && <span className="step__icon" aria-hidden="true"><Icon name={stage.icon} size={14} /></span>}
-        <span className="step__label">{label}</span>
-        {stage.tag && <span className="step__kind">{stage.tag}</span>}
-        {aside && <span className="step__aside">{aside}</span>}
-      </div>
-      <div className="step__body">{children}</div>
-    </li>
-  )
-}
-
-// one thing the commander can decide: a prepared task, or the AI's own words; and the body the report goes to
+// one thing the commander can decide: a prepared task (to its body, or to another body that can do it), the AI's own
+// words when nothing was prepared, or checking an unverified report first
 function Choice({ c, i, on, onPick, to, aiOwn }) {
   const s = c.kind === 'suggestion' ? c.s : null
   return (
@@ -257,66 +226,50 @@ function Choice({ c, i, on, onPick, to, aiOwn }) {
         <span className="choice__radio" aria-hidden="true" />
         <span className="choice__main">
           <span className="choice__tags">
-            <span className="choice__letter">חלופה {'אבגדהו'[i] || i + 1}׳</span>
+            <span className="choice__letter">{'אבגדהוזח'[i] || i + 1}׳</span>
             {c.rec && <span className="choice__rec" title={s?.life_why || 'לפי חיי אדם קודם'}>מומלץ</span>}
-            {c.free && <span className="choice__ai">המלצת ה-AI</span>}
-            {aiOwn && <span className="choice__aiown" title="המשימה שה-AI המקומי היה מתחיל בה, כשבחר בעצמו">ה-AI היה מתחיל כאן</span>}
-            {s && <span className={`prio prio--${s.priority}`}>{PRIORITY[s.priority]}</span>}
+            {c.altBody && <span className="choice__tag">גורם אחר</span>}
+            {c.free && <span className="choice__tag">הצעת ה-AI</span>}
+            {aiOwn && <span className="choice__tag choice__tag--ai" title="המשימה שה-AI המקומי היה מתחיל בה, כשבחר בעצמו">ה-AI היה מתחיל כאן</span>}
           </span>
           <b className="choice__title">{s ? s.title : c.title}</b>
-          <span className="choice__who">{to ? <>אל: <b>{to.name}</b></> : 'משימה פנימית'}</span>
-          {s?.impact && <span className="choice__who">מונע כ-{s.impact.harm_avoided_pct}% מהפגיעה הצפויה · {num(s.impact.residents_protected)} תושבים</span>}
+          <span className="choice__who">
+            {to ? <>← <b>{to.name}</b>{c.altBody && s?.agency ? <span className="muted"> (במקום {s.agency.name})</span> : null}</>
+              : c.kind === 'verify' ? 'משימה פנימית: שום דבר לא נשלח' : 'משימה פנימית'}
+          </span>
+          {s?.impact && !c.altBody && <span className="choice__who muted">מונע כ-{s.impact.harm_avoided_pct}% מהפגיעה הצפויה · {num(s.impact.residents_protected)} תושבים</span>}
         </span>
       </button>
     </div>
   )
 }
 
-// What to do first, and who chose it. Usually the system chose it, by the life-first rule (life_rank), before any AI:
-// that line shows at once, from the state. The local AI then explains it, and says which task IT would have started
-// with when it chose blind (advice.ai_choice); a different pick is shown, and the commander may take it, never applied
-// by itself. With no prepared task the AI recommends from the procedures. The text says whose words it is.
+// Why this first, in two short lines: the life-first rule's reason (from the state, at once), and the local AI's own
+// checked sentence; then where the AI, choosing blind, would have started (never applied). The procedure's steps and
+// the caution are folded under one line. The text always says whose words it is.
 function Recommendation({ advice, loading, error, writing, onPick, first, aiOther, onChooseAi }) {
   const elapsed = useElapsed(loading && !advice)
-  const [open, setOpen] = useState(false)
-  const by = advice ? advice.chosen_by : first ? 'life_first' : null
   const lifeWhy = advice?.life_why ?? first?.life_why ?? null
-  const chooser = by === 'life_first'
-    ? <p className="rec__rule"><span className="rec__by">נבחר לפי: חיי אדם קודם</span>{lifeWhy ? <span> · {lifeWhy}</span> : null}</p>
-    : by === 'model'
-      ? <p className="rec__rule"><span className="rec__by rec__by--ai">נבחר על ידי ה-AI</span><span> · אין לאירוע הזה משימה מוכנה</span></p>
-      : null
+  const byRule = (advice ? advice.chosen_by : first ? 'life_first' : null) === 'life_first'
   if (!advice) {
-    if (first) {
-      return (
-        <div className="rec">
-          {chooser}
-          <p className="rec__do">{first.title}</p>
-          {error
-            ? <p className="small">ה-AI לא ענה ({error}): הנימוק הוא של הכלל.</p>
-            : <p className="rec__pending" role="status"><Spinner /> {writing ? 'ה-AI המקומי כותב הסבר' : 'ה-AI קורא את הנהלים'} · {elapsed} ש׳</p>}
-        </div>
-      )
-    }
-    if (error) return <p className="small">ה-AI לא ענה ({error}). אפשר לבחור מהמשימות המוכנות.</p>
     return (
-      <div className="thinking" role="status">
-        <div className="thinking__head"><Spinner /> {writing ? 'ה-AI המקומי כותב המלצה' : 'ה-AI קורא את הנהלים'} · {elapsed} ש׳</div>
-        <div className="skel skel--big" />
-        <div className="skel" style={{ width: '70%' }} />
+      <div className="rec">
+        {byRule && lifeWhy && <p className="rec__line"><span className="rec__k">חיי אדם קודם</span>{lifeWhy}</p>}
+        {error
+          ? <p className="rec__note">ה-AI לא ענה ({error}): הנימוק הוא של הכלל.</p>
+          : <p className="rec__note" role="status"><Spinner /> {writing ? 'ה-AI המקומי כותב הסבר' : 'ה-AI קורא את הנהלים'} · {elapsed} ש׳</p>}
       </div>
     )
   }
   const rec = advice.options?.[0]
   const own = advice.ai_choice || null
   const written = advice.source === 'ai'
-  const book = (advice.procedures || []).find((b) => b.doc_id === rec?.procedure)
   const unitWord = (t) => RESOURCE_TYPE[t] || advice.resource_words?.[t] || t
   const source = written
-    ? `ההסבר: מודל מקומי ${advice.model || ''}, נבדק מול המצב${advice.seconds != null ? ` · ${advice.seconds} ש׳` : ''}`
+    ? `${advice.model || 'מודל מקומי'} · נבדק מול המצב${advice.seconds != null ? ` · ${advice.seconds} ש׳` : ''}`
     : advice.error
-      ? (/check/i.test(advice.error) ? 'ההסבר של ה-AI לא עבר את הבדיקה: מוצגים הנימוק של הכלל והנוהל' : 'ה-AI לא ענה: מוצגים הנימוק של הכלל והנוהל')
-      : 'בלי מודל שפה: הנימוק של הכלל והצעדים מהנוהל'
+      ? (/check/i.test(advice.error) ? 'ההסבר של ה-AI לא עבר את הבדיקה: מוצג הנימוק של הכלל' : 'ה-AI לא ענה: מוצג הנימוק של הכלל')
+      : 'בלי מודל שפה: הנימוק של הכלל'
   return (
     <div className="rec">
       {(advice.conflicts || []).map((c, i) => (
@@ -330,92 +283,84 @@ function Recommendation({ advice, loading, error, writing, onPick, first, aiOthe
           ההחלטה בין האתרים היא שלך.
         </div>
       ))}
-      {chooser}
-      {rec && <p className="rec__do">{rec.title}</p>}
-      {written && rec?.why && rec.why !== lifeWhy && <p className="rec__why"><span className="rec__whoby">ה-AI:</span> {rec.why}</p>}
-      {!written && rec?.why && rec.why !== lifeWhy && <p className="rec__why">{rec.why}</p>}
-      {rec?.steps?.length > 0 && <ol className="rec__steps">{rec.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>}
-      {advice.caution && <p className="caution">זהירות: {advice.caution}</p>}
-      {own && (own.agrees
-        ? <p className="rec__ai rec__ai--agree">ה-AI המקומי, כשבחר בעצמו בלי לראות את הכלל, בחר באותה משימה.</p>
-        : (
-          <div className="rec__ai rec__ai--differs">
-            <span>ה-AI היה מתחיל ב: <b>{own.title}</b>{own.reason ? <> · {own.reason}</> : null}</span>
-            {aiOther && <button type="button" className="btn btn--sm btn--quiet" onClick={onChooseAi} title="מסמן את המשימה הזאת בבחירה למטה; שום דבר לא נשלח עד שתעביר">לבחור בזה</button>}
-          </div>
-        ))}
-      <div className="rec__foot">
-        {rec?.procedure && <button type="button" className="rec__proc" aria-expanded={open} onClick={() => setOpen(!open)}>נוהל {rec.procedure}</button>}
-        <span title={advice.error || undefined}>{source}</span>
-      </div>
-      {open && book && (
-        <div className="proc">
-          <b>{book.title}</b>
-          <ol>{book.steps.slice(0, 8).map((s, i) => <li key={i}>{s}</li>)}</ol>
-          <span className="tiny">טיוטת נוהל מתוך מאגר הנהלים, לא נוהל מאושר.</span>
-        </div>
+      {byRule && lifeWhy && <p className="rec__line"><span className="rec__k">חיי אדם קודם</span>{lifeWhy}</p>}
+      {advice.chosen_by === 'model' && <p className="rec__line"><span className="rec__k">ה-AI בחר</span>אין לאירוע הזה משימה מוכנה</p>}
+      {written && rec?.why && rec.why !== lifeWhy && <p className="rec__line"><span className="rec__k rec__k--ai">AI</span>{rec.why}</p>}
+      {own && !own.agrees && (
+        <p className="rec__line rec__line--differs">
+          <span className="rec__k rec__k--ai">AI</span>
+          <span>בבחירה עיוורת היה מתחיל ב: <b>{own.title}</b>{own.reason ? ` · ${own.reason}` : ''}</span>
+          {aiOther && <button type="button" className="linkish" onClick={onChooseAi} title="מסמן אותה בבחירה למטה; שום דבר לא נשלח עד שתעביר">לבחור בזה</button>}
+        </p>
       )}
+      {(rec?.steps?.length > 0 || advice.caution) && (
+        <details className="rec__more">
+          <summary>צעדים מהנוהל{rec?.procedure ? ` ${rec.procedure}` : ''}</summary>
+          {rec?.steps?.length > 0 && <ol className="rec__steps">{rec.steps.map((x, i) => <li key={i}>{x}</li>)}</ol>}
+          {advice.caution && <p className="caution">זהירות: {advice.caution}</p>}
+          <span className="tiny">טיוטת נוהל מתוך מאגר הנהלים, לא נוהל מאושר.</span>
+        </details>
+      )}
+      <p className="rec__src" title={advice.error || undefined}>
+        {source}{own?.agrees ? ' · בבחירה עיוורת ה-AI בחר באותה משימה' : ''}
+      </p>
     </div>
   )
 }
 
-const TRACK = [['dispatched', 'קיבלה'], ['en_route', 'בדרך'], ['arrived', 'הגיעה'], ['on_scene', 'בביצוע'], ['done', 'הושלמה']]
-
+// One forwarded (or internal) task in one compact row: who has it, what it is, five steps, and the latest word.
+// The body's own message and the unit's radio are in the tooltip of that line, not on screen.
 function TaskLine({ t, state, toast, clockOffset }) {
   const res = state.resources.find((r) => r.id === t.resource_id)
   const f = t.field
+  const fw = t.forward
   const upd = async (body) => { try { await patch(`/tasks/${t.id}`, body) } catch (e) { toast(e.message, 'warn') } }
   const arrival = async (confirmed) => { try { await post(`/tasks/${t.id}/arrival`, { confirmed }) } catch (e) { toast(e.message, 'warn') } }
-  const at = t.status === 'done' ? 4 : f ? PHASE_ORDER.indexOf(f.phase) : -1
+  const labels = fw ? ['נשלח', 'אישר', 'בדרך', 'במקום', 'בוצע'] : ['נוצרה', 'שובצה', 'בדרך', 'במקום', 'בוצע']
+  const at = t.status === 'done' ? 4 : f?.phase === 'on_scene' || f?.phase === 'arrived' ? 3
+    : f?.phase === 'en_route' || f?.phase === 'dispatched' ? 2 : (fw?.ack || t.resource_id) ? 1 : 0
   const left = f?.phase === 'en_route' ? f.eta_left_minutes : null       // from its last reported position
   const age = positionAge(res, clockOffset)
-  const radio = (f?.updates || []).filter((u) => u.text && u.report_id).slice(-3)
-  const fw = t.forward
-  const status = t.status === 'done' || t.status === 'cancelled' ? TASK_STATUS[t.status]
-    : fw && !fw.ack ? 'ממתין לאישור קבלה' : fw && !t.resource_id ? 'בתור אצל הגורם' : TASK_STATUS[t.status] || t.status
+  const lastRadio = [...(f?.updates || [])].reverse().find((u) => u.text)
+  const unit = res ? shortUnit(res.name) : null
+  const note = t.status === 'done' ? 'הושלמה'
+    : f?.phase === 'arrived' ? `${unit || 'היחידה'} דיווחה שהגיעה: לאשר`
+      : f?.phase === 'on_scene' ? `${unit || 'היחידה'} במקום, בביצוע`
+        : f?.phase === 'en_route' ? `${unit || 'היחידה'} בדרך${left != null ? ` · ~${left} דק׳` : ''}${f.remaining_km != null ? ` · ${f.remaining_km} ק״מ` : ''}${age != null && age > 20 ? ` · מיקום מלפני ${Math.round(age)} ש׳` : ''}`
+          : f?.phase === 'dispatched' ? `${unit || 'היחידה'} יוצאת`
+            : fw && !fw.ack ? `נשלח ${clock(fw.sent_at)} · ממתין לאישור קבלה`
+              : fw && !t.resource_id ? `אישר ${clock(fw.ack.time)} · בתור, אין יחידה פנויה`
+                : fw ? `אישר ${clock(fw.ack.time)}${unit ? ` · ${unit}` : ''}` : unit ? `שובצה: ${unit}` : 'אין יחידה'
+  const said = [fw?.ack?.text && `"${fw.ack.text}"`, lastRadio?.text && `קשר: "${lastRadio.text}"`].filter(Boolean).join('\n')
   return (
-    <div className="task">
-      <div className="task__head">
-        <b>{fw ? `${fw.agency}${res ? ` · ${shortUnit(res.name)}` : ''}` : res ? shortUnit(res.name) : 'אין יחידה'} · {t.title}</b>
-        <span className={`task__status${t.status === 'done' ? ' task__status--done' : ''}`}>{status}</span>
+    <div className="tl">
+      <div className="tl__head">
+        <b className="tl__who">{fw ? fw.agency : 'משימה פנימית'}</b>
+        <span className="tl__title">{t.title}</span>
       </div>
-      {fw && <div className="task__who">הועבר ל{fw.agency}{fw.sent_at ? ` ב-${clock(fw.sent_at)}` : ''}</div>}
-      {fw?.ack?.text && <p className="radioline"><span>"{fw.ack.text}"</span><small>אישור קבלה{fw.ack.time ? ` · ${clock(fw.ack.time)}` : ''}</small></p>}
-      {f && (
-        <ol className="track" aria-label="איפה היחידה">
-          {TRACK.map(([key, label], i) => (
-            <li key={key} className={i < at ? 'is-done' : i === at ? `is-now is-${key}` : ''}>
-              {key === 'en_route' && i === at && left != null ? `בדרך · ~${left} דק׳` : label}
-            </li>
-          ))}
-        </ol>
-      )}
-      {f?.from && <div className="task__who">מ{f.from.name} אל {f.to?.name}{f.distance_km ? ` · ${f.distance_km} ק״מ ברחובות` : ''}</div>}
-      {f && (f.phase === 'dispatched' || f.phase === 'en_route') && (
-        <div className="task__who">
-          {res?.position
-            ? <>מיקום אחרון שדווח: {clock(res.position.time)}{age != null ? ` (לפני ${Math.round(age)} ש׳)` : ''}{f.remaining_km != null ? ` · נותרו ~${f.remaining_km} ק״מ` : ''}</>
-            : 'עוד לא התקבל ממנה מיקום'}
-        </div>
-      )}
-      {radio.map((u, i) => (
-        <p key={i} className="radioline"><span>"{u.text}"</span><small>{howClassified(u)}</small></p>
-      ))}
-      {isOpenTask(t) && (
-        <div className="task__actions">
-          {f?.phase === 'arrived' && <>
-            <button type="button" className="btn btn--sm btn--go" onClick={() => arrival(true)}><Icon name="check" size={15} /> הם במקום</button>
-            <button type="button" className="btn btn--sm" onClick={() => arrival(false)}>עוד לא</button>
-          </>}
-          {!t.resource_id && !fw && (
-            <select value="" aria-label="שיבוץ יחידה" onChange={(e) => e.target.value && upd({ resource_id: e.target.value })}>
-              <option value="">שיבוץ יחידה…</option>
-              {state.resources.filter(isFree).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select>
-          )}
-          {(f?.phase === 'on_scene' || (!f && (!fw || fw.ack))) && <button type="button" className="btn btn--sm" onClick={() => upd({ status: 'done' })}>בוצע</button>}
-        </div>
-      )}
+      <ol className="tl__steps" aria-label="איפה המשימה">
+        {labels.map((label, i) => (
+          <li key={label} className={i < at ? 'is-done' : i === at ? `is-now${f?.phase === 'arrived' && i === 3 ? ' is-ask' : ''}` : ''}>{label}</li>
+        ))}
+      </ol>
+      <div className="tl__foot">
+        <span className="tl__note" title={said || undefined}>{note}{said ? ' ·' : ''}{said ? <span className="tl__said"> הודעה</span> : null}</span>
+        {isOpenTask(t) && (
+          <span className="tl__actions">
+            {f?.phase === 'arrived' && <>
+              <button type="button" className="btn btn--sm btn--go" onClick={() => arrival(true)}>במקום</button>
+              <button type="button" className="btn btn--sm" onClick={() => arrival(false)}>עוד לא</button>
+            </>}
+            {!t.resource_id && !fw && (
+              <select value="" aria-label="שיבוץ יחידה" onChange={(e) => e.target.value && upd({ resource_id: e.target.value })}>
+                <option value="">שיבוץ יחידה…</option>
+                {state.resources.filter(isFree).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+              </select>
+            )}
+            {(f?.phase === 'on_scene' || (!f && (!fw || fw.ack))) && <button type="button" className="btn btn--sm btn--quiet" onClick={() => upd({ status: 'done' })}>סימון כבוצע</button>}
+          </span>
+        )}
+      </div>
     </div>
   )
 }
