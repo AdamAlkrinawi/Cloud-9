@@ -228,44 +228,6 @@ class WhatIf(BaseModel):
     actions: List[Action]
 
 
-class PlanRequest(BaseModel):
-    exclude: List[str] = Field([], description="Units left out (a judge takes one away): the plan the city has without them")
-
-
-@app.post("/plan", summary="Two futures: the next hour as things stand, and with the best placement of the backup units")
-def post_plan(body: PlanRequest = Body(PlanRequest())):
-    """The cascade forecast run twice from the live state (`ml/plan.py`): as things stand, and with the city's own
-    backup units (a mobile generator, the backup call centre) placed where they cut the hour's projected harm the most.
-    Every placement of the free units is tried; a unit only helps from the minute it gets there, and `act_within_minutes`
-    says how long the commander has to send it. `exclude` leaves units out. The playbook's own placement is judged the
-    same way, for comparison. Computes only: a unit is sent when the commander approves a task (`POST /tasks`)."""
-    if not store.events:
-        raise HTTPException(409, "no events yet")
-    known = set(store.resources)
-    unknown = [u for u in body.exclude if u not in known]
-    if unknown:
-        raise HTTPException(404, "unknown unit: {}".format(", ".join(unknown)))
-    result = store.plan(body.exclude)
-    try:                                 # the plan in one plain sentence, from its own numbers (no model): at once
-        from ai.plan import explain
-        result["summary"] = explain(result, store.plan([]) if body.exclude else None, offline=True)
-    except ModuleNotFoundError:
-        pass
-    return result
-
-
-@app.post("/plan/explain", summary="One sentence by the local AI on the plan (and on what a unit left out costs)")
-async def post_plan_explain(body: PlanRequest = Body(PlanRequest())):
-    """The local model words the plan of `POST /plan` in one Hebrew sentence (`ai/plan.py`): where each unit goes,
-    by when, and whom it saves; with `exclude`, what is lost against the plan with every unit. Every number is checked
-    against the plan; without the model (or if the check fails) the sentence is built from the numbers (`source: "rule"`)."""
-    if not store.events:
-        raise HTTPException(409, "no events yet")
-    plan = store.plan(body.exclude)
-    full = store.plan([]) if body.exclude else None
-    return await assistant.explain_plan(plan, full)
-
-
 @app.post("/what-if", summary="Compare the next hour with and without commander actions")
 def post_what_if(body: WhatIf):
     known = {s["id"] for s in store.scenario["services"]}

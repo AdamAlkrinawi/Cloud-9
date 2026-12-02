@@ -11,7 +11,7 @@ const QUICK = ['מה הכי דחוף עכשיו?', 'אילו כוחות עדיי
 // The question box opens and closes with "שאלה"; Escape, the X or a click outside closes it. The answers stay.
 // docked: the same, as the "עוזר AI" view of the side dock: the summary on top, the questions under it, always open.
 // onOpen(eventId, what the AI said): a report or incident id in the AI's text is a button that goes there.
-export default function Copilot({ state, briefing, error, openSignal = 0, onOpenChange, docked = false, onOpen = null, ask: asked = null }) {
+export default function Copilot({ state, briefing, error, openSignal = 0, onOpenChange, docked = false, onOpen = null, ask: asked = null, top = null }) {
   const [open, setOpen] = useState(false)
   // the navigation's "AI assistant" opens the same question box
   useEffect(() => { if (openSignal) setOpen(true) }, [openSignal])
@@ -22,6 +22,12 @@ export default function Copilot({ state, briefing, error, openSignal = 0, onOpen
   const elapsed = useElapsed(busy)
   const ref = useRef(null)
   const askBtn = useRef(null)
+  const scroller = useRef(null)
+  // a new question or answer: the conversation scrolls to it (the question box stays in sight under it)
+  useEffect(() => {
+    const el = scroller.current
+    if (el && log.length) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+  }, [log])
   const enabled = state.assistant?.enabled
   const writing = state.assistant?.writing === 'briefing'
 
@@ -64,7 +70,7 @@ export default function Copilot({ state, briefing, error, openSignal = 0, onOpen
     ? <span className="copilot__state"><Spinner /> מעדכן</span>
     : briefing && briefing.source !== 'ai' && state.events.length > 0
       ? <span className="copilot__state">{enabled ? 'בלי מודל כרגע' : 'מודל השפה כבוי'}</span> : null
-  const qa = (
+  const conversation = (
     <>
       {log.length > 0 && (
         <div className="copilot__log">
@@ -93,13 +99,16 @@ export default function Copilot({ state, briefing, error, openSignal = 0, onOpen
         </div>
       )}
       {!log.length && enabled && <div className="copilot__quick">{QUICK.map((x) => <button type="button" key={x} onClick={() => ask(x)}>{x}</button>)}</div>}
-      <form className="copilot__form" onSubmit={(e) => { e.preventDefault(); ask() }}>
-        <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} autoFocus={!docked} aria-label="שאלה ל-AI"
-          placeholder={enabled ? 'שאלה על המצב, בעברית…' : 'מודל השפה כבוי'} disabled={!enabled || busy} />
-        <button type="submit" className="btn" disabled={!enabled || busy || !q.trim()}>שליחה</button>
-      </form>
     </>
   )
+  const form = (
+    <form className="copilot__form" onSubmit={(e) => { e.preventDefault(); ask() }}>
+      <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} autoFocus={!docked} aria-label="שאלה ל-AI"
+        placeholder={enabled ? 'שאלה על המצב, בעברית…' : 'מודל השפה כבוי'} disabled={!enabled || busy} />
+      <button type="submit" className="btn" disabled={!enabled || busy || !q.trim()}>{busy ? <Spinner /> : null}שליחה</button>
+    </form>
+  )
+  const qa = <>{conversation}{form}</>
 
   if (docked) {
     return (
@@ -109,8 +118,13 @@ export default function Copilot({ state, briefing, error, openSignal = 0, onOpen
           <span className="copilot__sumtext"><small>סיכום התמונה</small><span><AiText text={text} state={state} onOpen={briefing?.headline === text ? onOpen : null} /></span></span>
           {status}
         </div>
-        <AiPerIncident state={state} onOpen={onOpen} />
-        {qa}
+        {/* everything scrolls between the summary and the question box: the box is always in sight */}
+        <div className="copilot__scroll" ref={scroller}>
+          {top}
+          <AiPerIncident state={state} onOpen={onOpen} />
+          {conversation}
+        </div>
+        {form}
       </div>
     )
   }

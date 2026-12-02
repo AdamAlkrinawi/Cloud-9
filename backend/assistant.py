@@ -307,21 +307,6 @@ class Assistant:
 
     # --- a question from the commander ------------------------------------------------------
 
-    async def explain_plan(self, plan: dict, full: Optional[dict] = None) -> dict:
-        """One checked sentence on the plan for the two futures (ai/plan.py); without the model, the numbers said plainly."""
-        try:
-            from ai.plan import explain
-        except ModuleNotFoundError:
-            return {"sentence": "", "source": "none"}
-        if not self.available():
-            return explain(plan, full, offline=True)
-        self.writing = "plan"
-        try:
-            return await asyncio.to_thread(explain, copy.deepcopy(plan), copy.deepcopy(full) if full else None)
-        finally:
-            if self.writing == "plan":
-                self.writing = None
-
     async def ask(self, question: str) -> dict:
         """Answer one question about the current state (not cached: questions are free text)."""
         build = self._load("ai.ask", "answer")

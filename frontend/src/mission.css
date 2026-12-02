@@ -1334,72 +1334,6 @@ body { background: var(--bg); }
 .row.is-current, .fmc.is-current { background: var(--sel); box-shadow: inset 0 0 0 1px var(--sel-line); }
 .mapchip.is-on, .modelchip:hover, .modelchip[aria-pressed="true"], .card__cmp:hover, .compare__cell.is-win, .compare__verdict { border-color: var(--sel-line); }
 
-/* ================================================================== v9: two futures (FuturesView)
-   Same city, same minute, two futures side by side: the map (who loses what) over the dependency graph (the cascade
-   that does it). Red is what fails, green a site a unit keeps running, blue our units; the rest is grey. */
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.futures { position: fixed; inset: 0; z-index: 1200; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; background: var(--bg); color: var(--text); }
-.futures__head { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
-.futures__titles { display: grid; gap: 2px; min-width: 0; }
-.futures__titles h2 { margin: 0; font-size: 17px; font-weight: 700; }
-.futures__titles span { font-size: var(--fs-s); color: var(--text-3); }
-.futures__clock { flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
-.futures__range { width: min(360px, 28vw); accent-color: #d6dae1; }
-.futures__t { min-width: 64px; font-size: 15px; }
-.fut-curve { width: 150px; height: 30px; border-inline-start: 1px solid var(--line); padding-inline-start: 8px; }
-.fut-curve__a { fill: none; stroke: #ef4444; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
-.fut-curve__b { fill: none; stroke: #e5e7eb; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
-.fut-curve__now { stroke: var(--text-3); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.futures__ai { margin: 0; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px; border-bottom: 1px solid var(--line); font-size: 14.5px; line-height: 1.5; }
-.futures__ai i { flex: none; font-style: normal; font-size: 10.5px; font-weight: 700; padding: 0 6px; border-radius: 5px; border: 1px solid var(--line-2); color: var(--text-2); }
-.futures__panes { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 132px minmax(0, 1fr); gap: 8px; padding: 8px; }
-.fut-pane { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); }
-.fut-pane--with { border-color: var(--line-2); }
-.fut-pane__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
-.fut-pane__head h3 { margin: 0; font-size: 15px; font-weight: 700; }
-.fut-pane__now { font-size: var(--fs-s); color: var(--text-2); }
-.fut-pane__now b { color: var(--text); }
-.fut-pane__body { min-height: 0; display: grid; grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); }
-.fut-map { position: relative; min-height: 0; }
-.fut-map__canvas { position: absolute; inset: 0; background: var(--map-bg); }
-.fut-pane__graph { min-height: 0; display: flex; border-top: 1px solid var(--line); }
-.fut-pane__graph .depgraph { --dg-top: 0px; --dg-bottom: 0px; position: relative; inset: auto; top: auto; flex: 1; min-height: 0; max-height: none;
-  width: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
-.futures__delta { align-self: center; display: grid; justify-items: center; gap: 6px; text-align: center; }
-.futures__delta > b { font-size: 30px; font-weight: 800; letter-spacing: -0.01em; }
-.futures__delta > span:not(.futures__saved) { font-size: 11.5px; color: var(--text-3); }
-.futures__saved { display: grid; font-size: 11.5px; line-height: 1.35; color: var(--text-2); padding: 6px; border: 1px solid var(--line-2); border-radius: 8px; }
-.futures__saved b { color: var(--text); font-weight: 600; }
-.futures__plan { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; padding: 10px 16px; border-top: 1px solid var(--line); }
-.futures__k { font-size: var(--fs-s); font-weight: 600; color: var(--text-3); }
-.futures__units { flex: 1; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.fplan { display: flex; align-items: center; gap: 10px; padding: 5px 5px 5px 10px; padding-inline: 10px 5px; border: 1px solid var(--line-2); border-radius: 8px; }
-.fplan__main { font-size: var(--fs-m); }
-.fplan__meta { font-size: var(--fs-s); color: var(--text-3); }
-.fplan__meta b { color: var(--text); font-weight: 600; }
-.fplan--out { opacity: 0.7; border-style: dashed; }
-.fplan--none { color: var(--text-3); font-size: var(--fs-s); }
-.futures__pb { font-size: var(--fs-s); color: var(--text-3); }
-/* on the two maps */
-.fut-area { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; white-space: nowrap; color: #f8fafc;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); font-size: 11px; pointer-events: none; }
-.fut-area b { font-size: 12px; font-weight: 700; }
-.fut-area span { font-weight: 600; color: #fecaca; }
-.fut-site { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center;
-  background: #fff; color: #475569; border: 1.5px solid #94a3b8; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35); }
-.fut-site.is-down { background: #dc2626; color: #fff; border-color: #fff; }
-.fut-site.is-kept { border-color: #fff; box-shadow: 0 0 0 3px #16a34a, 0 1px 4px rgba(15, 23, 42, 0.35); }
-.fut-unit { position: absolute; transform: translate(-6px, -6px); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.fut-unit i { width: 12px; height: 12px; border-radius: 3px; background: #1d4ed8; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.5); }
-.fut-unit span { font-size: 11px; font-weight: 600; color: #0f172a; background: rgba(255, 255, 255, 0.92); padding: 1px 5px; border-radius: 5px; }
-.fut-unit.is-there i { box-shadow: 0 0 0 3px #16a34a; }
-.mapchip--futures { font-weight: 600; color: var(--text); }
-.nav__item:disabled { opacity: 0.4; cursor: default; }
-@media (max-width: 1280px) {
-  .futures__panes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .futures__delta { grid-column: 1 / -1; grid-row: 2; grid-auto-flow: column; }
-}
-
 /* ================================================================== v10: the risk score as a ring
    A bare number on a pin read like a count. The ML risk score is now a ring around the pin that fills up to the score
    (full = 100), in the pin's colour; the number with its meaning is in the hover and on the open incident's label. */
@@ -1473,3 +1407,12 @@ body { background: var(--bg); }
 .tip__list { margin: 2px 0 0; padding-inline-start: 16px; display: grid; gap: 1px; font-size: 11.5px; color: var(--text-2); }
 .tip__list span { color: var(--text-3); }
 .k-pin em.k-count { left: auto; right: -12px; top: -8px; min-width: 16px; border-color: #fff; background: #0f172a; color: #fff; }
+
+/* ---- the AI view is a chat: summary on top, the conversation scrolls, the question box is pinned at the bottom */
+.dock--ai .dock__body { overflow: hidden; }
+.copilot--docked { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.copilot__scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; }
+.copilot__scroll > .aisug { flex: none; }
+.copilot--docked .copilot__log { flex: none; overflow: visible; padding-bottom: 8px; }
+.copilot--docked .copilot__form { flex: none; margin-top: 0; border-top: 1px solid var(--line); background: var(--panel); }
+.copilot__form .btn { gap: 6px; }
