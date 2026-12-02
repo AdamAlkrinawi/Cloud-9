@@ -354,7 +354,7 @@ export default function App() {
   }
 
   return (
-    <div className={`console mc${fullMap ? ' is-fullmap' : ''}${navCollapsed ? ' is-navmin' : ''}${drawer ? ' has-drawer' : ''}${demo ? ' has-demo' : ''}${dock && !fullMap ? ` has-dock dock-${dock}` : ''}${drawer ? '' : ' no-ops'}`}>
+    <div className={`console mc${tour ? ' is-touring' : ''}${fullMap ? ' is-fullmap' : ''}${navCollapsed ? ' is-navmin' : ''}${drawer ? ' has-drawer' : ''}${demo ? ' has-demo' : ''}${dock && !fullMap ? ` has-dock dock-${dock}` : ''}${drawer ? '' : ' no-ops'}`}>
       <header className="hud">
         <div className="brand">
           <span className="brand__logo" aria-hidden="true"><span className="brand__mark" /></span>
@@ -474,7 +474,8 @@ export default function App() {
               setFullMap(false); setMapTab('world'); setDock(null); setDrawer(false); setSheet(null); setDebrief(false); setModels(false)
               if (state.auto_forward) post('/auto-forward', { on: false }).catch(() => {})     // the tour shows the manual decision first
             }}
-            onClosePanels={() => { setDock(null); setDrawer(false); setSheet(null); setDebrief(false) }} />
+            onClosePanels={() => { setDock(null); setDrawer(false); setSheet(null); setDebrief(false) }}
+            onFullMap={(on) => setFullMap(on)} />
         )}
         {debrief && <Debrief state={state} incidentId={inc?.id} onPick={(id) => { setSelected(id); setFollow(false); setDebrief(false) }} onClose={() => setDebrief(false)} />}
         {models && <ModelsPanel state={state} onPick={(id) => { pick(id); setModels(false) }} onClose={() => setModels(false)} />}

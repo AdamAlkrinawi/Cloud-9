@@ -171,7 +171,7 @@ export class MissileMode {
     const battle = new Battle(P, this.seed, this.ground)
     const reporter = new Reporter({ ground: this.ground, P, seed: this.seed, population: this.scenario.city?.population || 215000 })
     const run = (this.run = {
-      battle, reporter, speed, t: -(P.calm_s ?? 3), vt: -(P.calm_s ?? 3), quietAt: null, sent: 0, firstEnter: battle.missiles[0].tEnter,
+      battle, reporter, speed, t: -Math.min(P.calm_s ?? 0.6, 0.6), vt: -Math.min(P.calm_s ?? 0.6, 0.6), quietAt: null, sent: 0, firstEnter: battle.missiles[0].tEnter,
       t0ms: Date.parse(P.start), off: offsetOf(P.start), alerted: false, siren: null, finished: false, doneNoted: false, shotUntil: 0, sites: [],
       seed: this.seed, focus: null, lastImpact: null, impacts: [],
     })
@@ -215,6 +215,7 @@ export class MissileMode {
     const r = this.run
     r?.siren?.stop(0.4)
     this.run = null
+    this.followAim = null
     this.fovGoal = 45
     if (this.world.camera.fov !== 45) { this.world.camera.fov = 45; this.world.camera.updateProjectionMatrix() }
     this.mfx.reset() // before the grid: a building hit after the blackout keeps the dark it had
@@ -237,7 +238,7 @@ export class MissileMode {
     if (!run) { this._fovStep(dt); this.mfx.update(dt, 0, this.world.camera); return }
     const P = this.P
     // every report sent: real time, as the HUD says (a cyber attack launched then brings the fast clock back)
-    const rate = run.t < 0 || run.finished ? 1 : clockRate(run.t, { approach: P.approach_s, speed: run.speed, quietAt: run.quietAt, sky: P.sky_rate })
+    const rate = run.t < 0 || run.finished ? 1 : clockRate(run.t, { approach: Math.min(P.approach_s, run.firstEnter + 1), speed: run.speed, quietAt: run.quietAt, sky: P.sky_rate, fast: 60 })
     run.rate = rate
     run.t += dt * rate
     // what is drawn follows the battle; once all is down it ages in real time (the clock runs fast for the reports)
@@ -250,7 +251,7 @@ export class MissileMode {
       this.hud.setAlert('red')
       this.hud.note(`${fmtClock(run.t0ms, run.off)} — צבע אדום בבאר שבע: שיגור טילים ממזרח`, 'quake')
       this.traffic?.stopAll()
-      this._shot('sky', 3.2)
+      if (this.cam.auto()) this._cityShot(2.4)
     }
     if (run.siren && run.t > run.firstEnter + 9) { run.siren.stop(4); run.siren = null }
     run.battle.advance(run.t)
@@ -282,6 +283,7 @@ export class MissileMode {
     this.sound.ping(ev.severity_reported >= 5)
     this.hud.setCount(run.sent, run.sent + run.reporter.items.length)
     if (ev.location && item.site) this._siteShot(pos, item.site)
+    else if (ev.location && !run.topShot) this._topShot(pos)
     this.sender.event(ev, {
       done: (res) => { m.setResult(res); row.result(res) },
       fail: (err) => { m.setError('שגיאה'); row.error(err.message) },
@@ -365,16 +367,39 @@ export class MissileMode {
     this.run && (this.run.shotUntil = performance.now() + dur * 1000 + 600)
   }
 
+  // a report from a place: the camera looks at it from above (the first one at once, the next ones in turn)
   _siteShot(pos, site) {
     const run = this.run
-    if (!this.cam.auto() || !run || run.quietAt == null) return
-    if (performance.now() < run.shotUntil) return
+    if (!this.cam.auto() || !run) return
+    if (!run.topShot) { this._topShot(pos, site?.kind === 'warhead'); return }
+    if (run.quietAt == null || performance.now() < run.shotUntil) return
     const tg = this.world.controls.target
     if (Math.hypot(tg.x - pos.x, tg.z - pos.z) < 160 && tg.y < 200) return
-    const big = site.kind === 'warhead'
-    const deg = -30 + ((site.id.charCodeAt(1) * 37) % 60)
-    this.view(this.presets.around(V(pos.x, 6, pos.z), big ? 420 : 520, big ? 230 : 320, deg), 1.8)
-    run.shotUntil = performance.now() + 1800 + 4200
+    this._topShot(pos, site.kind === 'warhead')
+  }
+
+  // from the top: high over the place, looking down at it, a little tilted so the buildings keep their shape
+  _topShot(pos, big = true) {
+    const run = this.run
+    if (!this.cam.auto() || !run) return
+    const h = big ? 560 : 480
+    this.view({ target: V(pos.x, 0, pos.z), pos: V(pos.x + h * 0.08, h, pos.z + h * 0.27) }, 2.6)
+    run.topShot = true
+    run.shotUntil = performance.now() + 2600 + 5000
+  }
+
+  // where the salvo falls: what has hit, and where the rest are headed, seen high and at a slant
+  _areaShot() {
+    const run = this.run
+    const pts = run.impacts.map((i) => ({ x: i.x, z: i.z }))
+    for (const th of run.battle.threats) if (th.kind !== 'submunition' && th.pred && th.fate !== 'intercepted') pts.push(th.pred)
+    if (!pts.length) return false
+    const c = pts.reduce((a, q) => ({ x: a.x + q.x / pts.length, z: a.z + q.z / pts.length }), { x: 0, z: 0 })
+    const spread = Math.max(...pts.map((q) => Math.hypot(q.x - c.x, q.z - c.z)))
+    const d = Math.min(1100, Math.max(650, spread * 0.9))
+    this.view(this.presets.around(V(c.x, 0, c.z), d * 0.72, d * 0.78, -55), 3.2)
+    run.shotUntil = performance.now() + 3200 + 4000
+    return true
   }
 
   _fovStep(dt) {
@@ -391,6 +416,24 @@ export class MissileMode {
     if (!run || !this.cam.auto()) { this.followOn = false; return }
     const now = performance.now()
     const B = run.battle
+    // the show, in real seconds from the first missile in sight: ten seconds of missiles, then the impact area
+    if (run.seenAt == null && run.vt >= run.firstEnter) run.seenAt = now
+    const shown = run.seenAt == null ? -1 : (now - run.seenAt) / 1000
+    const drift = () => { const c = this.world.controls; c.autoRotate = !this.world.flying; c.autoRotateSpeed = 0.5 }
+    if (run.topShot) { this.followOn = false; drift(); return }  // a report came in: its shot from above holds, drifting
+    if (shown >= 10 && !run.areaShot) { run.areaShot = this._areaShot() || shown >= 14; this.followOn = false; return }
+    if (run.areaShot) {
+      // the sky is quiet and no report took the camera yet: the most damaged site, from above
+      if (run.quietAt != null && !run.afterShot && now > run.shotUntil) {
+        run.afterShot = true
+        const site = run.reporter.sites.filter((x) => x.kind === 'warhead').sort((a, b) => b.facts[0].damage - a.facts[0].damage)[0]
+        if (site) this._topShot(V(site.x, 0, site.z))
+      }
+      this.followOn = false
+      drift()
+      return
+    }
+    if (shown >= 0) { if (!this.world.flying) this._followCity(dt, shown); return }
     const action = run.t >= run.firstEnter - 0.5 && (run.quietAt == null || run.t < run.quietAt + 3)
     if (!action) {
       // the action is over: look at what was hit
@@ -430,6 +473,45 @@ export class MissileMode {
     this.world.controls.target.lerp(f.target, k)
     this.world.camera.position.lerp(f.pos, k)
     this.fovGoal = f.fov
+  }
+
+  // where the salvo is coming down: the predicted impact points of the missiles in the air (the closer to impact,
+  // the more it weighs) and what hit in the last seconds; before any is in the air, where all of them are headed
+  _aimAtCity() {
+    const run = this.run, B = run.battle
+    let sx = 0, sz = 0, w = 0
+    for (const th of B.threats) {
+      if (th.kind === 'submunition' || !th.pred || th.state !== 'flying' || run.vt < th.tEnter) continue
+      const k = 1 / Math.max(0.6, th.tImpact - run.vt)
+      sx += th.pred.x * k; sz += th.pred.z * k; w += k
+    }
+    for (const i of run.impacts) if (run.t - i.t < 6) { sx += i.x * 0.8; sz += i.z * 0.8; w += 0.8 }
+    if (!w) for (const th of B.threats) if (th.kind !== 'submunition' && th.pred) { sx += th.pred.x; sz += th.pred.z; w += 1 }
+    return w ? V(sx / w, 0, sz / w) : V(0, 0, 0)
+  }
+
+  // at the siren: the part of the city about to be hit, from the south-west and above, the missiles coming from the east
+  _cityShot(dur = 2.4) {
+    const run = this.run
+    const c = this._aimAtCity()
+    this.followAim = c.clone()
+    this.view(this.presets.around(c, 1050, 820, -70), dur)
+    this.fovGoal = 52
+    run.shotUntil = performance.now() + dur * 1000 + 300
+  }
+
+  // the missiles coming down on the city: the camera looks at where they are about to hit, closes in and turns a little,
+  // smoothly, over the ten seconds
+  _followCity(dt, shown) {
+    const aim = this._aimAtCity()
+    this.followAim = this.followAim ? this.followAim.lerp(aim, 1 - Math.exp(-dt / 1.4)) : aim
+    const e = Math.min(1, shown / 10), ease = e * e * (3 - 2 * e)
+    const p = this.presets.around(V(this.followAim.x, 0, this.followAim.z), 1050 - 330 * ease, 820 - 260 * ease, -70 + 16 * ease)
+    const k = 1 - Math.exp(-dt / 0.7)
+    this.world.controls.target.lerp(p.target, k)
+    this.world.camera.position.lerp(p.pos, k)
+    this.fovGoal = 52
+    this.followOn = true
   }
 
   // ---- what the HUD shows

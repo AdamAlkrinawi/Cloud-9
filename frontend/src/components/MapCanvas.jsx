@@ -829,10 +829,10 @@ export default function MapCanvas({
             <button type="button" className="mapchip glass" onClick={() => (world3d ? setCard3d(true) : setCardClosedFor(null))}
               title="מה האירוע הפתוח פוגע עכשיו ומה ה-ML צופה שייפול בגללו">האירוע הפתוח</button>
           )}
-          {fullMap && legend}
-          {fullMap && keyButton}
-          {fullMap && <button type="button" className="mapchip glass" onClick={fitCity}>כל העיר</button>}
-          {onGraph && (
+          {fullMap && !world3d && legend}
+          {fullMap && !world3d && keyButton}
+          {fullMap && !world3d && <button type="button" className="mapchip glass" onClick={fitCity}>כל העיר</button>}
+          {onGraph && !(fullMap && world3d) && (
             <button type="button" className={`mapchip glass${graphOpen ? ' is-on' : ''}`} onClick={onGraph} aria-pressed={graphOpen}
               title="מה תלוי במה: השירותים בעיר, מה פגוע, ומה ה-ML צופה שייפגע">גרף תלויות</button>
           )}

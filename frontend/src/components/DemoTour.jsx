@@ -50,14 +50,12 @@ async function typeInto(input, text, sleep) {
   }
 }
 
-// the steps: what the box says, where it clicks, and what it waits for. The whole story fits in about 70 seconds:
-// the world runs fast while the salvo falls (pace), and at a pace you can follow while the ambulance drives.
+// the steps: what the box says, where it clicks, and what it waits for. About a minute: the 3D world fills the screen
+// and its camera never stands still (the director films the salvo, then a slow orbit, a flight, a chase); the
+// dashboard comes in only for the decision. The world runs fast while the salvo falls, at a pace you can follow
+// while the ambulance drives.
 function steps() {
   const st = (ctx) => ctx.state()
-  const openDock = (label, key) => ({
-    target: () => navItem(label),
-    act: (ctx, el) => { if (!$(`.dock--${key}`)) ctx.click(el) },
-  })
   const moving = (s) => (s.tasks || []).filter((t) => t.field?.unit_id && ['dispatched', 'en_route'].includes(t.field.phase))
   // the unit to follow: one on the road (en route), an ambulance first, about 2 km from the scene: a drive you can see,
   // that ends with the arrival inside the step
@@ -68,119 +66,117 @@ function steps() {
     return [...moving(s)].sort((a, b) => rank(b) - rank(a) || off(a) - off(b))[0] || null
   }
   const phaseOf = (ctx) => st(ctx).tasks.find((t) => t.field?.unit_id === ctx.data.unit)?.field?.phase
+  // a unit's chip in the 3D world, when it is on the screen
+  const chipOf = (ctx, id) => {
+    const name = shortUnit(st(ctx).resources.find((r) => r.id === id)?.name || '')
+    const doc = frame()?.contentDocument
+    const el = name && doc && [...doc.querySelectorAll('.s3u')].find((x) => x.querySelector('.s3u__tag b')?.textContent === name)
+    if (!el || el.style.display === 'none') return null
+    const r = el.getBoundingClientRect(), W = doc.documentElement.clientWidth, H = doc.documentElement.clientHeight
+    return r.width && r.left > 0 && r.top > 0 && r.right < W && r.bottom < H ? el : null
+  }
   return [
     {
       title: 'Cloud-9 · מרכז שליטה עירוני',
-      text: 'באר שבע האמיתית בתלת-ממד. העולם המדומה הוא התסריט היחיד: המערכת יודעת רק את מה שמדווח לה, כמו במציאות.',
+      text: 'באר שבע האמיתית בתלת-ממד. העולם המדומה הוא התסריט היחיד: המערכת יודעת רק את מה שמדווח לה. מפעילים מטח טילים.',
       ready: () => !!w$('[data-go]') && !w$('#boot'), waitText: 'העולם התלת-ממדי נטען…', timeout: 60000,
-      hold: 3000,
-    },
-    {
-      title: 'מטח טילים על העיר',
-      text: 'כיפת ברזל מיירטת, ומה שנופל יוצר דיווחים: מוקד 106, מד״א, רשתות, חיישנים.',
+      before: (ctx) => { ctx.full(true); ctx.world({ type: 'view', name: 'city' }); ctx.world({ type: 'cinema', on: true }) },
       target: () => w$('[data-go]'),
-      act: (ctx, el) => { ctx.pace({ speed: 60, sky: 5 }); if (!/פעיל/.test(el.textContent)) ctx.click(el) },
-      hold: 2000, after: 1200,
+      act: (ctx, el) => {
+        // the missiles at a pace you can watch (the battle in the sky ×2.5), the reports fast once the sky is quiet.
+        // The world's own director films it: ten seconds of missiles, the impact area, the first report from above.
+        ctx.pace({ speed: 30, sky: 2.5, after: 60 })
+        ctx.world({ type: 'auto', on: true })
+        if (!/פעיל/.test(el.textContent)) ctx.click(el)
+      },
+      hold: 2600, after: 1500,
     },
     {
-      title: 'השמיים ממזרח',
-      text: 'שיגורים, מיירטים ופגיעות. את זה המערכת לא רואה: היא תדע רק מה שידווח לה.',
-      target: () => w$('[data-cam="sky"]'),
-      act: (ctx, el) => ctx.click(el),
-      hold: 1200, after: 4200,
+      title: 'כיפת ברזל מיירטת',
+      text: 'כל פס אור הוא מיירט שסוללה החליטה לשגר. מה שלא יורט נופל בעיר, ושם יתחילו הדיווחים: מוקד 106, מד״א, רשתות, חיישנים.',
+      hold: 12500,
     },
     {
-      ...openDock('כיפת ברזל', 'dome'),
-      title: 'כיפת ברזל',
-      text: 'המספרים של העולם המדומה: כמה זוהו, יורטו ונפלו. זה התסריט, לא הידע של המערכת.',
-      hold: 1500, after: 3200,
+      title: 'הדיווח הראשון, מלמעלה',
+      text: 'הדיווח הראשון מהשטח נוחת, והמצלמה מעליו. האירוע מרחף מעל המקום: הטבעת היא ציון הסיכון של ה-ML, ×N כמה דיווחים חוברו אליו.',
+      ready: (ctx) => st(ctx).events.some((e) => e.location), waitText: 'פגיעות בעיר. הדיווחים מהשטח בדרך…', timeout: 22000,
+      hold: 4000,
     },
     {
       title: 'ה-ML עושה סדר',
-      text: (ctx) => `${st(ctx).events.length} דיווחים מכל הכיוונים. מודל קישור מאומן איחד אותם ל-${st(ctx).incidents.length} אירועים, לפי מקום, זמן ותוכן.`,
-      ready: (ctx) => st(ctx).events.length >= 4, waitText: 'הדיווחים הראשונים בדרך…', timeout: 20000,
+      text: (ctx) => `${st(ctx).events.length} דיווחים בתוך שניות. מודל קישור מאומן איחד אותם ל-${st(ctx).incidents.length} אירועים, לפי מקום, זמן ותוכן.`,
+      before: async (ctx) => { ctx.world({ type: 'auto', on: false }); ctx.full(false); await ctx.sleep(500) },
       target: () => withText('.stage', 'אירועים'),
       act: (ctx, el) => { if (!el.classList.contains('is-open')) ctx.click(el) },
-      hold: 2200, after: 2300,
+      hold: 1600, after: 1900,
     },
     {
-      title: 'החמור ביותר, בתלת-ממד',
-      text: 'ממוין לפי ציון הסיכון של ה-ML (מאומן על קריאות 911 אמיתיות). בתלת-ממד הוא מרחף מעל המקום: הטבעת היא הסיכון, ×N כמה דיווחים חוברו.',
+      title: 'החמור ביותר',
+      text: 'לפי ציון הסיכון של ה-ML, שאומן על קריאות 911 אמיתיות. לחיצה פותחת את כרטיס ההחלטה, והמצלמה טסה אליו.',
       target: () => $('.sheet__list .row__main'),
       act: async (ctx, el) => {
         await ctx.click(el)
-        await ctx.sleep(500)
+        await ctx.sleep(450)
         $('.sheet__head .iconbtn')?.click()
       },
-      hold: 1800, after: 3200,
+      hold: 1400, after: 2300,
     },
     {
       title: 'ה-AI ממליץ, המפקד מחליט',
       text: 'AI מקומי מסביר מה קודם (חיי אדם קודם), וכל מספר שלו נבדק מול המצב. לחיצה אחת מעבירה למד״א, והיחידה הקרובה יוצאת.',
       target: () => $('.card__act .btn--go:not(:disabled)'),
       act: (ctx, el) => { ctx.pace({ speed: 45 }); ctx.click(el) },
-      hold: 2800, after: 1000,
+      hold: 2600, after: 800,
     },
     {
       title: 'שליחה אוטומטית',
       text: 'בעומס, המערכת שולחת לבד כל הצעה, חיי אדם קודם. ההדלקה היא האישור של המפקד.',
       target: () => $('.hudbtn--auto'),
       act: (ctx, el) => { if (!el.classList.contains('is-on')) ctx.click(el) },
-      hold: 2000, after: 1000,
+      hold: 1600, after: 700,
     },
     {
-      ...openDock('תלויות', 'graph'),
       title: 'מה ייפול הבא',
-      text: 'מתקפת סייבר הפילה את החשמל במזרח העיר. ה-ML מחשב את שרשרת התלויות: מה ייפול בעקבותיה, ומתי.',
-      hold: 1400, after: 3200,
-    },
-    {
-      ...openDock('צוותי שטח', 'units'),
-      title: 'צוותי השטח',
-      text: 'כל יחידה במיקום ה-GPS האחרון שדיווחה.',
-      hold: 900, after: 900,
+      text: 'מתקפת סייבר הפילה את החשמל במזרח העיר. ה-ML מחשב את שרשרת התלויות: בסגול, מה צפוי ליפול הבא, ובעוד כמה דקות.',
+      before: (ctx) => { ctx.close(); ctx.full(true); ctx.world({ type: 'view', name: 'power' }); ctx.world({ type: 'cinema', on: true }) },
+      hold: 3800,
     },
     {
       title: 'עוקבים אחרי אמבולנס',
       text: 'המצלמה צמודה אליו מאחור, על רחובות אמיתיים, לפי דיווחי ה-GPS שלו.',
       ready: (ctx) => st(ctx).tasks.some((t) => t.field?.phase === 'en_route'), waitText: 'יחידה יוצאת לדרך…', timeout: 6000,
       target: (ctx) => {
-        const s = st(ctx)
-        const pick = toFollow(s)
+        const pick = toFollow(st(ctx))
         if (!pick) return null
         ctx.data.unit = pick.field.unit_id
-        const name = shortUnit(s.resources.find((r) => r.id === pick.field.unit_id)?.name || '')
-        return [...document.querySelectorAll('.dock--units .urow')].find((b) => b.textContent.includes(name)) || null
+        return chipOf(ctx, ctx.data.unit) || frame()
       },
-      act: (ctx, el) => ctx.click(el),
-      hold: 1300, after: 4500,
+      act: (ctx, el) => {
+        ctx.world({ type: 'cinema', on: false })
+        if (el.matches?.('.s3u')) ctx.click(el)
+        else ctx.world({ type: 'follow', unitId: ctx.data.unit })
+      },
+      hold: 1200, after: 4200,
       afterUntil: (ctx) => ['arrived', 'on_scene'].includes(phaseOf(ctx)),
-      afterMax: 6500,
+      afterMax: 5000,
     },
     {
       title: 'הגיע',
-      text: 'דיווח בקשר שהגיע (ה-AI סיווג את ההודעה). המצלמה על הבניין, והמפקד מאשר.',
-      target: (ctx) => {
-        const name = shortUnit(st(ctx).resources.find((r) => r.id === ctx.data.unit)?.name || '')
-        const row = name && [...document.querySelectorAll('.dock--units .urow')].find((b) => b.textContent.includes(name))
-        const ask = row?.parentElement?.querySelector('.urow__ask')
-        return ask ? withText('button', 'כן, במקום', ask) : null
-      },
-      act: (ctx, el) => ctx.click(el),
-      hold: 1500, after: 1600,
-      optional: true,
+      text: 'דיווח בקשר שהגיע, וה-AI סיווג את ההודעה. המצלמה עולה ומראה את הבניין; המפקד מאשר בלחיצה.',
+      ready: (ctx) => ['arrived', 'on_scene'].includes(phaseOf(ctx)), timeout: 1500,
+      hold: 2900,
+      optionalReady: true,
     },
     {
       title: 'זה Cloud-9',
       text: 'העולם הוא התסריט · ה-ML מאחד, מדרג וצופה · ה-AI המקומי ממליץ, וכל מספר נבדק · המפקד מחליט, או שולח אוטומטית · היחידות על רחובות אמיתיים, ב-GPS.',
-      target: () => w$('[data-cam="city"]'),
-      act: (ctx, el) => { ctx.close(); ctx.click(el) },
-      hold: 1000, after: 5000,
+      before: (ctx) => { ctx.world({ type: 'view', name: 'city' }); ctx.world({ type: 'cinema', on: true }) },
+      hold: 5200,
     },
   ]
 }
 
-export default function DemoTour({ state, onEnd, onPrepare, onClosePanels }) {
+export default function DemoTour({ state, onEnd, onPrepare, onClosePanels, onFullMap }) {
   const stateRef = useRef(state)
   stateRef.current = state
   const ctl = useRef({ paused: false, skip: false, stop: false })
@@ -203,15 +199,10 @@ export default function DemoTour({ state, onEnd, onPrepare, onClosePanels }) {
       }
       const cx = r ? r.left + r.width / 2 : W / 2, cy = r ? r.top + r.height / 2 : H * 0.55
       if (cursor.current) cursor.current.style.transform = `translate(${Math.round(cx)}px, ${Math.round(cy)}px)`
+      // the box stays in one place: centred, above the 3D world's own bar at the bottom
       if (box.current) {
         const bw = box.current.offsetWidth, bh = box.current.offsetHeight
-        let x = cx - bw / 2, y
-        if (!r) y = H - bh - 90
-        else if (r.top + r.height + 18 + bh < H - 10) y = r.top + r.height + 18
-        else y = r.top - bh - 18
-        x = Math.max(12, Math.min(W - bw - 12, x))
-        y = Math.max(60, Math.min(H - bh - 12, y))
-        box.current.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
+        box.current.style.transform = `translate(${Math.round((W - bw) / 2)}px, ${Math.round(H - bh - 150)}px)`
       }
       raf = requestAnimationFrame(tick)
     }
@@ -249,6 +240,8 @@ export default function DemoTour({ state, onEnd, onPrepare, onClosePanels }) {
     const ctx = {
       state: () => stateRef.current, sleep, until, click: press, data: {}, close: () => onClosePanels?.(),
       pace: (p) => toWorld({ type: 'pace', ...p }),
+      world: (msg) => toWorld(msg),
+      full: (on) => onFullMap?.(on),
     }
     const list = steps()
     ;(async () => {
@@ -259,9 +252,11 @@ export default function DemoTour({ state, onEnd, onPrepare, onClosePanels }) {
           c.skip = false
           target.current = null
           const text = () => (typeof s.text === 'function' ? s.text(ctx) : s.text)
+          if (s.before) await s.before(ctx)
           if (s.ready && !s.ready(ctx)) {
-            setView({ i, n: list.length, title: s.title, text: '', waiting: s.waitText || 'מחכים…', hold: 0, key: i * 10 })
-            await until(() => s.ready(ctx), s.timeout || 60000)
+            if (s.waitText) setView({ i, n: list.length, title: s.title, text: '', waiting: s.waitText, hold: 0, key: i * 10 })
+            const ok = await until(() => s.ready(ctx), s.timeout || 60000)
+            if (!ok && s.optionalReady) continue
           }
           let el = null
           if (s.target) {
@@ -279,10 +274,12 @@ export default function DemoTour({ state, onEnd, onPrepare, onClosePanels }) {
       } catch (e) {
         if (e !== STOP) console.error('tour', e)
       }
-      toWorld({ type: 'pace', reset: true })            // the world back at its normal pace
+      onFullMap?.(false)
       onEnd?.()
     })()
-    return () => { c.stop = true; toWorld({ type: 'pace', reset: true }) }
+    // the world back as it was: its normal pace, no orbit, the automatic camera on
+    const restore = () => { toWorld({ type: 'pace', reset: true }); toWorld({ type: 'cinema', on: false }); toWorld({ type: 'auto', on: true }) }
+    return () => { c.stop = true; restore() }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Space pauses, → or ← skips to the next step, Esc stops
