@@ -1462,3 +1462,14 @@ body { background: var(--bg); }
 .mapcard { max-width: min(520px, 100%); }
 .mapcard__row { align-items: flex-start; white-space: normal; line-height: 1.4; }
 .mapcard__row .mapcard__dot { margin-top: 5px; }
+
+/* ---- one marker per incident and place: ×N says how many reports it stands for */
+.pin__count { position: absolute; display: none; top: calc(var(--s) / -2 - 9px); right: calc(var(--s) / -2 - 12px); min-width: 20px; height: 17px;
+  padding: 0 5px; border-radius: 9px; background: #0f172a; color: #fff; border: 1.5px solid #fff; font-size: 10.5px; font-weight: 700;
+  line-height: 14px; text-align: center; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.4); pointer-events: none; z-index: 2; }
+.pin__count:not(:empty) { display: block; }
+.pin.pin--t3 .pin__count { top: -14px; right: -16px; height: 15px; min-width: 18px; font-size: 9.5px; line-height: 12px; }
+.tip__many { color: var(--text); }
+.tip__list { margin: 2px 0 0; padding-inline-start: 16px; display: grid; gap: 1px; font-size: 11.5px; color: var(--text-2); }
+.tip__list span { color: var(--text-3); }
+.k-pin em.k-count { left: auto; right: -12px; top: -8px; min-width: 16px; border-color: #fff; background: #0f172a; color: #fff; }
