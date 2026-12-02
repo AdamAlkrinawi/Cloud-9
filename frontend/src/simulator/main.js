@@ -578,6 +578,12 @@ async function boot() {
       follow.el = Math.asin(Math.max(-1, Math.min(1, off.y / d)))
       follow.yaw = Math.atan2(off.x, off.z) - follow.h
     }
+    // standing still (waiting at a light, for its radio): the camera circles it slowly; moving, it settles back behind
+    const movedSq = follow.px == null ? 0 : (u.x - follow.px) ** 2 + (u.z - follow.pz) ** 2
+    follow.px = u.x; follow.pz = u.z
+    follow.still = movedSq < 0.01 ? (follow.still || 0) + dt : 0
+    if (follow.still > 1.2) follow.yaw += dt * 0.35
+    else follow.yaw += Math.atan2(Math.sin(Math.PI - follow.yaw), Math.cos(Math.PI - follow.yaw)) * (1 - Math.exp(-dt * 1.2))
     // the unit's heading, smoothed: a turn swings the camera round behind it
     const want = facing(follow.id, u)
     const dh = Math.atan2(Math.sin(want - follow.h), Math.cos(want - follow.h))
@@ -646,6 +652,16 @@ async function boot() {
   }
 
   const paceSaved = {}
+  let cinema = false
+  let paceAfter = 0
+  function setWorldSpeed(next) {
+    if (next === speed) return
+    speed = next
+    hud.setSpeed(speed)
+    if (run) run.speed = speed
+    if (missile.run) missile.run.speed = speed
+    sender.speed(speed)
+  }
   // ---- the dashboard: look at a place (the incident it opened); the world that runs says so every 2 s
   window.addEventListener('message', (e) => {
     if (!EMBED || e.origin !== location.origin || e.data?.source !== 'cloud9-console') return
@@ -662,19 +678,38 @@ async function boot() {
     // a unit picked in the dashboard's list of field teams: follow it here
     if (e.data.type === 'follow' && e.data.unitId) startFollow(e.data.unitId)
     // the judges' tour (DemoTour): the world's pace, so the whole story fits in about a minute; reset: back to normal
+    // (after: the pace once the battle in the sky is over, so the reports come quickly)
     if (e.data.type === 'pace') {
       const P = missile.P
       if (P && !('tourSky' in paceSaved)) paceSaved.tourSky = P.sky_rate
-      const next = e.data.reset ? SPEED[mode] : Number(e.data.speed) || speed
       if (P) P.sky_rate = e.data.reset ? paceSaved.tourSky : (e.data.sky ?? P.sky_rate)
-      if (next !== speed) {
-        speed = next
-        hud.setSpeed(speed)
-        if (run) run.speed = speed
-        if (missile.run) missile.run.speed = speed
-        sender.speed(speed)
-      }
+      setWorldSpeed(e.data.reset ? SPEED[mode] : Number(e.data.speed) || speed)
+      paceAfter = e.data.reset ? 0 : Number(e.data.after) || 0
       if (e.data.reset) delete paceSaved.tourSky
+    }
+    // the tour's camera: a slow orbit whenever the camera is not flying or following (cinema), the automatic director on
+    // or off (auto), a named view or place (view), and a shot of every incident in the city at once (frame)
+    if (e.data.type === 'cinema') cinema = !!e.data.on
+    if (e.data.type === 'auto') { cam.auto = !!e.data.on; hud.setAuto(cam.auto); if (cam.auto) cam.pausedUntil = 0 }
+    if (e.data.type === 'view') {
+      const name = e.data.name
+      const p = mode === 'missiles' ? (name === 'impact' ? missile.impactView() : missile.presets[name] || places[name]) : presets[name] || places[name]
+      if (p) {
+        stopFollow()
+        if (mode === 'missiles') missile.view(p, 2)
+        else world.flyTo(p, 2)
+        cam.current = name
+      }
+    }
+    if (e.data.type === 'frame' && stateMarks?.spots.size) {
+      const pts = [...stateMarks.spots.values()].map((m) => m.g.position)
+      const c = pts.reduce((a, q) => a.add(q), V(0, 0, 0)).multiplyScalar(1 / pts.length)
+      const r = Math.max(...pts.map((q) => Math.hypot(q.x - c.x, q.z - c.z)))
+      const d = Math.max(650, r * 1.8)
+      stopFollow()
+      const v = around(V(c.x, 0, c.z), d, d * 0.6, -24)
+      if (mode === 'missiles') missile.view(v, 2.2)
+      else world.flyTo(v, 2.2)
     }
     // the incident on the dashboard's card and the unit its decision would send: bright in 3D too
     if (e.data.type === 'select') stateMarks?.select({ incidentId: e.data.incidentId || null, unitId: e.data.unitId || null })
@@ -743,6 +778,13 @@ async function boot() {
     }
     if (keys.size) moveCam(dt, shift)
     if (follow) followStep(dt)
+    // the tour's slow orbit: around what the camera looks at, never while it flies, follows a unit or the keys move it
+    if (cinema) {
+      const turn = (!follow || follow.parked) && !keys.size && !world.flying && !(mode === 'missiles' && missile.followOn)
+      if (turn !== world.controls.autoRotate) world.controls.autoRotate = turn
+      if (turn) world.controls.autoRotateSpeed = mode === 'missiles' && missile.inSalvo ? 0.45 : 1.1
+    }
+    if (paceAfter && missile.run?.quietAt != null && missile.run.t > missile.run.quietAt) { setWorldSpeed(paceAfter); paceAfter = 0 }
     world.update(dt)
     quake.update(dt)
     traffic.update(dt, t)

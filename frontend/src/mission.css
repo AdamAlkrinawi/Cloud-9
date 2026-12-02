@@ -1575,3 +1575,11 @@ body { background: var(--bg); }
 .tour__bar.is-paused { animation-play-state: paused; }
 @keyframes tour-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .tour__ring, .tour__cursor, .tour__box { transition: none; animation: none; } }
+
+/* ---- full map mode is one cell, whatever else is open: the incident column opening by itself, or the navigation
+   collapsed, must not bring their columns back (the map was squeezed into the navigation's column) */
+.console.mc.is-fullmap, .console.mc.is-fullmap.is-navmin, .console.mc.is-fullmap.has-drawer, .console.mc.is-fullmap.has-dock {
+  grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; grid-template-areas: "map" !important;
+}
+/* the tour keeps the picture clean: the small pop-up notes wait until it ends */
+.mc.is-touring .toasts { display: none !important; }
