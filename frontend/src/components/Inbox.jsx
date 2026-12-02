@@ -20,7 +20,7 @@ export function waitingCount(state) {
 // and a mark where the AI would start elsewhere), units that say they arrived, radio messages the AI could not place,
 // what was forwarded and waits for its body, tasks with no unit. A line opens its incident on the card. Where the
 // units are is under "צוותי שטח", and what the ML expects next is on the map and in the dependency graph.
-export default function Inbox({ state, current, onOpenIncident, onPick, toast, onCollapse }) {
+export default function Inbox({ state, current, onOpenIncident, onPick, toast, onCollapse, docked = false }) {
   const byId = Object.fromEntries(state.events.map((e) => [e.id, e]))
   const toClassify = state.field_reports.filter((r) => r.status === 'needs_review')
   const pendingBy = {}
@@ -32,8 +32,8 @@ export default function Inbox({ state, current, onOpenIncident, onPick, toast, o
   const count = decisions.length + arrivals.length + toClassify.length + noUnit.length
 
   return (
-    <aside className="inbox glass" aria-label="מה מחכה לך">
-      <header className="inbox__head">
+    <aside className={`inbox${docked ? ' inbox--docked' : ' glass'}`} aria-label="מה מחכה לך">
+      {!docked && <header className="inbox__head">
         <h2>מה מחכה לך</h2>
         {count > 0 && <span className="inbox__count num">{count}</span>}
         <span className="grow" />
@@ -43,7 +43,7 @@ export default function Inbox({ state, current, onOpenIncident, onPick, toast, o
             <Icon name="chevron" size={16} />
           </button>
         )}
-      </header>
+      </header>}
       <div className="inbox__body">
         {!count && !waiting.length && (
           <p className="inbox__empty">אין כרגע החלטות שמחכות לך. דיווח עם משימה מוכנה יופיע כאן, עם הגורם המומלץ וכפתור העברה.</p>
@@ -106,7 +106,7 @@ function ArrivalRow({ task, state, toast, onPick }) {
           <span className="inrow__sub">{said?.time ? `${clock(said.time)} · ` : ''}דיווחה שהגיעה, ממתין לאישור שלך</span>
         </span>
       </button>
-      <button type="button" className="btn btn--sm btn--go" disabled={busy} onClick={() => answer(true)}>במקום</button>
+      <button type="button" className="btn btn--sm" disabled={busy} onClick={() => answer(true)}><Icon name="check" size={13} /> במקום</button>
       <button type="button" className="btn btn--sm" disabled={busy} onClick={() => answer(false)}>עוד לא</button>
     </div>
   )

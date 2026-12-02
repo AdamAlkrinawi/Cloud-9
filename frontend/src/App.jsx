@@ -18,8 +18,8 @@ import MapCanvas, { LEVELS } from './components/MapCanvas'
 import ModelsPanel from './components/ModelsPanel'
 import FullMapPanel from './components/FullMapPanel'
 import InfraPanel from './components/InfraPanel'
-import { waitingCount } from './components/Inbox'
-import OpsPanel from './components/OpsPanel'
+import Inbox, { waitingCount } from './components/Inbox'
+import { UnitLine } from './components/OpsPanel'
 import LiveClock from './components/LiveClock'
 import ReportModal, { emptyDraft } from './components/ReportModal'
 import ReportsPanel from './components/ReportsPanel'
@@ -32,12 +32,12 @@ import { Icon } from './components/icons'
 const WIDE = '(min-width: 1181px)'
 // the side dock opens on the reports by itself on a screen wide enough for it next to the map; after that it stays
 // as the commander left it (this browser only)
-const DOCK_KEY = 'cloud9.dock'
+const DOCK_KEY = 'cloud9.dock.v2'
 function initialDock() {
   const asked = new URLSearchParams(location.search).get('dock')        // ?dock=cyber opens that view (a link to it)
   if (asked !== null) return DOCK[asked] ? asked : null
   try { const v = localStorage.getItem(DOCK_KEY); if (v !== null) return DOCK[v] ? v : null } catch { /* private mode */ }
-  return window.innerWidth >= 1400 ? 'reports' : null
+  return 'inbox'
 }
 
 // Development without a server (AGENTS.md rule 6): ?state=<url of a state JSON> shows that state, frozen.
@@ -84,7 +84,6 @@ export default function App() {
     return next
   })
   const toggleDock = (key) => setDock((cur) => (cur === key ? null : key))
-  const [opsCollapsed, setOpsCollapsed] = useState(false)   // "מה מחכה לך" folded to a strip: the map gets the room
   const [dismissed, setDismissed] = useState([])            // arrival pop-ups closed for now (still in the inbox)
   const [aiNote, setAiNote] = useState(null)                // what the AI said about the incident a click took you to
   const [aiAsk, setAiAsk] = useState(null)                  // a question to ask the AI as soon as its view is open
@@ -112,7 +111,6 @@ export default function App() {
   const drawerClosedByUser = useRef(false)
   const setDrawer = (open) => {
     if (!open) drawerClosedByUser.current = true
-    else setOpsCollapsed(false)
     setDrawerOpen(open)
   }
   const [navCollapsed, setNavCollapsed] = useState(() => {
@@ -289,10 +287,9 @@ export default function App() {
   const focusIncident = (id) => { setSelected(id); setFollow(false); setFlyKey((n) => n + 1) }
   const openIncident = (id) => { setSelected(id); setFollow(false); setDrawer(true) }
   const openEvent = (eventId) => { pick(eventId); if (state.events.some((x) => x.id === eventId && x.incident_id)) setDrawer(true) }
-  const navActive = fullMap ? 'map' : dock || (['incidents', 'urgent'].includes(sheet) ? 'incidents' : 'command')
+  const navActive = fullMap ? 'map' : dock || (['incidents', 'urgent'].includes(sheet) ? 'incidents' : null)
   const navigate = (key) => {
-    if (key === 'command') { setFullMap(false); setSheet(null); setDock(null); setDrawer(false); setOpsCollapsed(false) }
-    else if (key === 'map') { setSheet(null); setFullMap(true) }
+    if (key === 'map') { setSheet(null); setFullMap(true) }
     else if (key === 'incidents') { setFullMap(false); setSheet((s) => (s === 'incidents' ? null : 'incidents')) }
     else if (DOCK[key]) { setFullMap(false); toggleDock(key) }
   }
@@ -345,7 +342,7 @@ export default function App() {
   }
 
   return (
-    <div className={`console mc${fullMap ? ' is-fullmap' : ''}${navCollapsed ? ' is-navmin' : ''}${drawer ? ' has-drawer' : ''}${demo ? ' has-demo' : ''}${dock && !fullMap ? ` has-dock dock-${dock}` : ''}${opsCollapsed && !drawer ? ' is-opsmin' : ''}`}>
+    <div className={`console mc${fullMap ? ' is-fullmap' : ''}${navCollapsed ? ' is-navmin' : ''}${drawer ? ' has-drawer' : ''}${demo ? ' has-demo' : ''}${dock && !fullMap ? ` has-dock dock-${dock}` : ''}${drawer ? '' : ' no-ops'}`}>
       <header className="hud">
         <div className="brand">
           <span className="brand__logo" aria-hidden="true"><span className="brand__mark" /></span>
@@ -363,49 +360,56 @@ export default function App() {
           <DemoBar state={state} scenarios={scenarios} scenarioId={scenarioId} setScenarioId={setScenarioId} simDriven={simDriven} speed={speed} setSpeed={setSpeed}
             status={status} onStart={start} onReset={reset} onSitrep={() => setSitrep(true)} toast={toast} />
         )}
-        {/* where and when: the city on the map, the connection, the time of the latest information, the time now */}
-        {(!dock || fullMap) && state.continuity?.services && (
-          <button type="button" className="cchip" onClick={openGraph} title="רציפות תפקודית: לחיצה פותחת את גרף התלויות">
-            <i className={`cchip__dot${state.continuity.services.down ? ' is-bad' : state.continuity.services.at_risk ? ' is-risk' : ''}`} />
-            רציפות <b className="num">{state.continuity.services.ok}/{state.continuity.services.total}</b>
-          </button>
-        )}
+        {/* where and when, one quiet line: continuity (when its view is closed), the city, the latest information, now */}
         <div className="hud__status">
-          {state.city?.name && <span className="brand__city" title="העיר שעל המפה">{state.city.name}</span>}
-          <span className="hud__clock hud__clock--world" title="שעת המידע האחרון שהתקבל (דיווח, קשר או מיקום של יחידה), בשעון העולם">
+          {(!dock || fullMap) && state.continuity?.services && (
+            <button type="button" className="hudtext hudtext--btn" onClick={openGraph} title="רציפות תפקודית: כמה משירותי העיר עובדים. לחיצה: גרף התלויות">
+              <i className={`cchip__dot${state.continuity.services.down ? ' is-bad' : state.continuity.services.at_risk ? ' is-risk' : ''}`} />
+              רציפות <b className="num">{state.continuity.services.ok}/{state.continuity.services.total}</b>
+            </button>
+          )}
+          {state.city?.name && <span className="hudtext hudtext--city" title="העיר שעל המפה">{state.city.name}</span>}
+          <span className="hudtext" title="שעת המידע האחרון שהתקבל (דיווח, קשר או מיקום של יחידה), בשעון העולם">
             <small>דיווח אחרון</small><WorldClock state={state} />
           </span>
-          <LiveClock compact />
+          <span className="hudtext"><LiveClock compact /></span>
         </div>
         {/* what the commander can open or do from anywhere */}
         <div className="hud__actions">
-          <button type="button" className="modelchip" onClick={() => { setModels((v) => !v); setDebrief(false) }} aria-pressed={models}
-            title="אילו מודלים רצים, איך נבדקו, ומה טעו מאז ההפעלה">
-            AI מקומי · {state.models?.llm?.model || state.assistant?.model || 'כבוי'}
+          <button type="button" className="hudbtn" onClick={() => { setModels((v) => !v); setDebrief(false) }} aria-pressed={models}
+            title={`AI מקומי: ${state.models?.llm?.model || state.assistant?.model || 'כבוי'}. אילו מודלים רצים, איך נבדקו, ומה טעו מאז ההפעלה`}>
+            <i className={`hudbtn__dot${state.models?.llm?.enabled || state.assistant?.enabled ? ' is-on' : ''}`} aria-hidden="true" /> AI מקומי
           </button>
-          <button type="button" className="modelchip" onClick={() => { setDebrief((v) => !v); setModels(false); setCompare(null) }}
+          <button type="button" className="hudbtn" onClick={() => { setDebrief((v) => !v); setModels(false); setCompare(null) }}
             aria-pressed={debrief} disabled={!state.events.length} title="תחקיר: מה קרה מתי, וכמה מהר הגבנו">תחקיר</button>
-          <button type="button" className="iconbtn" onClick={() => setSitrep(true)} disabled={!state.events.length}
-            title="דוח מצב לראש העיר (הדפסה או PDF)" aria-label="דוח מצב"><Icon name="doc" /></button>
-          <button type="button" className="btn btn--go newreport" onClick={startReport} disabled={conn === 'fixture'}
+          <button type="button" className="hudbtn hudbtn--icon" onClick={() => setSitrep(true)} disabled={!state.events.length}
+            title="דוח מצב לראש העיר (הדפסה או PDF)" aria-label="דוח מצב"><Icon name="doc" size={15} /></button>
+          <button type="button" className="btn newreport" onClick={startReport} disabled={conn === 'fixture'}
             title="דיווח ידני של המפעיל: נשלח לשרת כמו כל דיווח, כלא מאומת">
-            <Icon name="radio" size={16} /><span className="newreport__text">דיווח חדש</span>
+            <Icon name="radio" size={14} /><span className="newreport__text">דיווח חדש</span>
           </button>
         </div>
       </header>
 
-      <SideNav state={state} active={navActive} collapsed={navCollapsed} onCollapse={toggleNav} onNavigate={navigate} aiCount={nudges.length} />
+      <SideNav state={state} active={navActive} collapsed={navCollapsed} onCollapse={toggleNav} onNavigate={navigate} aiCount={nudges.length} inboxCount={waiting} />
 
 
       {/* the side dock: one view next to the map, chosen from the navigation */}
       {dock && !fullMap && (
-        <Dock tab={dock} onClose={() => setDock(null)} head={<Continuity state={state} open={dock === 'graph'} onOpen={openGraph} />}>
+        <Dock tab={dock} onClose={() => setDock(null)} count={dock === 'inbox' ? waiting : null}
+          head={<Continuity state={state} open={dock === 'graph'} onOpen={openGraph} />}>
+          {dock === 'inbox' && (
+            <div className="dockinbox">
+              <Inbox state={state} current={drawer ? inc?.id : null} onPick={openEvent} toast={toast} onOpenIncident={openIncident} docked />
+              <UnitLine state={state} onOpen={() => setDock('units')} />
+            </div>
+          )}
           {dock === 'reports' && <ReportsPanel state={state} current={inc?.id} onOpen={openEvent} top={suggestionsBox} />}
           {dock === 'cyber' && <CyberPanel state={state} onOpen={openEvent} onGraph={() => setDock('graph')} />}
           {dock === 'graph' && <DependencyGraph state={state} focus={inc} onPick={openEvent} onClose={() => setDock(null)} />}
           {dock === 'infra' && <InfraPanel state={state} onClose={() => setDock(null)} onOpenEvent={openEvent}
             onFocus={(s) => { setFullMap(false); setServiceFocus({ id: s.id, key: Date.now() }) }} />}
-          {dock === 'units' && <UnitsPanel state={state} onOpen={openEvent} focused={unitFocus?.id}
+          {dock === 'units' && <UnitsPanel state={state} onOpen={openEvent} focused={unitFocus?.id} toast={toast}
             onFocus={(id) => { setFullMap(false); setUnitFocus({ id, key: Date.now() }) }} />}
           {dock === 'ai' && <>{suggestionsBox}<Copilot state={state} briefing={briefing} error={briefingError} docked onOpen={openFromAi} ask={aiAsk} /></>}
         </Dock>
@@ -454,18 +458,13 @@ export default function App() {
         )}
       </div>
 
-      {!drawer && (
-        <OpsPanel state={state} current={inc?.id} toast={toast} onOpenIncident={openIncident} onPick={openEvent}
-          onOpenUnits={() => setDock('units')} collapsed={opsCollapsed} onToggle={() => setOpsCollapsed((c) => !c)} />
-      )}
-
       <FlowRail state={state} fresh={fresh} open={sheet} current={inc?.id} onPick={openEvent} toast={toast}
         setOpen={(k) => (k === 'reports' ? (setSheet(null), setDock('reports')) : setSheet(k))} />
 
       {/* the open incident: its details and the decision, in the side column; it stays mounted while closed */}
       <section className={`drawer${drawer ? ' is-open' : ''}`} aria-label="האירוע הפתוח וההחלטה" aria-hidden={!drawer}>
         <header className="drawer__bar">
-          <button type="button" className="drawer__back" onClick={() => setDrawer(false)} title="חזרה לרשימה (Esc)">
+          <button type="button" className="drawer__back" onClick={() => { setDrawer(false); setDock('inbox') }} title="סגירת האירוע וחזרה לרשימה (Esc)">
             <Icon name="prev" size={15} />
             <span>מה מחכה לך</span>
             {waiting > 0 && <b className="num">{waiting}</b>}

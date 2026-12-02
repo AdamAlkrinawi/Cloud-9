@@ -39,7 +39,7 @@ export default function OpsPanel({ state, current, toast, onOpenIncident, onPick
 
 // The city's units in one line: how many, how many are free, and only the states that have someone in them.
 // Counted from state.resources and state.tasks; nothing is estimated here.
-function UnitLine({ state, onOpen }) {
+export function UnitLine({ state, onOpen }) {
   const resources = state.resources || []
   const counts = Object.fromEntries(UNIT_STATES.map((s) => [s.key, 0]))
   resources.forEach((r) => {
