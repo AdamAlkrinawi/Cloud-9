@@ -92,6 +92,9 @@ class Assistant:
         self.briefings: Dict[str, dict] = {}
         self.failed: Dict[str, str] = {}
         self.advice: Dict[str, dict] = {}
+        # the model's blind pick per version of an incident's facts, kept even when its explanation then failed the
+        # checks (that advice is not cached, so it is asked again; the pick is still what it would do first)
+        self.choices: Dict[str, dict] = {}
         self.writing: Optional[str] = None          # what the worker is doing now, for the dashboard
         self.last_seconds: Optional[float] = None
         self._wake: Optional[asyncio.Event] = None
@@ -157,14 +160,16 @@ class Assistant:
         picks, choices = {}, {}
         for incident in (state or {}).get("incidents", []):
             try:
-                advice = self.advice.get(incident_key(state, incident["id"]))
+                key = incident_key(state, incident["id"])
             except KeyError:
                 continue
+            advice = self.advice.get(key)
             option = (advice or {}).get("options") or [{}]
             if option[0].get("suggestion_id"):
                 picks[incident["id"]] = option[0]["suggestion_id"]
-            if (advice or {}).get("ai_choice"):
-                choices[incident["id"]] = advice["ai_choice"]
+            choice = self.choices.get(key) or (advice or {}).get("ai_choice")
+            if choice:
+                choices[incident["id"]] = choice
         return {"enabled": self.available(), "model": self.model(), "writing": self.writing,
                 "last_seconds": self.last_seconds, "picks": picks, "ai_choices": choices}
 
@@ -288,6 +293,8 @@ class Assistant:
         try:
             result = await asyncio.to_thread(build, copy.deepcopy(state), incident_id)
             self._count("advice", result)
+            if result.get("ai_choice"):
+                _remember(self.choices, key, result["ai_choice"])
             if result.get("source") == "ai":
                 _remember(self.advice, key, result)
             future.set_result(result)

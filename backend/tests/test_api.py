@@ -558,6 +558,30 @@ class BackgroundAssistant(unittest.TestCase):
         asyncio.run(scenario())
         self.assertEqual(announced, ["briefing"])
 
+    def test_the_ais_blind_pick_is_kept_when_its_explanation_failed(self):
+        from backend.store import Store
+        store = Store()
+        store.reset("scenario-1020")
+        for event in sorted(store.scenario["events"], key=lambda e: e["timestamp"]):
+            store.add_event(event)
+        state = store.state()
+        choice = {"suggestion_id": "contain-cyber:INC-E1", "title": "בידוד", "agrees": False, "reason": ""}
+
+        async def announce(reason):
+            pass
+
+        async def scenario():
+            assistant = Assistant(lambda: state, announce, enabled=True)
+            failed = {"source": "procedures", "error": "the recommendation failed the checks: number not in the state",
+                      "options": [{"suggestion_id": "hotline-backup:svc-hotline"}], "ai_choice": choice}
+            assistant._load = lambda module, name: (lambda s, i: failed) if module == "ai.advice" else None
+            await assistant.advise("INC-E1", state)
+            status = assistant.status(state)
+            self.assertEqual(status["ai_choices"], {"INC-E1": choice})      # the inbox can say "the AI disagrees"
+            self.assertEqual(status["picks"], {})                           # a fallback is not cached as advice
+            self.assertEqual(assistant.quality()["own_choice"], {"agree": 0, "disagree": 1})
+        asyncio.run(scenario())
+
 
 if __name__ == "__main__":
     unittest.main()

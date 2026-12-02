@@ -2,7 +2,7 @@
   "generated_at": "2026-12-03T10:23:00+02:00",
   "scenario_id": "scenario-1020",
   "city": {
-    "name": "עיר הדגמה",
+    "name": "באר שבע",
     "center": {
       "lat": 31.252,
       "lng": 34.791
@@ -1396,7 +1396,7 @@
       "median_seconds": null,
       "evaluation": {
         "model": "gemma4:e2b",
-        "date": "2026-12-02T13:01",
+        "date": "2026-12-02T13:06",
         "runs": 3,
         "incidents": 21,
         "recommendations": 63,
@@ -1436,12 +1436,12 @@
         "unsafe_chances": 6,
         "invented_rate": 0.0,
         "dropped_rate": 0.0,
-        "sentences_checked": 85,
-        "runs_disagree": 1,
+        "sentences_checked": 87,
+        "runs_disagree": 2,
         "seconds": {
-          "mean": 0.88,
-          "p95": 2.12,
-          "max": 2.34
+          "mean": 1.21,
+          "p95": 2.72,
+          "max": 3.06
         },
         "mistakes": [],
         "open_questions": [
@@ -1453,18 +1453,18 @@
         ],
         "ai_own": {
           "with_a_choice": {
-            "right": 10,
+            "right": 14,
             "of": 24,
-            "rate": 0.417
+            "rate": 0.583
           },
           "unsafe": 0,
           "unsafe_chances": 6,
           "agrees": {
-            "agree": 10,
+            "agree": 14,
             "of": 24,
-            "rate": 0.417
+            "rate": 0.583
           },
-          "named_none": 2,
+          "named_none": 0,
           "mistakes": [
             {
               "scenario": "scenario-quake",
@@ -1472,15 +1472,7 @@
               "kind": "lower_task",
               "gold_task": "הצבת גנרטור ליד תחנת השאיבה (רמות)",
               "pick_task": "הנחיה לתושבים בלי חשמל: להישאר במרחב המוגן, לא להשתמש במעליות, לחסוך בסוללה",
-              "reason": "יש להנחות תושבים בלי חשמל כדי להגן עליהם."
-            },
-            {
-              "scenario": "scenario-quake",
-              "incident": "עומס חריג ברשת הסלולרית — כ-40% מהשיחות נכשלות",
-              "kind": "lower_task",
-              "gold_task": "העברת המוקד לקווים חלופיים",
-              "pick_task": "בדיקת רכיבי הרשת בשטח (האזור)",
-              "reason": "בדיקת רכיבי הרשת בשטח היא קריטית לשירותים."
+              "reason": "תושבים נמצאים בסכנת חשמל, דורש הנחיה מיידית."
             },
             {
               "scenario": "missile-salvo",
@@ -1496,15 +1488,15 @@
               "kind": "lower_task",
               "gold_task": "עדיפות ראשונה להחזרת החשמל לבית החולים (סורוקה)",
               "pick_task": "מתקפת סייבר על מערכת הבקרה של חברת החשמל: לטיפול מערך הסייבר",
-              "reason": "מערך הסייבר הלאומי צריך לטפל במתקפת סייבר."
+              "reason": "מתקפת סייבר על מערכת הבקרה של חברת החשמל היא בעיה קריטית."
             },
             {
-              "scenario": "scenario-1020",
-              "incident": "דיווח SOC: חשד לכופרה בשירות הטלפוניה בענן",
-              "kind": "no_task",
+              "scenario": "scenario-quake",
+              "incident": "עומס חריג ברשת הסלולרית — כ-40% מהשיחות נכשלות",
+              "kind": "lower_task",
               "gold_task": "העברת המוקד לקווים חלופיים",
-              "pick_task": null,
-              "reason": ""
+              "pick_task": "בדיקת רכיבי הרשת בשטח (האזור)",
+              "reason": "הרשת נכשלת, יש לבדוק את המצב בשטח."
             }
           ]
         },
@@ -2114,10 +2106,10 @@
     }
   ],
   "field_reports": [],
-  "server_ms": 1796209396169,
+  "server_ms": 1796209944430,
   "clock": {
     "latest": "2026-12-03T10:23:00+02:00",
-    "server_ms": 1796209396169
+    "server_ms": 1796209944430
   },
   "summary": {
     "events": 7,
