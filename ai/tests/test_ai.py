@@ -6,7 +6,7 @@ model (facts, retrieval, checks, fallbacks), not the model's writing.
 import unittest
 
 from ai import knowledge
-from ai.advice import build_advice
+from ai.advice import DOCTRINE, GENERIC, blind_facts, blind_order, build_advice, incident_facts, suggestions_for
 from ai.briefing import BriefingUnavailable, build_briefing, check_sentence
 from backend.store import Store
 
@@ -126,13 +126,14 @@ class Procedures(unittest.TestCase):
             return {"why": "המוקד העירוני לא זמין והתושבים לא מצליחים להתקשר (E3).", "procedure": "PB-01"}
         advice = build_advice(state, "INC-E1", llm=model)
         (blind_keys, blind), (explain_keys, explain) = calls
-        self.assertEqual((blind_keys, explain_keys), (["reason", "task_id"], ["message", "procedure", "title", "why"]))
-        # blind: the prepared tasks in no particular order, without the rule's choice, ranking or priority
+        self.assertEqual((blind_keys, explain_keys), (["kind", "reason", "task_id"], ["message", "procedure", "title", "why"]))
+        # blind: the prepared tasks without the rule's choice, ranking or priority, in an order that means nothing
         self.assertNotIn('"chosen"', blind)
         self.assertNotIn("priority", blind)
         self.assertNotIn("life", blind)
-        order = [blind.index(t) for t in ("contain-cyber:INC-E1", "hotline-backup:svc-hotline", "network-check:INC-E1")]
-        self.assertEqual(order, sorted(order))
+        ids = ("contain-cyber:INC-E1", "hotline-backup:svc-hotline", "network-check:INC-E1")
+        order = sorted(ids, key=lambda t: blind.index(t))
+        self.assertEqual(order, sorted(ids, key=lambda t: blind_order("INC-E1", t)))
         self.assertIn('"chosen":{"task_id":"hotline-backup:svc-hotline"', explain)
         self.assertEqual((advice["source"], advice["chosen_by"]), ("ai", "life_first"))
         first = advice["options"][0]
@@ -145,6 +146,67 @@ class Procedures(unittest.TestCase):
         self.assertEqual(advice["options"][1]["suggestion_id"], "contain-cyber:INC-E1")
         self.assertEqual(advice["checks"], {"sentences": 2, "replaced_or_dropped": []})
         self.assertIsNone(advice["message"])            # the fake model wrote no message to the body
+
+    def test_the_blind_pick_knows_the_doctrine_not_the_rule_and_its_order_means_nothing(self):
+        state = state_of("scenario-1020")
+        seen = []
+
+        def model(messages, schema):
+            seen.append(messages)
+            if "reason" in schema["properties"]:
+                return {"task_id": "hotline-backup:svc-hotline", "kind": "services", "reason": "התושבים לא מצליחים להתקשר למוקד (E3)."}
+            return {"why": "המוקד העירוני לא זמין והתושבים לא מצליחים להתקשר (E3).", "procedure": "PB-01"}
+        build_advice(state, "INC-E1", llm=model)
+        system, facts = seen[0][0]["content"], seen[0][1]["content"]
+        self.assertIn(DOCTRINE, system)                     # the doctrine any duty officer knows, in its order
+        self.assertEqual([system.index(k) for k in ("1. lives", "2. services", "3. incident", "4. information")],
+                         sorted(system.index(k) for k in ("1. lives", "2. services", "3. incident", "4. information")))
+        for leak in ('"chosen"', "priority", "life"):     # but not the rule's choice or ranking
+            self.assertNotIn(leak, facts)
+        # the order is a hash of the incident and the task: the same every time, and not the order of the names
+        differs = []
+        for name in ("scenario-1020", "scenario-quake"):
+            st = state_of(name)
+            for incident in st["incidents"]:
+                if len(suggestions_for(st, incident)) < 2:
+                    continue
+                order = [t["task_id"] for t in blind_facts(incident_facts(st, incident))["suggested_tasks"]]
+                self.assertEqual(order, [t["task_id"] for t in blind_facts(incident_facts(st, incident))["suggested_tasks"]])
+                self.assertEqual(order, sorted(order, key=lambda t: blind_order(incident["id"], t)))
+                differs.append(order != sorted(order))
+        self.assertTrue(any(differs))
+
+    def test_a_generic_or_invented_sentence_gets_one_more_try(self):
+        state = state_of("scenario-1020")
+        asked = []
+
+        def model(messages, schema):
+            asked.append(messages)
+            again = messages[-1]["content"].startswith("This answer cannot be used")
+            if "reason" in schema["properties"]:
+                return ({"task_id": "hotline-backup:svc-hotline", "kind": "services", "reason": "210,000 תושבים לא מגיעים למוקד (E3)."}
+                        if again else {"task_id": "hotline-backup:svc-hotline", "kind": "services", "reason": "זו בעיה קריטית."})
+            return ({"why": "המוקד העירוני מושבת (E3) והתושבים לא מצליחים לדווח על מצוקה.", "procedure": "PB-01"}
+                    if again else {"why": "אנשים נמצאים בסכנת חיים.", "procedure": "PB-01"})
+        advice = build_advice(state, "INC-E1", llm=model)
+        self.assertEqual(len(asked), 4)                     # each of the two questions asked once more
+        self.assertIn("generic", asked[1][-1]["content"])  # and told what was wrong
+        self.assertEqual(advice["source"], "ai")
+        self.assertEqual(advice["options"][0]["why"], "המוקד העירוני מושבת (E3) והתושבים לא מצליחים לדווח על מצוקה.")
+        self.assertEqual(advice["checks"]["sentences"], 4)
+        self.assertEqual(advice["checks"]["replaced_or_dropped"], ["generic: בעיה קריטית", "generic: אנשים נמצאים בסכנת חיים"])
+        self.assertTrue(GENERIC.search("יש סיכון לנפגעים"))
+        self.assertIsNone(GENERIC.search("8 פצועים בשכונה ו׳ מפונים לסורוקה"))
+
+        def stubborn(messages, schema):
+            if "reason" in schema["properties"]:
+                return {"task_id": "hotline-backup:svc-hotline", "kind": "services", "reason": "מצב קריטי."}
+            return {"why": "יש דחיפות.", "procedure": "PB-01"}
+        advice = build_advice(state, "INC-E1", llm=stubborn)
+        # asked twice and generic twice: nothing it wrote is used, the card says so
+        self.assertEqual(advice["source"], "procedures")
+        self.assertTrue(advice["error"].startswith("the recommendation failed the checks: generic"))
+        self.assertEqual(advice["ai_choice"]["reason"], "")
 
     def test_the_ai_drafts_the_message_to_the_body_and_it_is_checked(self):
         state = state_of("scenario-1020")

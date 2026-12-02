@@ -46,7 +46,9 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
   // the recommended job. Any other body can be added; one forward is sent per body, with the same message.
   const linked = (rec?.suggestion_id && suggestions.find((s) => s.id === rec.suggestion_id)) || null
   const recommended = linked || suggestions[0] || null
-  const aiOwn = advice?.ai_choice || null      // the AI's blind pick; null when there was no real choice
+  // the AI's blind pick (null when there was no real choice). It thinks, so it comes after the explanation: from the
+  // live state (assistant.ai_choices, for this incident's current facts only) as soon as the server has it
+  const aiOwn = advice?.ai_choice || state.assistant?.ai_choices?.[inc.id] || null
   const agencies = state.agencies || []
   const aiFree = !suggestions.length && rec && advice?.source === 'ai' && !loading ? rec : null
   const offers = []
@@ -156,7 +158,8 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
               <button type="button" className="iconbtn iconbtn--sm" onClick={onCloseAiNote} aria-label="הסתרה"><Icon name="close" size={13} /></button>
             </p>
           )}
-          <Recommendation advice={advice} loading={loading} error={error} writing={state.assistant?.writing === `advice:${inc.id}`} onPick={onPick}
+          <Recommendation advice={advice && aiOwn && !advice.ai_choice ? { ...advice, ai_choice: aiOwn } : advice} loading={loading} error={error}
+            writing={state.assistant?.writing === `advice:${inc.id}`} onPick={onPick}
             first={recommended} aiOther={aiOwnBody ? nameOf(aiOwnBody) : null}
             onChooseAi={() => aiOwnBody && !picked.includes(aiOwnBody) && setBodies([...picked, aiOwnBody])} />
           <div className="bodies" role="group" aria-label="לאילו גורמים להעביר (אפשר כמה)">

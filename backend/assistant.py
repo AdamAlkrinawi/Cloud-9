@@ -12,6 +12,10 @@ Advice for one incident (GET /incidents/{id}/advice) is written on request and c
 incident's facts. The worker also writes it ahead: for the most urgent incident before the briefing,
 for the other urgent ones after it, so opening them is instant.
 
+Last, the model's own pick for each urgent incident with a real choice (ai/advice.py blind_pick): it thinks
+before it answers (~10-20 s), so it runs after everything the commander waits for. It reaches the console in the
+state (assistant.ai_choices) and in the advice served after it.
+
 CLOUD9_AI=off turns the model off (tests, or a laptop without Ollama). Everything still works:
 the fallback briefing, and advice made of the procedures' own steps.
 """
@@ -26,8 +30,8 @@ import time
 from typing import Awaitable, Callable, Dict, Optional
 
 DEBOUNCE_S = float(os.environ.get("CLOUD9_AI_DEBOUNCE", "2.0"))
-PREFETCH_INCIDENTS = 5          # advice is written ahead for the urgent incidents, most urgent first
-PREFETCH_MIN_SCORE = 50
+PREFETCH_INCIDENTS = 8          # advice is written ahead for the urgent incidents, most urgent first
+PREFETCH_MIN_SCORE = 30         # (its notes and formal titles too: the side bar's suggestions read them)
 KEEP = 12
 
 
@@ -238,6 +242,50 @@ class Assistant:
                 if self._wake.is_set():
                     break
                 await self._prefetch(incident["id"], state)
+            # last, the model's own pick where there is a real choice (it thinks: slow), most urgent first
+            for incident in urgent:
+                if self._wake.is_set():
+                    break
+                await self._second(incident["id"], state)
+
+    def _with_choice(self, key: str, advice: dict) -> dict:
+        choice = self.choices.get(key)
+        return dict(advice, ai_choice=choice) if choice and not advice.get("ai_choice") else advice
+
+    async def second_opinion(self, incident_id: str, state: Optional[dict] = None) -> Optional[dict]:
+        """The model's own pick for one incident (ai/advice.py blind_pick), once per version of its facts. Counted like
+        the rest of its output: every sentence checked, and whether it agreed with the life-first rule."""
+        state = state or self.get_state()
+        key = incident_key(state, incident_id)
+        if key in self.choices:
+            return self.choices[key]
+        pick = self._load("ai.advice", "blind_pick")
+        if pick is None:
+            return None
+        self.writing = "choice:{}".format(incident_id)
+        try:
+            result = await asyncio.to_thread(pick, copy.deepcopy(state), incident_id)
+        finally:
+            if self.writing == "choice:{}".format(incident_id):
+                self.writing = None
+        if not result:                                   # no real choice there
+            return None
+        m = self.metrics
+        checks = result.get("checks") or {}
+        m["sentences"] += int(checks.get("sentences") or 0)
+        m["rejected"] += len(checks.get("replaced_or_dropped") or [])
+        own = result.get("ai_choice")
+        if own:
+            m["own_agree" if own.get("agrees") else "own_disagree"] += 1
+            _remember(self.choices, key, own)
+            await self.announce("choice")
+        return own
+
+    async def _second(self, incident_id: str, state: dict) -> None:
+        try:
+            await self.second_opinion(incident_id, state)
+        except Exception:                               # the model is down: no second opinion this time
+            pass
 
     async def _prefetch(self, incident_id: str, state: dict) -> Optional[dict]:
         try:
@@ -281,7 +329,7 @@ class Assistant:
         state = state or self.get_state()
         key = incident_key(state, incident_id)           # KeyError for an unknown incident
         if key in self.advice:
-            return self.advice[key]
+            return self._with_choice(key, self.advice[key])
         if key in self._running:
             return await asyncio.shield(self._running[key])
         build = self._load("ai.advice", "build_advice")
@@ -296,7 +344,8 @@ class Assistant:
         self._running[key] = future
         self.writing = "advice:{}".format(incident_id)
         try:
-            result = await asyncio.to_thread(build, copy.deepcopy(state), incident_id)
+            # the explanation now; the model's own pick (slow: it thinks) later, in second_opinion
+            result = await asyncio.to_thread(build, copy.deepcopy(state), incident_id, blind=False)
             self._count("advice", result)
             if result.get("ai_choice"):
                 _remember(self.choices, key, result["ai_choice"])

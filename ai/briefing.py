@@ -305,11 +305,12 @@ def output_schema(n_top: int, n_impacts: int, n_unverified: int, n_decisions: in
     }
 
 
-def ollama(messages: List[dict], schema: dict, model: str = MODEL, max_tokens: int = 1600) -> dict:
+def ollama(messages: List[dict], schema: dict, model: str = MODEL, max_tokens: int = 1600, think: bool = False) -> dict:
     """One call to the local Ollama server. Returns the parsed JSON answer.
+    think=True lets the model reason before it answers (slower: the AI's own pick in ai/advice.py uses it).
     num_ctx stays the same for every call: a different one makes Ollama load the model again."""
     body = {"model": model, "messages": messages, "stream": False, "format": schema,
-            "think": "low" if model.startswith("gpt-oss") else False, "keep_alive": "30m",
+            "think": "low" if model.startswith("gpt-oss") else think, "keep_alive": "30m",
             "options": {"temperature": 0.2, "num_ctx": 16384, "num_predict": max_tokens}}
     request = urllib.request.Request(HOST + "/api/chat", data=json.dumps(body).encode("utf-8"),
                                      headers={"Content-Type": "application/json"})
