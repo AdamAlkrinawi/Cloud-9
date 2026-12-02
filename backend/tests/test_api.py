@@ -287,8 +287,18 @@ class Api(unittest.TestCase):
         moving = next(t for t in state["tasks"] if t["id"] == task["id"])["field"]
         self.assertEqual(moving["phase"], "en_route")
         self.assertEqual(moving["eta_reported"], 4)
-        self.assertGreater(moving["trip"]["duration_ms"], 0)
+        self.assertNotIn("trip", moving)                         # no timer of our own: it moves when it reports
         self.assertEqual(state["summary"]["units_en_route"], ["res-rescue-hfc"])
+
+        # its tracking device reports a position halfway along its route: the minutes left follow from it
+        mid = field["route"][len(field["route"]) // 2]
+        unit = self.client.post("/units/res-rescue-hfc/position", json={"lat": mid[0], "lng": mid[1]}).json()
+        self.assertEqual((unit["position"]["lat"], unit["position"]["lng"]), tuple(mid))
+        halfway = next(t for t in self.client.get("/state").json()["tasks"] if t["id"] == task["id"])["field"]
+        self.assertLess(halfway["remaining_km"], field["distance_km"])
+        self.assertLess(halfway["eta_left_minutes"], field["eta_minutes"])
+        self.assertEqual(self.client.post("/units/nope/position", json={"lat": 31.2, "lng": 34.8}).status_code, 404)
+        self.assertTrue(self.client.get("/state").json()["clock"]["world"])     # the world's clock runs
 
         # "arrived": not applied to the task until the commander confirms
         self.client.post("/field-reports", json={"text": "פיקוד העורף: הגענו לשכונה ב׳"})

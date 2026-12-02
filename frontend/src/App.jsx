@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { API, connectLive, get, post } from './api'
 import { useBriefing, useToasts } from './hooks'
-import { clock, eventLevel, rankedIncidents } from './util'
+import { clock, eventLevel, rankedIncidents, worldNow } from './util'
 import ArrivalPrompt from './components/ArrivalPrompt'
 import Copilot from './components/Copilot'
 import DecisionCard from './components/DecisionCard'
@@ -156,7 +156,7 @@ export default function App() {
           <span className="simtag">סימולציה</span>
           <span className="grow" />
           <span className={`brand__live${conn === 'live' ? ' is-on' : ''}`}><i />{conn === 'live' ? 'חי' : conn === 'fixture' ? 'קובץ מצב' : 'מתחבר'}</span>
-          <b className="brand__clock num">{clock(state.generated_at)}</b>
+          <WorldClock clockState={state.clock} fallback={state.generated_at} clockOffset={clockOffset} />
           <button type="button" className="iconbtn" onClick={() => setSitrep(true)} disabled={!state.events.length}
             title="דוח מצב לראש העיר (הדפסה או PDF)" aria-label="דוח מצב"><Icon name="doc" /></button>
         </div>
@@ -186,4 +186,15 @@ export default function App() {
       </div>
     </div>
   )
+}
+
+// The world's time: the time of the last report, moving on as the world runs (state.clock), not a frozen stamp.
+function WorldClock({ clockState, fallback, clockOffset }) {
+  const [, tick] = useState(0)
+  useEffect(() => { const i = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(i) }, [])
+  const now = worldNow(clockState, clockOffset)
+  const zone = /([+-])(\d\d):(\d\d)$/.exec(clockState?.world || '')        // the scenario's own time zone
+  const shift = zone ? (zone[1] === '-' ? -1 : 1) * (Number(zone[2]) * 60 + Number(zone[3])) * 60000 : 0
+  const text = now ? new Date(now.getTime() + shift).toISOString().slice(11, 16) : clock(fallback)
+  return <b className="brand__clock num" title="שעון העולם: מתקדם בזמן אמת לפי קצב התרחיש">{text}</b>
 }

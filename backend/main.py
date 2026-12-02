@@ -63,9 +63,9 @@ class Live:
             except Exception:
                 if client in self.clients:
                     self.clients.remove(client)
-        if reason != "briefing":
+        if reason != "briefing" and not reason.startswith("position:"):
             assistant.changed()             # the picture changed: the briefing must be rewritten
-            radio.sync()                    # a unit that was just sent reports in a moment (demo world)
+            radio.sync()                    # a unit that was just sent starts driving (demo world)
 
 
 live = Live()
@@ -324,6 +324,25 @@ async def post_arrival(task_id: str, body: Arrival):
         raise HTTPException(409, str(error))
     await live.broadcast("arrival:{}".format(task_id))
     return task
+
+
+# --- where the units are -----------------------------------------------------------------
+
+class Position(BaseModel):
+    lat: float = Field(..., ge=-90, le=90)
+    lng: float = Field(..., ge=-180, le=180)
+
+
+@app.post("/units/{unit_id}/position", summary="A unit's position from its tracking device")
+async def post_position(unit_id: str, body: Position):
+    """The map shows each unit at its last reported position (`resources[].position`). For a unit on its way,
+    `tasks[].field.remaining_km` and `eta_left_minutes` are worked out from it along the unit's route."""
+    try:
+        unit = store.report_position(unit_id, body.lat, body.lng)
+    except KeyError:
+        raise HTTPException(404, "unknown unit: {}".format(unit_id))
+    await live.broadcast("position:{}".format(unit_id))
+    return unit
 
 
 # --- radio messages from units in the field ----------------------------------------------

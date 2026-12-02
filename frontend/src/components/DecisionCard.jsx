@@ -3,7 +3,7 @@ import { patch, post } from '../api'
 import { useAdvice, useElapsed } from '../hooks'
 import {
   COMPONENT, FLAG, LEVEL_HE, PHASE, PHASE_ORDER, PRIORITY, RESOURCE_STATUS, RESOURCE_TYPE, SOURCE, TASK_STATUS,
-  clock, distinctCount, estimateDrive, etaText, howClassified, incidentLevel, isFree, isOpenTask, minutesLeft, num, pct, shortUnit,
+  clock, distinctCount, estimateDrive, etaText, howClassified, incidentLevel, isFree, isOpenTask, num, pct, positionAge, shortUnit,
 } from '../util'
 import { Icon, Spinner } from './icons'
 
@@ -295,7 +295,8 @@ function TaskLine({ t, state, toast, clockOffset }) {
   const upd = async (body) => { try { await patch(`/tasks/${t.id}`, body) } catch (e) { toast(e.message, 'warn') } }
   const arrival = async (confirmed) => { try { await post(`/tasks/${t.id}/arrival`, { confirmed }) } catch (e) { toast(e.message, 'warn') } }
   const at = t.status === 'done' ? 4 : f ? PHASE_ORDER.indexOf(f.phase) : -1
-  const left = f?.phase === 'en_route' ? minutesLeft(f, clockOffset) : null
+  const left = f?.phase === 'en_route' ? f.eta_left_minutes : null       // from its last reported position
+  const age = positionAge(res, clockOffset)
   const radio = (f?.updates || []).filter((u) => u.text && u.report_id).slice(-3)
   return (
     <div className="task">
@@ -307,12 +308,19 @@ function TaskLine({ t, state, toast, clockOffset }) {
         <ol className="track" aria-label="איפה היחידה">
           {TRACK.map(([key, label], i) => (
             <li key={key} className={i < at ? 'is-done' : i === at ? `is-now is-${key}` : ''}>
-              {key === 'en_route' && i === at && left != null ? `בדרך · ${left} דק׳` : label}
+              {key === 'en_route' && i === at && left != null ? `בדרך · ~${left} דק׳` : label}
             </li>
           ))}
         </ol>
       )}
-      {f?.from && <div className="task__who">יצאה מ{f.from.name} אל {f.to?.name}{f.distance_km ? ` · ${f.distance_km} ק״מ ברחובות` : ''}</div>}
+      {f?.from && <div className="task__who">מ{f.from.name} אל {f.to?.name}{f.distance_km ? ` · ${f.distance_km} ק״מ ברחובות` : ''}</div>}
+      {f && (f.phase === 'dispatched' || f.phase === 'en_route') && (
+        <div className="task__who">
+          {res?.position
+            ? <>מיקום אחרון שדווח: {clock(res.position.time)}{age != null ? ` (לפני ${Math.round(age)} ש׳)` : ''}{f.remaining_km != null ? ` · נותרו ~${f.remaining_km} ק״מ` : ''}</>
+            : 'עוד לא התקבל ממנה מיקום'}
+        </div>
+      )}
       {radio.map((u, i) => (
         <p key={i} className="radioline"><span>"{u.text}"</span><small>{howClassified(u)}</small></p>
       ))}

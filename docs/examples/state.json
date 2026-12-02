@@ -1032,7 +1032,12 @@
     }
   ],
   "field_reports": [],
-  "server_ms": 1796192370099,
+  "server_ms": 1796192946746,
+  "clock": {
+    "world": "2026-12-03T10:23:00.040000+02:00",
+    "server_ms": 1796192946746,
+    "speed": 20.0
+  },
   "summary": {
     "events": 7,
     "incidents": 3,

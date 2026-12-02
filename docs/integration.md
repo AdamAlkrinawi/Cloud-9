@@ -182,9 +182,11 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
 | `tasks[].priority`, `suggested_tasks[].priority` | `critical`, `high`, `normal` |
 | `resources[].status` | מה שכתוב בתרחיש (`available`, `standby`); `assigned` כשהמשאב משויך למשימה; `in_use` כשהמפקד אישר שהיחידה הגיעה למקום, או כשמשימה עם `action` הושלמה והמשאב נשאר במקום (גנרטור ליד המשאבה) |
 | `resources[].base` | הבסיס שממנו היחידה יוצאת (תחנה, עמדה, סיור); `location` הוא המיקום שלה שם |
-| `tasks[].field` | יש רק כשלמשימה יש יחידה: איפה היחידה. `unit_id`, `phase` (`dispatched` קיבלה את המשימה, `en_route` בדרך, `arrived` דיווחה שהגיעה ומחכה לאישור המפקד, `on_scene` במקום), `phase_text`, `from` ו-`to` (`lat`, `lng`, `name`), `route` (נקודות `[lat, lng]` לאורך רחובות אמיתיים כשיש מפת עיר, `on_streets`), `distance_km`, `eta_minutes`, `eta_reported` (מה שהיחידה אמרה בקשר), `trip` (`started_ms`, `duration_ms`: הנסיעה על המפה, בזמן אמיתי מואץ לפי מהירות התרחיש), `updates[]` (הודעות הקשר על המשימה: `text`, `phase`, `by` = `ai`/`rules`/`commander`, `confidence`) |
+| `tasks[].field` | יש רק כשלמשימה יש יחידה: איפה היחידה. `unit_id`, `phase` (`dispatched` קיבלה את המשימה, `en_route` בדרך, `arrived` דיווחה שהגיעה ומחכה לאישור המפקד, `on_scene` במקום), `phase_text`, `from` ו-`to` (`lat`, `lng`, `name`), `route` (נקודות `[lat, lng]` לאורך רחובות אמיתיים כשיש מפת עיר, `on_streets`), `distance_km`, `eta_minutes` (משוער בזמן השליחה), `remaining_km` ו-`eta_left_minutes` (מחושבים מכל דיווח מיקום של היחידה, לאורך הדרך שלה), `eta_reported` (מה שהיחידה אמרה בקשר), `updates[]` (הודעות הקשר על המשימה: `text`, `phase`, `by` = `ai`/`rules`/`commander`, `confidence`) |
 | `field_reports[]` | 40 הודעות הקשר האחרונות מהשטח: `id`, `ms`, `text`, `source`, `simulated` (נשלחה על ידי סימולציית הקשר), `classification` (`task_id`, `unit_id`, `unit`, `phase` = `en_route`/`arrived`/`other`, `eta_minutes`, `by`, `agreement` = `both` (המודל והכללים הסכימו) / `ai_only` / `rules_only` (בלי מודל) / `disagree` / `unsure`, `confidence`, `reason`), `status` (`applied` הוחל אוטומטית, `needs_review` מחכה למפקד, `classified`, `ignored`). `confidence` אינו הסתברות: זו רמת החלטה לפי `agreement` (0.95 שניהם הסכימו, 0.8 כללים בלי מודל, 0.6 רק המודל, 0.4 ומטה לא ברור); מה שמתחת ל-0.7 מחכה למפקד |
-| `server_ms` | שעון השרת באלפיות שנייה, כדי לצייר את נסיעת היחידות בתיאום עם השרת |
+| `resources[].position` | המיקום האחרון שהיחידה דיווחה (`lat`, `lng`, `ms`, `time`), ממכשיר המעקב שלה (`POST /units/{id}/position`). המפה מציגה רק אותו; יחידה שלא דיווחה מוצגת בבסיס. המוצר לא מזיז יחידות בעצמו |
+| `server_ms` | שעון השרת באלפיות שנייה, כדי לדעת בן כמה דיווח מיקום |
+| `clock` | שעון העולם: `world` (שעת הדיווח האחרון, מתקדמת מאז בקצב התרחיש), `server_ms`, `speed`. לא קפוא על הדיווח האחרון |
 | `timeline[].type` | `event`, `event_status`, `incident`, `forecast`, `forecast_cleared`, `task`, `field` (יחידה בדרך, דיווחה שהגיעה, אושרה במקום; הודעת קשר שלא סווגה) |
 | `summary.unassigned_critical_tasks` | משימות קריטיות בלי גורם מטפל: הצעות קריטיות שלא אושרו, ועוד משימות קריטיות בלי משאב |
 | `summary.arrivals_to_confirm`, `reports_to_classify`, `units_en_route` | מה מחכה למפקד: משימות שהיחידה שלהן דיווחה שהגיעה, הודעות קשר שלא סווגו, ויחידות שבדרך |
@@ -205,7 +207,7 @@ http://localhost:5173/simulator.html (הסימולטור התלת-ממדי). א�
 - "הגענו" (`arrived`) לא מוחל עד שהמפקד מאשר: `POST /tasks/{id}/arrival` עם `{"confirmed": true}` (היחידה במקום, `on_scene`, והמשימה `in_progress`), או `false` (עוד לא; היחידה עדיין בדרך).
 - מוחל אוטומטית רק מה שהמודל והכללים הסכימו עליו (או הכללים לבד כשאין מודל). כל השאר, כולל מה שרק המודל הבין ודיבור שאינו עדכון מיקום, נשאר `needs_review` עם הניחוש של המודל, והמפקד מסווג (נמדד ב-`python3 -m ai.eval_field`, ראו `ml/HOW_IT_WORKS.md`): `POST /field-reports/{id}/classify` עם `task_id` ו-`phase` (`en_route`, `arrived` או `ignore`).
 
-בהדגמה אף אחד לא בקשר, אז **סימולציית קשר** (`backend/field.py` `RadioSim`, חלק מהעולם המדומה כמו הזרמת התרחיש, לא מהמוצר) שולחת בשם היחידה שנשלחה "קיבלנו, יוצאים..." אחרי 3 שניות, ו"הגענו..." כשהנסיעה נגמרת; ההודעות עוברות דרך אותו מסווג. `CLOUD9_RADIO_SIM=off` מכבה אותה.
+בהדגמה אף אחד לא נוסע ולא בקשר, אז **העולם המדומה** (`backend/field.py` `RadioSim`, כמו הזרמת התרחיש, לא חלק מהמוצר) מפעיל כל יחידה שנשלחה: אחרי 3 שניות היא אומרת בקשר "קיבלנו, יוצאים...", נוסעת לאורך הדרך שלה ומדווחת מיקום כל שנייה וחצי (`POST /units/{id}/position`, כמו מכשיר מעקב אמיתי), ובסוף אומרת "הגענו...". המוצר מקבל רק את ההודעות והמיקומים: ההודעות עוברות דרך אותו מסווג, והמפה מציגה את המיקום האחרון שדווח. `CLOUD9_RADIO_SIM=off` מכבה אותה.
 
 ---
 

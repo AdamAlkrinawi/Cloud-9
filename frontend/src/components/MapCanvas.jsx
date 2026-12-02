@@ -4,8 +4,8 @@ import 'leaflet/dist/leaflet.css'
 import { useMapData } from '../hooks'
 import { VectorCity, vectorShapes } from '../map/vectorCity'
 import {
-  LEVEL_HE, LEVEL_RANK, PHASE, RESOURCE_STATUS, RESOURCE_TYPE, SOURCE, alongRoute, clock, eventLevel, etaText,
-  minutesLeft, shortUnit, taskOfUnit, tripProgress,
+  LEVEL_HE, LEVEL_RANK, PHASE, RESOURCE_STATUS, RESOURCE_TYPE, SOURCE, STALE_AFTER_S, clock, eventLevel, etaText,
+  positionAge, restOfRoute, shortUnit, taskOfUnit,
 } from '../util'
 import { RESOURCE_ICON, serviceIcon, svgIcon } from './icons'
 
@@ -46,22 +46,37 @@ function unitTip(r, task) {
     + `<span>${esc(RESOURCE_TYPE[r.type] || r.type)}${r.base ? ` · בסיס: ${esc(r.base)}` : ''}${task ? ` · ${esc(task.id)}: ${esc(task.title)}` : ''}</span></div>`
 }
 
-// where a unit is now, and the rest of its way (for the dashed line)
+// A unit is drawn where it last reported its position (resources[].position), or at its base if it never did.
+// Nothing is moved in between: between two reports the marker only glides to the new point (display smoothing).
+function glide(m, to) {
+  const from = m.getLatLng()
+  if (!from || (from.lat === 0 && from.lng === 0) || (Math.abs(from.lat - to[0]) + Math.abs(from.lng - to[1])) > 0.05) { m.setLatLng(to); return }
+  const t0 = performance.now(), ms = 700
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / ms)
+    m.setLatLng([from.lat + (to[0] - from.lat) * k, from.lng + (to[1] - from.lng) * k])
+    if (k < 1) requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+}
+
 function placeUnit(u, offset) {
   const { r, field } = u
   const phase = field?.phase || 'idle'
-  const end = field?.route?.length ? field.route[field.route.length - 1] : field?.to ? [field.to.lat, field.to.lng] : null
-  let at = r.location ? [r.location.lat, r.location.lng] : end, rest = []
-  if (phase === 'en_route' && field.route?.length) ({ at, rest } = alongRoute(field.route, tripProgress(field, offset)))
-  else if ((phase === 'arrived' || phase === 'on_scene') && end) at = end
-  else if (phase === 'dispatched') rest = field.route || []
+  const at = r.position ? [r.position.lat, r.position.lng] : r.location ? [r.location.lat, r.location.lng]
+    : field?.to ? [field.to.lat, field.to.lng] : null
   if (!at) return
-  u.m.setLatLng(at)
-  u.line.setLatLngs(rest.length > 1 ? rest : [])
+  const key = at.join(',')
+  if (u.at !== key) { glide(u.m, at); u.at = key }
+  const ahead = (phase === 'dispatched' || phase === 'en_route') && field?.route?.length ? restOfRoute(field.route, at) : []
+  u.line.setLatLngs(ahead.length > 1 ? ahead : [])
   const small = u.m.getElement()?.querySelector('.unit__tag small')
   if (small) {
-    const left = phase === 'en_route' ? minutesLeft(field, offset) : null
-    small.textContent = phase === 'en_route' ? (left ? `בדרך · ${left} דק׳` : 'מגיעה') : PHASE[phase]?.short || ''
+    const age = positionAge(r, offset)
+    const old = (phase === 'en_route' || phase === 'dispatched') && age != null && age > STALE_AFTER_S ? ` · מיקום מלפני ${Math.round(age)} ש׳` : ''
+    small.textContent = (phase === 'en_route'
+      ? (field.eta_left_minutes != null ? `בדרך · ~${field.eta_left_minutes} דק׳` : 'בדרך')
+      : PHASE[phase]?.short || '') + old
   }
 }
 
@@ -111,7 +126,8 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
     ro.observe(elRef.current)
     setReady(true)
     // units on their way move a little every quarter second
-    const tick = setInterval(() => { for (const u of units.current.values()) if (u.field?.phase === 'en_route') placeUnit(u, offset.current) }, 250)
+    // only to age the "position from N seconds ago" note; positions themselves come with the state
+    const tick = setInterval(() => { for (const u of units.current.values()) if (u.field) placeUnit(u, offset.current) }, 5000)
     return () => {
       clearTimeout(timer); clearInterval(tick); ro.disconnect(); map.remove()
       mapRef.current = null; layers.current = null; pins.current = new Map(); units.current = new Map()

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -30,10 +31,11 @@ STATUS_TEXT = {"open": "פתוחה", "assigned": "שויכה", "in_progress": "�
 # Where the unit of a task is (tasks[].field.phase). Units report "on the way" and "arrived" over the radio;
 # "on the way" is applied as soon as the AI classifies the message, "arrived" waits for the commander.
 FIELD_PHASES = ("dispatched", "en_route", "arrived", "on_scene")
-PHASE_TEXT = {"dispatched": "קיבלה את המשימה", "en_route": "בדרך", "arrived": "דיווחה שהגיעה",
+PHASE_TEXT = {"dispatched": "נשלחה, עוד לא אישרה בקשר", "en_route": "בדרך", "arrived": "דיווחה שהגיעה",
               "on_scene": "במקום"}
 AUTO_APPLY = 0.7            # a radio message classified with less confidence waits for the commander
 DEFAULT_SPEED = 20.0        # the demo world runs this many times faster than real time
+STALE_POSITION_S = 30       # a unit's position older than this (world seconds × speed) is shown as old
 
 
 def now_ms() -> int:
@@ -59,7 +61,7 @@ def list_scenarios() -> List[dict]:
 class Store:
     def __init__(self, scenario_file: Path = SCENARIO_FILE):
         self.scenario = json.loads(Path(scenario_file).read_text(encoding="utf-8"))
-        self.speed = DEFAULT_SPEED      # how fast the world runs: drive times on the map are divided by it
+        self.speed = DEFAULT_SPEED      # how fast the world runs: its clock moves this many times real time
         self.reset()
 
     def reset(self, scenario_id: Optional[str] = None) -> None:
@@ -78,6 +80,7 @@ class Store:
         self._ml_state: dict = self.engine.state()
         self._task_counter = 0
         self._report_counter = 0
+        self._clock = None              # (world time of the last report, the wall clock then, in ms)
 
     # --- timeline --------------------------------------------------------------------
 
@@ -110,6 +113,9 @@ class Store:
         previous = self.events.get(event["id"])
         self.events[event["id"]] = event
         forecast_before = self._recompute(event)
+        latest = datetime.fromisoformat(self._ml_state["generated_at"])
+        if self._clock is None or latest > self._clock[0] + timedelta(seconds=(now_ms() - self._clock[1]) / 1000 * self.speed):
+            self._clock = (latest, now_ms())          # a report from later than the clock: the clock jumps to it
         ml = next(e for e in self._ml_state["events"] if e["id"] == event["id"])
         if previous is None:
             self._log("event", "התקבל דיווח ({}): {}".format(event["source"], event["title"]),
@@ -276,18 +282,15 @@ class Store:
             "from": {"lat": start["lat"], "lng": start["lng"], "name": unit.get("base") or unit["name"]},
             "to": end, "route": way["points"], "on_streets": way["on_streets"],
             "distance_km": round(way["metres"] / 1000, 1), "eta_minutes": routing.eta_minutes(way["metres"]),
-            "trip": None, "updates": []}
-
-    def _drive(self, field: dict, minutes: Optional[float], started: Optional[int] = None) -> None:
-        """Start (or restart) the drive on the map: `minutes` of world time, shown `self.speed` times faster."""
-        minutes = minutes if minutes is not None else (field.get("eta_minutes") or 1)
-        field["trip"] = {"started_ms": started or now_ms(), "duration_ms": int(minutes * 60000 / max(self.speed, 0.1))}
+            "remaining_km": round(way["metres"] / 1000, 1), "eta_left_minutes": routing.eta_minutes(way["metres"]),
+            "updates": []}
 
     def report_phase(self, task_id: str, phase: str, text: str = "", by: str = "commander",
                      confidence: Optional[float] = None, eta_minutes: Optional[float] = None,
                      report_id: Optional[str] = None, agreement: Optional[str] = None) -> dict:
-        """A unit says it is on its way, or that it arrived. On the way moves it on the map; arrived waits for
-        the commander to confirm (confirm_arrival). Raises KeyError if the task has no unit in the field."""
+        """A unit says it is on its way, or that it arrived. Where it is comes only from its own position
+        reports (report_position); arrived waits for the commander to confirm (confirm_arrival).
+        Raises KeyError if the task has no unit in the field."""
         task = self.tasks[task_id]
         field = task.get("field")
         if not field or task["status"] in ("done", "cancelled"):
@@ -296,20 +299,16 @@ class Store:
         to = (field.get("to") or {}).get("name") or task["title"]
         changed = False
         if phase == "en_route" and field["phase"] in ("dispatched", "en_route"):
-            if field["phase"] == "dispatched" or eta_minutes:
-                self._drive(field, eta_minutes)
             changed = field["phase"] != "en_route"
             field["phase"] = "en_route"
         elif phase == "arrived" and field["phase"] in ("dispatched", "en_route"):
             field["phase"] = "arrived"
             field["arrived_ms"] = now_ms()
-            if not field.get("trip"):
-                self._drive(field, 0)
             changed = True
         if eta_minutes:
             field["eta_reported"] = eta_minutes
         field["phase_text"] = PHASE_TEXT[field["phase"]]
-        field["updates"].append({"ms": now_ms(), "phase": phase, "text": text, "by": by,
+        field["updates"].append({"ms": now_ms(), "time": self.world_time(), "phase": phase, "text": text, "by": by,
                                  "confidence": confidence, "agreement": agreement, "report_id": report_id})
         if changed:
             what = "בדרך אל {}".format(to) if phase == "en_route" else "דיווחה שהגיעה אל {}, ממתין לאישור".format(to)
@@ -333,23 +332,40 @@ class Store:
             if task["status"] in ("open", "assigned"):
                 self.update_task(task_id, {"status": "in_progress"})
         else:
-            # not there yet: it is still on its way, close to the end of the drive
-            trip = field.get("trip") or {"duration_ms": 0}
+            # not there yet: it is still on its way; where exactly, its next position report will tell
             field.update(phase="en_route", phase_text=PHASE_TEXT["en_route"])
-            field["trip"] = {"started_ms": now_ms() - int(0.9 * trip["duration_ms"]),
-                             "duration_ms": int(trip["duration_ms"] + 60000 / max(self.speed, 0.1))}
             self._log("field", "המפקד: {} עוד לא במקום".format(unit.get("name", field["unit_id"])),
                       task_id=task_id, resource_id=field["unit_id"], event_ids=task["event_ids"])
-        field["updates"].append({"ms": now_ms(), "phase": field["phase"], "by": "commander",
+        field["updates"].append({"ms": now_ms(), "time": self.world_time(), "phase": field["phase"], "by": "commander",
                                  "text": "אישור הגעה" if confirmed else "עוד לא במקום"})
         return task
+
+    def report_position(self, unit_id: str, lat: float, lng: float) -> dict:
+        """A unit's position, as its tracking device reports it. The map shows the last reported position;
+        for a unit on its way, what is left of its route and the minutes left are worked out from it."""
+        unit = self.resources[unit_id]                     # KeyError for an unknown unit
+        unit["position"] = {"lat": lat, "lng": lng, "ms": now_ms(), "time": self.world_time()}
+        task = next((t for t in self.tasks.values() if t.get("resource_id") == unit_id
+                     and t["status"] not in ("done", "cancelled") and t.get("field")), None)
+        if task and task["field"].get("route") and task["field"]["phase"] in ("dispatched", "en_route"):
+            metres, _ = routing.remaining(task["field"]["route"], lat, lng)
+            task["field"]["remaining_km"] = round(metres / 1000, 1)
+            task["field"]["eta_left_minutes"] = max(0, round(metres / 1000 / routing.SPEED_KMH * 60))
+        return unit
+
+    def world_time(self) -> Optional[str]:
+        """The world's clock: the time of the last report, moved on by the real time since, times the speed."""
+        if not self._clock:
+            return None
+        at, wall = self._clock
+        return (at + timedelta(seconds=(now_ms() - wall) / 1000 * self.speed)).isoformat()
 
     def add_field_report(self, text: str, source: Optional[str], classification: dict,
                          simulated: bool = False) -> dict:
         """A radio message from the field, with what the classifier made of it. Applied at once when the
         classifier is sure; otherwise it waits for the commander (classify_report)."""
         self._report_counter += 1
-        report = {"id": "R{}".format(self._report_counter), "ms": now_ms(), "source": source or "radio",
+        report = {"id": "R{}".format(self._report_counter), "ms": now_ms(), "time": self.world_time(), "source": source or "radio",
                   "text": text, "simulated": simulated, "classification": classification,
                   "status": "needs_review"}
         c = classification or {}
@@ -411,7 +427,8 @@ class Store:
             "timeline": self.timeline,
             # radio messages from units, newest last, with what the classifier made of them
             "field_reports": self.field_reports[-40:],
-            "server_ms": now_ms(),          # to draw a unit's drive (tasks[].field.trip) in step with the server
+            "server_ms": now_ms(),          # to tell how old a reported position is
+            "clock": {"world": self.world_time(), "server_ms": now_ms(), "speed": self.speed},
             "summary": {
                 "events": len(self.events),
                 "incidents": len(self._ml_state["incidents"]),

@@ -170,3 +170,46 @@ def route(map_file: Optional[str], start: dict, end: dict) -> dict:
     metres = straight_m(start, end) * ROAD_FACTOR
     return {"points": [[start["lat"], start["lng"]], [end["lat"], end["lng"]]],
             "metres": round(metres), "on_streets": False}
+
+
+def _metres_ll(a: List[float], b: List[float]) -> float:
+    k = math.cos(math.radians((a[0] + b[0]) / 2))
+    return math.hypot((a[1] - b[1]) * 111320 * k, (a[0] - b[0]) * 110540)
+
+
+def point_at(points: List[List[float]], fraction: float) -> List[float]:
+    """The point at `fraction` (0..1) of the way along a route. Used by the simulated world to drive a unit."""
+    if not points:
+        raise ValueError("empty route")
+    if len(points) == 1 or fraction <= 0:
+        return list(points[0])
+    seg = [_metres_ll(points[i - 1], points[i]) for i in range(1, len(points))]
+    left = min(1.0, fraction) * sum(seg)
+    for i, d in enumerate(seg):
+        if left <= d or i == len(seg) - 1:
+            f = min(1.0, left / d) if d else 1.0
+            a, b = points[i], points[i + 1]
+            return [round(a[0] + (b[0] - a[0]) * f, 6), round(a[1] + (b[1] - a[1]) * f, 6)]
+        left -= d
+    return list(points[-1])
+
+
+def remaining(points: List[List[float]], lat: float, lng: float) -> Tuple[float, int]:
+    """From a reported position: the metres left along the route, and the index of the route point after it."""
+    if not points:
+        return 0.0, 0
+    best_i, best_d, best_t = 0, math.inf, 0.0
+    for i in range(1, len(points)):
+        a, b = points[i - 1], points[i]
+        k = math.cos(math.radians(lat))
+        ax, ay, bx, by = a[1] * k, a[0], b[1] * k, b[0]
+        px, py = lng * k, lat
+        dx, dy = bx - ax, by - ay
+        t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+        d = math.hypot(ax + t * dx - px, ay + t * dy - py)
+        if d < best_d:
+            best_i, best_d, best_t = i, d, t
+    a, b = points[best_i - 1], points[best_i]
+    here = [a[0] + (b[0] - a[0]) * best_t, a[1] + (b[1] - a[1]) * best_t]
+    left = _metres_ll(here, b) + sum(_metres_ll(points[i - 1], points[i]) for i in range(best_i + 1, len(points)))
+    return left, best_i

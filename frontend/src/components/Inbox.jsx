@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { patch, post } from '../api'
 import {
-  LEVEL_HE, PHASE, RESOURCE_TYPE, incidentLevel, isFree, isOpenTask, minutesLeft, rankedIncidents, shortUnit,
+  LEVEL_HE, PHASE, RESOURCE_TYPE, incidentLevel, isFree, isOpenTask, rankedIncidents, shortUnit,
 } from '../util'
 import { Spinner } from './icons'
 
@@ -66,10 +66,10 @@ export default function Inbox({ state, current, clockOffset, onOpenIncident, onP
             {inField.map((t) => {
               const unit = state.resources.find((r) => r.id === t.resource_id)
               const phase = t.field.phase
-              const left = phase === 'en_route' ? minutesLeft(t.field, clockOffset) : null
+              const left = phase === 'en_route' ? t.field.eta_left_minutes : null     // from its last reported position
               return (
                 <button type="button" key={t.id} className="inrow" onClick={() => t.event_ids[0] && onPick(t.event_ids[0])}>
-                  <span className={`phasechip phasechip--${phase}`}>{phase === 'en_route' && left ? `${left} דק׳` : PHASE[phase]?.short}</span>
+                  <span className={`phasechip phasechip--${phase}`}>{phase === 'en_route' && left != null ? `~${left} דק׳` : PHASE[phase]?.short}</span>
                   <span className="inrow__main">
                     <span className="inrow__title">{shortUnit(unit?.name)} → {t.field.to?.name || t.title}</span>
                     <span className="inrow__sub">{PHASE[phase]?.he}</span>

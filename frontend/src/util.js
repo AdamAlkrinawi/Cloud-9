@@ -100,7 +100,7 @@ export function metres(a, b) {
 
 // ------------------------------------------------------------------ units in the field (tasks[].field)
 export const PHASE = {
-  dispatched: { he: 'קיבלה את המשימה', short: 'יוצאת' },
+  dispatched: { he: 'נשלחה, עוד לא אישרה בקשר', short: 'נשלחה' },
   en_route: { he: 'בדרך', short: 'בדרך' },
   arrived: { he: 'דיווחה שהגיעה, ממתין לאישור שלך', short: 'הגיעה? לאשר' },
   on_scene: { he: 'במקום, בביצוע', short: 'בביצוע' },
@@ -118,42 +118,23 @@ export function estimateDrive(from, to) {
   return { km: Math.round(km * 10) / 10, minutes: Math.max(1, Math.round(1 + (km / 45) * 60)) }
 }
 
-// how far along its drive a unit is (0..1), on the server's clock
-export function tripProgress(field, clockOffset = 0) {
-  const trip = field?.trip
-  if (!trip) return field?.phase === 'arrived' || field?.phase === 'on_scene' ? 1 : 0
-  if (!trip.duration_ms) return 1
-  return Math.min(1, Math.max(0, (Date.now() + clockOffset - trip.started_ms) / trip.duration_ms))
+// the route still ahead of a unit, from the route point closest to where it last reported
+export function restOfRoute(route, at) {
+  if (!route?.length || !at) return route || []
+  let best = 0, bestD = Infinity
+  route.forEach((p, i) => { const d = (p[0] - at[0]) ** 2 + (p[1] - at[1]) ** 2; if (d < bestD) { bestD = d; best = i } })
+  return [at, ...route.slice(best + 1)]
 }
 
-// the point at fraction p of a route ([[lat, lng], ...]), and the route from there to the end
-export function alongRoute(route, p) {
-  if (!route?.length) return null
-  if (route.length === 1 || p <= 0) return { at: route[0], rest: route }
-  const seg = []
-  let total = 0
-  for (let i = 1; i < route.length; i++) {
-    const d = metres({ lat: route[i - 1][0], lng: route[i - 1][1] }, { lat: route[i][0], lng: route[i][1] })
-    seg.push(d); total += d
-  }
-  let left = Math.min(1, p) * total
-  for (let i = 0; i < seg.length; i++) {
-    if (left <= seg[i] || i === seg.length - 1) {
-      const f = seg[i] ? Math.min(1, left / seg[i]) : 1
-      const a = route[i], b = route[i + 1]
-      const at = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
-      return { at, rest: [at, ...route.slice(i + 1)] }
-    }
-    left -= seg[i]
-  }
-  return { at: route[route.length - 1], rest: [route[route.length - 1]] }
-}
+// seconds since a unit's last position report, on the server's clock
+export const positionAge = (r, clockOffset = 0) => (r?.position ? Math.max(0, (Date.now() + clockOffset - r.position.ms) / 1000) : null)
+export const STALE_AFTER_S = 15
 
-// minutes left on the drive, in the world's minutes
-export function minutesLeft(field, clockOffset = 0) {
-  const total = field?.eta_reported ?? field?.eta_minutes
-  if (!total) return null
-  return Math.max(0, Math.ceil(total * (1 - tripProgress(field, clockOffset))))
+// the world's clock (state.clock), moving on between messages
+export function worldNow(clockState, clockOffset = 0) {
+  if (!clockState?.world) return null
+  const at = new Date(clockState.world).getTime() + (Date.now() + clockOffset - clockState.server_ms) * (clockState.speed || 1)
+  return new Date(at)
 }
 
 // How a radio message was classified. Not a probability: which checks agreed (ai/field.py, measured in ai/eval_field.py).

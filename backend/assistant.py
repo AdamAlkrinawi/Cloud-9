@@ -36,11 +36,28 @@ def fingerprint(value) -> str:
     return hashlib.sha1(text.encode("utf-8")).hexdigest()[:16]
 
 
+VOLATILE_FIELD = ("remaining_km", "eta_left_minutes")
+
+
+def _steady_task(task: dict) -> dict:
+    """A task without what changes with every position report."""
+    field = task.get("field")
+    if not field:
+        return task
+    return dict(task, field={k: v for k, v in field.items() if k not in VOLATILE_FIELD})
+
+
+def _steady_resource(resource: dict) -> dict:
+    return {k: v for k, v in resource.items() if k != "position"}
+
+
 def state_key(state: dict) -> str:
     """Everything the briefing reads. The timeline only logs changes of the rest; the radio log and the
     server clock are not part of the picture the briefing describes."""
-    return fingerprint({k: v for k, v in state.items()
-                        if k not in ("timeline", "assistant", "field_reports", "server_ms")})
+    steady = {k: v for k, v in state.items() if k not in ("timeline", "assistant", "field_reports", "server_ms", "clock")}
+    steady["tasks"] = [_steady_task(t) for t in state.get("tasks", [])]
+    steady["resources"] = [_steady_resource(r) for r in state.get("resources", [])]
+    return fingerprint(steady)
 
 
 def incident_key(state: dict, incident_id: str) -> str:
@@ -53,7 +70,7 @@ def incident_key(state: dict, incident_id: str) -> str:
         "events": [e for e in state["events"] if e["id"] in ids],
         "forecast": [f for f in state["forecast"] if ids & set(f["event_ids"])],
         "suggested": [s for s in state["suggested_tasks"] if ids & set(s["event_ids"])],
-        "tasks": [t for t in state["tasks"] if ids & set(t["event_ids"])],
+        "tasks": [_steady_task(t) for t in state["tasks"] if ids & set(t["event_ids"])],
         "free": sorted(r["id"] for r in state["resources"] if r.get("status") in ("available", "standby")),
     })
 
