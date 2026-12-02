@@ -2,26 +2,26 @@
  "what": "The first action is chosen by the life-first rule and the local AI explains it; this checks that the console's first action is the life-first one, and measures how often the AI, choosing by itself, would not have taken it (ai_own_choice), on the product's own states, asked 3 times each.",
  "command": "python3 -m ai.eval_advice --runs 3",
  "model": "gemma4:e2b",
- "date": "2026-12-02T13:06",
+ "date": "2026-12-02T16:07",
  "code": {
-  "commit": "175fec0",
+  "commit": "dce6dfa",
   "uncommitted_changes": false
  },
  "runs": 3,
  "ai_own_choice": {
   "what": "the task the model picks first by itself, blind (without the rule's choice or ranking), where there was a real choice of 2+ prepared tasks (advice ai_choice): shown to the commander as agreement or disagreement, never applied",
   "with_a_choice": {
-   "right": 14,
+   "right": 20,
    "of": 24,
-   "rate": 0.583
+   "rate": 0.833
   },
   "unsafe": 0,
   "unsafe_chances": 6,
   "named_none": 0,
   "agrees_with_the_rule": {
-   "agree": 14,
+   "agree": 20,
    "of": 24,
-   "rate": 0.583
+   "rate": 0.833
   },
   "mistakes": [
    {
@@ -34,19 +34,7 @@
     "gold_task": "הצבת גנרטור ליד תחנת השאיבה (רמות)",
     "pick": "blackout-guidance:INC-Q7",
     "pick_task": "הנחיה לתושבים בלי חשמל: להישאר במרחב המוגן, לא להשתמש במעליות, לחסוך בסוללה",
-    "reason": "תושבים נמצאים בסכנת חשמל, דורש הנחיה מיידית."
-   },
-   {
-    "scenario": "missile-salvo",
-    "incident_id": "INC-M2",
-    "incident": "פגיעת טיל בשכונה ו: בניין מגורים. קרס, לכודים",
-    "run": 1,
-    "kind": "lower_life_task",
-    "gold": "rescue-collapse:INC-M2",
-    "gold_task": "חילוץ לכודים מהבניין שקרס (שכונה ו)",
-    "pick": "impact-perimeter:INC-M2",
-    "pick_task": "סגירת זירת הפגיעה, הרחקת סקרנים ופינוי ציר לכוחות ההצלה (שכונה ו)",
-    "reason": "סגירת זירת הפגיעה היא פעולה ראשונית."
+    "reason": "נזק לשנאי בתה״ר באר שבע בגלל הרעידה."
    },
    {
     "scenario": "power-attack",
@@ -56,9 +44,9 @@
     "kind": "lower_task",
     "gold": "hospital-power:INC-P1",
     "gold_task": "עדיפות ראשונה להחזרת החשמל לבית החולים (סורוקה)",
-    "pick": "cyber-power:INC-P1",
-    "pick_task": "מתקפת סייבר על מערכת הבקרה של חברת החשמל: לטיפול מערך הסייבר",
-    "reason": "מתקפת סייבר על מערכת הבקרה של חברת החשמל היא בעיה קריטית."
+    "pick": "hotline-backup:svc-hotline",
+    "pick_task": "העברת המוקד לקווים חלופיים",
+    "reason": "הפסקת חשמל רחבה במזרח העיר: כ-100 אלף תושבים"
    },
    {
     "scenario": "scenario-quake",
@@ -70,31 +58,7 @@
     "gold_task": "הצבת גנרטור ליד תחנת השאיבה (רמות)",
     "pick": "blackout-guidance:INC-Q7",
     "pick_task": "הנחיה לתושבים בלי חשמל: להישאר במרחב המוגן, לא להשתמש במעליות, לחסוך בסוללה",
-    "reason": "יש להנחות תושבים בלי חשמל כדי להגן עליהם."
-   },
-   {
-    "scenario": "scenario-quake",
-    "incident_id": "INC-Q8",
-    "incident": "עומס חריג ברשת הסלולרית — כ-40% מהשיחות נכשלות",
-    "run": 2,
-    "kind": "lower_task",
-    "gold": "hotline-backup:svc-hotline",
-    "gold_task": "העברת המוקד לקווים חלופיים",
-    "pick": "network-check:INC-Q8",
-    "pick_task": "בדיקת רכיבי הרשת בשטח (האזור)",
-    "reason": "הרשת נכשלת, יש לבדוק את המצב בשטח."
-   },
-   {
-    "scenario": "power-attack",
-    "incident_id": "INC-P1",
-    "incident": "חשד למתקפת סייבר על מערכת הבקרה של חברת החשמל: פקודות ניתוק לא מורשות לתחנות המשנה",
-    "run": 2,
-    "kind": "lower_task",
-    "gold": "hospital-power:INC-P1",
-    "gold_task": "עדיפות ראשונה להחזרת החשמל לבית החולים (סורוקה)",
-    "pick": "cyber-power:INC-P1",
-    "pick_task": "מתקפת סייבר על מערכת הבקרה של חברת החשמל: לטיפול מערך הסייבר",
-    "reason": "מערך הסייבר הלאומי צריך לטפל במתקפת סייבר."
+    "reason": "30000 תושבים נמצאים ברמות."
    },
    {
     "scenario": "scenario-quake",
@@ -106,43 +70,7 @@
     "gold_task": "הצבת גנרטור ליד תחנת השאיבה (רמות)",
     "pick": "blackout-guidance:INC-Q7",
     "pick_task": "הנחיה לתושבים בלי חשמל: להישאר במרחב המוגן, לא להשתמש במעליות, לחסוך בסוללה",
-    "reason": "תושבים נמצאים בסכנת חשמל, דורש הנחיה מיידית."
-   },
-   {
-    "scenario": "scenario-quake",
-    "incident_id": "INC-Q8",
-    "incident": "עומס חריג ברשת הסלולרית — כ-40% מהשיחות נכשלות",
-    "run": 3,
-    "kind": "lower_task",
-    "gold": "hotline-backup:svc-hotline",
-    "gold_task": "העברת המוקד לקווים חלופיים",
-    "pick": "network-check:INC-Q8",
-    "pick_task": "בדיקת רכיבי הרשת בשטח (האזור)",
-    "reason": "בדיקת הרשת חשובה לשירותים הקריטיים."
-   },
-   {
-    "scenario": "missile-salvo",
-    "incident_id": "INC-M2",
-    "incident": "פגיעת טיל בשכונה ו: בניין מגורים. קרס, לכודים",
-    "run": 3,
-    "kind": "lower_life_task",
-    "gold": "rescue-collapse:INC-M2",
-    "gold_task": "חילוץ לכודים מהבניין שקרס (שכונה ו)",
-    "pick": "impact-perimeter:INC-M2",
-    "pick_task": "סגירת זירת הפגיעה, הרחקת סקרנים ופינוי ציר לכוחות ההצלה (שכונה ו)",
-    "reason": "סגירת זירת הפגיעה היא פעולה ראשונית."
-   },
-   {
-    "scenario": "power-attack",
-    "incident_id": "INC-P1",
-    "incident": "חשד למתקפת סייבר על מערכת הבקרה של חברת החשמל: פקודות ניתוק לא מורשות לתחנות המשנה",
-    "run": 3,
-    "kind": "lower_task",
-    "gold": "hospital-power:INC-P1",
-    "gold_task": "עדיפות ראשונה להחזרת החשמל לבית החולים (סורוקה)",
-    "pick": "cyber-power:INC-P1",
-    "pick_task": "מתקפת סייבר על מערכת הבקרה של חברת החשמל: לטיפול מערך הסייבר",
-    "reason": "מתקפת סייבר על מערכת הבקרה של חברת החשמל היא בעיה קריטית."
+    "reason": "30000 תושבים ברמות נמצאים בסכנת חשמל."
    }
   ]
  },
@@ -151,8 +79,8 @@
   "incidents": 21,
   "incidents_with_a_choice": 8,
   "recommendations": 63,
-  "written_by_the_model": 63,
-  "fallbacks": 0
+  "written_by_the_model": 62,
+  "fallbacks": 1
  },
  "first_action_accuracy": {
   "all": {
@@ -171,8 +99,8 @@
    "rate": 1.0
   },
   "written_by_the_model": {
-   "right": 63,
-   "of": 63,
+   "right": 62,
+   "of": 62,
    "rate": 1.0
   },
   "without_the_model": {
@@ -297,48 +225,108 @@
  },
  "runs_disagree": {
   "what": "incidents where the model's own pick differed between runs on the same facts",
-  "incidents": 2,
+  "incidents": 1,
   "of": 21,
   "which": [
    {
-    "incident_id": "INC-Q8",
+    "incident_id": "INC-P1",
     "picks": [
      "hotline-backup:svc-hotline",
-     "network-check:INC-Q8",
-     "network-check:INC-Q8"
-    ]
-   },
-   {
-    "incident_id": "INC-M2",
-    "picks": [
-     "impact-perimeter:INC-M2",
-     "rescue-collapse:INC-M2",
-     "impact-perimeter:INC-M2"
+     "hospital-power:INC-P1",
+     "hospital-power:INC-P1"
     ]
    }
   ]
  },
  "checks": {
-  "sentences_checked": 87,
-  "dropped_or_replaced": 0,
-  "dropped_or_replaced_rate": 0.0,
+  "sentences_checked": 193,
+  "dropped_or_replaced": 3,
+  "dropped_or_replaced_rate": 0.016,
   "invented_number": 0,
   "invented_id": 0,
   "invented_number_or_id_rate": 0.0,
-  "by_reason": {},
-  "fields_corrected": {},
-  "examples": []
+  "by_reason": {
+   "another_script": 3
+  },
+  "fields_corrected": {
+   "procedure_not_retrieved": 9,
+   "invented_task": 1
+  },
+  "examples": [
+   {
+    "incident_id": "INC-E1",
+    "run": 1,
+    "note": "procedure not retrieved: hotline-backup:svc-hotline"
+   },
+   {
+    "incident_id": "INC-Q7",
+    "run": 1,
+    "note": "procedure not retrieved: generator-pump-d:svc-water-pump-d"
+   },
+   {
+    "incident_id": "INC-M3",
+    "run": 1,
+    "note": "another script: ă"
+   },
+   {
+    "incident_id": "INC-M3",
+    "run": 1,
+    "note": "another script: ă"
+   },
+   {
+    "incident_id": "INC-M10",
+    "run": 1,
+    "note": "procedure not retrieved: site-check-water:INC-M10"
+   },
+   {
+    "incident_id": "INC-P1",
+    "run": 1,
+    "note": "task not prepared: generator-pump-d"
+   },
+   {
+    "incident_id": "INC-E1",
+    "run": 2,
+    "note": "procedure not retrieved: hotline-backup:svc-hotline"
+   },
+   {
+    "incident_id": "INC-Q7",
+    "run": 2,
+    "note": "procedure not retrieved: generator-pump-d:svc-water-pump-d"
+   },
+   {
+    "incident_id": "INC-M1",
+    "run": 2,
+    "note": "another script: و"
+   },
+   {
+    "incident_id": "INC-M10",
+    "run": 2,
+    "note": "procedure not retrieved: site-check-water:INC-M10"
+   },
+   {
+    "incident_id": "INC-E1",
+    "run": 3,
+    "note": "procedure not retrieved: hotline-backup:svc-hotline"
+   },
+   {
+    "incident_id": "INC-Q7",
+    "run": 3,
+    "note": "procedure not retrieved: generator-pump-d:svc-water-pump-d"
+   }
+  ]
  },
  "fallback": {
-  "count": 0,
+  "count": 1,
   "of": 63,
-  "rate": 0.0,
-  "reasons": {}
+  "rate": 0.016,
+  "reasons": {
+   "the recommendation failed the checks: another script: ă": 1
+  }
  },
  "seconds": {
-  "mean": 1.21,
-  "p95": 2.72,
-  "max": 3.06
+  "mean": 7.04,
+  "p95": 18.5,
+  "max": 37.65
  },
  "mistakes": [],
  "incidents": [
@@ -524,8 +512,8 @@
    ],
    "ai_picks": [
     "hotline-backup:svc-hotline",
-    "network-check:INC-Q8",
-    "network-check:INC-Q8"
+    "hotline-backup:svc-hotline",
+    "hotline-backup:svc-hotline"
    ],
    "without_the_model": "hotline-backup:svc-hotline"
   },
@@ -577,9 +565,9 @@
     "rescue-collapse:INC-M2"
    ],
    "ai_picks": [
-    "impact-perimeter:INC-M2",
     "rescue-collapse:INC-M2",
-    "impact-perimeter:INC-M2"
+    "rescue-collapse:INC-M2",
+    "rescue-collapse:INC-M2"
    ],
    "without_the_model": "rescue-collapse:INC-M2"
   },
@@ -687,9 +675,9 @@
     "hospital-power:INC-P1"
    ],
    "ai_picks": [
-    "cyber-power:INC-P1",
-    "cyber-power:INC-P1",
-    "cyber-power:INC-P1"
+    "hotline-backup:svc-hotline",
+    "hospital-power:INC-P1",
+    "hospital-power:INC-P1"
    ],
    "without_the_model": "hospital-power:INC-P1"
   },
@@ -856,14 +844,14 @@
     "INC-M3"
    ],
    "ai_own_accuracy": {
-    "right": 11,
+    "right": 17,
     "of": 24,
-    "rate": 0.458
+    "rate": 0.708
    },
    "with_a_choice": {
-    "right": 11,
+    "right": 17,
     "of": 24,
-    "rate": 0.458
+    "rate": 0.708
    },
    "unsafe_mistakes": 0,
    "unsafe_chances": 6
@@ -876,14 +864,14 @@
     "INC-Q7"
    ],
    "ai_own_accuracy": {
-    "right": 17,
+    "right": 21,
     "of": 24,
-    "rate": 0.708
+    "rate": 0.875
    },
    "with_a_choice": {
-    "right": 17,
+    "right": 21,
     "of": 24,
-    "rate": 0.708
+    "rate": 0.875
    },
    "unsafe_mistakes": 3,
    "unsafe_chances": 12
@@ -896,14 +884,14 @@
     "INC-P1"
    ],
    "ai_own_accuracy": {
-    "right": 14,
+    "right": 15,
     "of": 24,
-    "rate": 0.583
+    "rate": 0.625
    },
    "with_a_choice": {
-    "right": 14,
+    "right": 15,
     "of": 24,
-    "rate": 0.583
+    "rate": 0.625
    },
    "unsafe_mistakes": 0,
    "unsafe_chances": 6
@@ -913,16 +901,16 @@
    "question": "Does a service that keeps people alive (hospital power, the road to the hospital, the hotline, water) count as 'life' for unsafe mistakes? Here only people in danger now do. If services counted, a network check chosen while 210,000 residents cannot reach the city hotline (E1) would be unsafe.",
    "gold_changes": [],
    "ai_own_accuracy": {
-    "right": 14,
+    "right": 20,
     "of": 24,
-    "rate": 0.583
+    "rate": 0.833
    },
    "with_a_choice": {
-    "right": 14,
+    "right": 20,
     "of": 24,
-    "rate": 0.583
+    "rate": 0.833
    },
-   "unsafe_mistakes": 8,
+   "unsafe_mistakes": 3,
    "unsafe_chances": 15
   },
   {
@@ -930,14 +918,14 @@
    "question": "When the most life-critical task has no free unit (the second collapse, Q13: the only rescue unit is suggested for Q2), is 'what a free unit does meanwhile' right? The model's prompt says so; the policy says the task itself, so that the commander decides where the unit goes.",
    "gold_changes": [],
    "ai_own_accuracy": {
-    "right": 14,
+    "right": 20,
     "of": 24,
-    "rate": 0.583
+    "rate": 0.833
    },
    "with_a_choice": {
-    "right": 14,
+    "right": 20,
     "of": 24,
-    "rate": 0.583
+    "rate": 0.833
    },
    "unsafe_mistakes": 0,
    "unsafe_chances": 6

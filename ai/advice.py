@@ -8,7 +8,8 @@
    (life_rank in backend/playbook.json: people in danger, then services that keep people alive, then the rest).
    Measured (ai/eval_advice.py): choosing by itself, the small model took the life-first task in 15 of 24 real
    choices with the tasks sorted by urgency, and blind in 10 and in 14 of 24 (two evaluations: its pick varies
-   from run to run); so it does not choose. It explains.
+   from run to run); now, knowing the doctrine and thinking first, blind in 20 of 24 (0 unsafe). It still does not
+   choose. It explains.
 3. The model's own view, blind: when there is a real choice (2+ prepared tasks), the local model (Ollama, see
    ai/briefing.py) first picks the task IT would do first, from the facts alone, without the rule's choice or
    ranking (ai_choice). It knows the emergency doctrine (lives, then the services that keep people alive, then
