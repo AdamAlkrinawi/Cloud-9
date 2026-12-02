@@ -341,6 +341,7 @@ function TaskLine({ t, state, toast, clockOffset }) {
       <div className="tl__head">
         <b className="tl__who">{fw ? fw.agency : 'משימה פנימית'}</b>
         <span className="tl__title">{t.title}</span>
+        {t.auto && <span className="autotag" title="יצא בלי לחכות לאישור: השליחה האוטומטית הייתה פעילה">אוטומטי</span>}
       </div>
       <ol className="tl__steps" aria-label="איפה המשימה">
         {labels.map((label, i) => (

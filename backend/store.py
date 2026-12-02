@@ -68,6 +68,8 @@ class Store:
     def __init__(self, scenario_file: Path = SCENARIO_FILE):
         self.scenario = json.loads(Path(scenario_file).read_text(encoding="utf-8"))
         self.agencies: List[dict] = load_agencies()
+        # the commander's switch "שליחה אוטומטית": off at the start; a reset of the scenario keeps it (auto_send)
+        self.auto_forward = False
         self.reset()
 
     def agency(self, agency_id: Optional[str] = None, resource_type: Optional[str] = None) -> Optional[dict]:
@@ -216,6 +218,7 @@ class Store:
                 raise KeyError("no body to forward to: give agency_id")
             forward = {"agency_id": a["id"], "agency": a["name"], "sent_at": self.latest, "ack": None,
                        "note": (data.get("note") or "").strip() or None}     # what the commander sent with it
+        auto = bool(data.get("auto"))
         self._task_counter += 1
         task = {
             "id": "T{}".format(self._task_counter),
@@ -231,17 +234,53 @@ class Store:
             "forward": forward,
             # the AI's pick for this incident when the commander decided, and whether the commander took it
             "ai_pick": data.get("ai_pick"),
+            # sent by the commander's "שליחה אוטומטית" switch, not by a click on this task
+            "auto": auto,
         }
         self.tasks[task["id"]] = task
         if forward:
-            self._log("task", "הדיווח הועבר ל{}: {}".format(forward["agency"], task["title"]), task_id=task["id"],
-                      event_ids=task["event_ids"], agency_id=forward["agency_id"])
+            self._log("task", "הדיווח הועבר ל{}{}: {}".format(forward["agency"], " (שליחה אוטומטית)" if auto else "", task["title"]),
+                      task_id=task["id"], event_ids=task["event_ids"], agency_id=forward["agency_id"])
             return task
-        self._log("task", "נוצרה משימה: {}".format(task["title"]), task_id=task["id"],
+        self._log("task", "נוצרה משימה{}: {}".format(" (שליחה אוטומטית)" if auto else "", task["title"]), task_id=task["id"],
                   event_ids=task["event_ids"])
         if data.get("resource_id"):
             self.update_task(task["id"], {"resource_id": data["resource_id"]})
         return task
+
+    def set_auto_forward(self, on: bool) -> None:
+        if bool(on) == self.auto_forward:
+            return
+        self.auto_forward = bool(on)
+        self._log("task", "שליחה אוטומטית הופעלה: הצעות יוצאות בלי לחכות לאישור" if on
+                  else "שליחה אוטומטית כובתה: הצעות מחכות לאישור המפקד")
+
+    def auto_send(self) -> List[dict]:
+        """The commander's switch "שליחה אוטומטית" (auto_forward). While it is on, every suggestion that can go out in one
+        step goes out by itself, life first: forwarded to its body (MDA, fire, police, ...), or sent to the unit it names.
+        A suggestion with neither waits for the commander. Turning the switch on is the commander's approval (AGENTS.md
+        rule 7); each task it sends says `auto: true`."""
+        if not self.auto_forward:
+            return []
+        rank = {"critical": 0, "high": 1, "normal": 2}
+        made, taken, skip = [], set(), set()
+        for _ in range(60):
+            pending = sorted((x for x in self.suggestions() if x["id"] not in skip), key=lambda x: rank.get(x.get("priority"), 3))
+            pick = next((x for x in pending if x.get("agency")
+                         or (x.get("suggested_resource_id") and x["suggested_resource_id"] not in taken)), None)
+            if pick is None:
+                break
+            data = {"suggestion_id": pick["id"], "auto": True}
+            if pick.get("agency"):
+                data["forward"] = True
+            else:
+                data["resource_id"] = pick["suggested_resource_id"]
+                taken.add(pick["suggested_resource_id"])
+            try:
+                made.append(self.create_task(data))
+            except KeyError:
+                skip.add(pick["id"])
+        return made
 
     def update_task(self, task_id: str, changes: dict) -> dict:
         task = self.tasks[task_id]
@@ -518,6 +557,8 @@ class Store:
             "quality": self.quality(),
             "suggested_tasks": suggestions,
             "tasks": tasks,
+            # the commander's switch: true = suggestions go out by themselves (store.auto_send), false = they wait
+            "auto_forward": self.auto_forward,
             "resources": list(self.resources.values()),
             # who a report can be forwarded to (backend/agencies.json)
             "agencies": self.agencies,
