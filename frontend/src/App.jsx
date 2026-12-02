@@ -44,6 +44,7 @@ const FIXTURE = new URLSearchParams(location.search).get('state')
 // The demo controls (scenario, speed, start, reset, 3D, drills) stand in for the real world: they are not part of
 // the product, so they are hidden. ?demo in the address shows them; Ctrl+Shift+D (⌘⇧D) shows or hides them.
 const DEMO_AT_START = new URLSearchParams(location.search).has('demo')
+const OPEN_AT_START = new URLSearchParams(location.search).get('incident')   // ?incident=INC-Q2 opens that incident
 function loadFixture(setState, setConn, setClockOffset) {
   fetch(FIXTURE).then((r) => r.json()).then((s) => {
     setState(s); setConn('fixture')
@@ -84,6 +85,7 @@ export default function App() {
   const [opsCollapsed, setOpsCollapsed] = useState(false)   // "מה מחכה לך" folded to a strip: the map gets the room
   const [dismissed, setDismissed] = useState([])            // arrival pop-ups closed for now (still in the inbox)
   const [aiNote, setAiNote] = useState(null)                // what the AI said about the incident a click took you to
+  const [unitFocus, setUnitFocus] = useState(null)          // a unit picked in "צוותי שטח": the map goes to it
   const [models, setModels] = useState(false)        // the models and how far to trust them, over the map
   const [debrief, setDebrief] = useState(false)      // the debrief of the run (תחקיר), over the map
   const [compare, setCompare] = useState(null)       // A (the card) against B: B's incident id, '' = the next most urgent
@@ -228,6 +230,14 @@ export default function App() {
     if (hot) setNewcomer(hot.id)
   }, [incidentIds]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // a link to one incident (?incident=...): open it once, as soon as the state has it
+  const openedFromLink = useRef(false)
+  useEffect(() => {
+    if (openedFromLink.current || !OPEN_AT_START || !state?.incidents.some((i) => i.id === OPEN_AT_START)) return
+    openedFromLink.current = true
+    setSelected(OPEN_AT_START); setFollow(false); setDrawerOpen(true)
+  }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // the first incident opens the decision card, when there is room for it next to the map
   const hasIncident = Boolean(inc)
   useEffect(() => {
@@ -352,7 +362,8 @@ export default function App() {
           {dock === 'cyber' && <CyberPanel state={state} onOpen={openEvent} onGraph={() => setDock('graph')} />}
           {dock === 'graph' && <DependencyGraph state={state} focus={inc} onPick={openEvent} onClose={() => setDock(null)} />}
           {dock === 'infra' && <InfraPanel state={state} onClose={() => setDock(null)} onOpenEvent={openEvent} />}
-          {dock === 'units' && <UnitsPanel state={state} onOpen={openEvent} />}
+          {dock === 'units' && <UnitsPanel state={state} onOpen={openEvent} focused={unitFocus?.id}
+            onFocus={(id) => { setFullMap(false); setUnitFocus({ id, key: Date.now() }) }} />}
           {dock === 'ai' && <Copilot state={state} briefing={briefing} error={briefingError} docked onOpen={openFromAi} />}
         </Dock>
       )}
@@ -362,7 +373,7 @@ export default function App() {
           fullMap={fullMap} onToggleFull={() => setFullMap((f) => !f)} levels={levels} onToggleLevel={toggleLevel} flyKey={flyKey}
           drawerOpen={drawer} pickMode={picking} draftLocation={reportDraft && !reportDraft.cityWide ? reportDraft.location : null}
           onMapPick={(loc) => setReportDraft((d) => ({ ...d, location: loc }))}
-          graphOpen={dock === 'graph'} onGraph={openGraph} />
+          graphOpen={dock === 'graph'} onGraph={openGraph} unitFocus={unitFocus} />
         {fullMap && !picking && (
           <button type="button" className="btn btn--go newreport newreport--float" onClick={startReport} disabled={conn === 'fixture'}
             title="דיווח ידני של המפעיל">

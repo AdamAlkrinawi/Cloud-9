@@ -155,9 +155,10 @@ class Assistant:
         """Shown in the state as `assistant`: is the model on, what is it doing now, and for each incident whose
         current facts it already advised on: `picks`, the recommended first task (advice options[0].suggestion_id,
         chosen by the life-first rule), and `ai_choices`, the task the model picked first by itself, blind
-        (advice ai_choice: {suggestion_id, title, agrees, reason}; only where there was a real choice). The console
-        uses them to say what to forward first, and where the AI would start elsewhere (shown, never applied)."""
-        picks, choices = {}, {}
+        (advice ai_choice: {suggestion_id, title, agrees, reason}; only where there was a real choice), and `notes`,
+        the AI's checked sentence on why the first action comes first. The console uses them to say what to forward
+        first, why, and where the AI would start elsewhere (shown, never applied)."""
+        picks, choices, notes = {}, {}, {}
         for incident in (state or {}).get("incidents", []):
             try:
                 key = incident_key(state, incident["id"])
@@ -170,8 +171,10 @@ class Assistant:
             choice = self.choices.get(key) or (advice or {}).get("ai_choice")
             if choice:
                 choices[incident["id"]] = choice
+            if (advice or {}).get("source") == "ai" and option[0].get("why"):
+                notes[incident["id"]] = option[0]["why"]        # its checked sentence on why the first action comes first
         return {"enabled": self.available(), "model": self.model(), "writing": self.writing,
-                "last_seconds": self.last_seconds, "picks": picks, "ai_choices": choices}
+                "last_seconds": self.last_seconds, "picks": picks, "ai_choices": choices, "notes": notes}
 
     # --- the briefing ------------------------------------------------------------------
 

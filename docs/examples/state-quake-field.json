@@ -2420,7 +2420,13 @@
       "agency": {
         "id": "hfc",
         "name": "פיקוד העורף"
-      }
+      },
+      "alternatives": [
+        {
+          "id": "fire",
+          "name": "כבאות והצלה"
+        }
+      ]
     },
     {
       "id": "fire-gas:INC-Q5",
@@ -2442,7 +2448,8 @@
       "agency": {
         "id": "fire",
         "name": "כבאות והצלה"
-      }
+      },
+      "alternatives": []
     },
     {
       "id": "quake-public-guidance:INC-Q1",
@@ -2463,7 +2470,13 @@
       "agency": {
         "id": "spokesperson",
         "name": "דוברות העירייה"
-      }
+      },
+      "alternatives": [
+        {
+          "id": "hfc",
+          "name": "פיקוד העורף"
+        }
+      ]
     },
     {
       "id": "clear-road:svc-road-soroka",
@@ -2493,7 +2506,13 @@
       "agency": {
         "id": "engineering",
         "name": "אגף ההנדסה בעירייה"
-      }
+      },
+      "alternatives": [
+        {
+          "id": "hfc",
+          "name": "פיקוד העורף"
+        }
+      ]
     },
     {
       "id": "hotline-backup:svc-hotline",
@@ -2524,7 +2543,13 @@
       "agency": {
         "id": "logistics",
         "name": "אגף הלוגיסטיקה בעירייה"
-      }
+      },
+      "alternatives": [
+        {
+          "id": "it",
+          "name": "אגף המחשוב בעירייה"
+        }
+      ]
     },
     {
       "id": "generator-pump-d:svc-water-pump-d",
@@ -2555,7 +2580,13 @@
       "agency": {
         "id": "logistics",
         "name": "אגף הלוגיסטיקה בעירייה"
-      }
+      },
+      "alternatives": [
+        {
+          "id": "water",
+          "name": "תאגיד המים מי שבע"
+        }
+      ]
     },
     {
       "id": "blackout-guidance:INC-Q7",
@@ -2576,7 +2607,13 @@
       "agency": {
         "id": "spokesperson",
         "name": "דוברות העירייה"
-      }
+      },
+      "alternatives": [
+        {
+          "id": "hfc",
+          "name": "פיקוד העורף"
+        }
+      ]
     },
     {
       "id": "engineer-check:INC-Q12",
@@ -2597,7 +2634,13 @@
       "agency": {
         "id": "engineering",
         "name": "אגף ההנדסה בעירייה"
-      }
+      },
+      "alternatives": [
+        {
+          "id": "hfc",
+          "name": "פיקוד העורף"
+        }
+      ]
     },
     {
       "id": "deny-fake:INC-Q11",
@@ -2618,7 +2661,8 @@
       "agency": {
         "id": "spokesperson",
         "name": "דוברות העירייה"
-      }
+      },
+      "alternatives": []
     },
     {
       "id": "network-check:INC-Q8",
@@ -2639,7 +2683,13 @@
       "agency": {
         "id": "engineering",
         "name": "אגף ההנדסה בעירייה"
-      }
+      },
+      "alternatives": [
+        {
+          "id": "it",
+          "name": "אגף המחשוב בעירייה"
+        }
+      ]
     }
   ],
   "tasks": [
@@ -2868,7 +2918,7 @@
         "eta_left_minutes": 5,
         "updates": [
           {
-            "ms": 1796209944539,
+            "ms": 1796214743763,
             "time": "2026-12-03T11:43:50+02:00",
             "phase": "en_route",
             "text": "פלוגת חילוץ — פיקוד העורף: קיבלנו. יוצאים אל שכונה ב׳, זמן הגעה משוער 5 דקות.",
@@ -2960,7 +3010,7 @@
         "eta_left_minutes": 2,
         "updates": [
           {
-            "ms": 1796209944543,
+            "ms": 1796214743767,
             "time": "2026-12-03T11:43:50+02:00",
             "phase": "arrived",
             "text": "צוות מד״א 2: הגענו לסורוקה, מתחילים לטפל.",
@@ -2970,7 +3020,7 @@
             "report_id": "R2"
           }
         ],
-        "arrived_ms": 1796209944543
+        "arrived_ms": 1796214743767
       }
     }
   ],
@@ -3503,7 +3553,7 @@
   "field_reports": [
     {
       "id": "R1",
-      "ms": 1796209944539,
+      "ms": 1796214743763,
       "time": "2026-12-03T11:43:50+02:00",
       "source": "radio",
       "text": "פלוגת חילוץ — פיקוד העורף: קיבלנו. יוצאים אל שכונה ב׳, זמן הגעה משוער 5 דקות.",
@@ -3523,7 +3573,7 @@
     },
     {
       "id": "R2",
-      "ms": 1796209944543,
+      "ms": 1796214743767,
       "time": "2026-12-03T11:43:50+02:00",
       "source": "radio",
       "text": "צוות מד״א 2: הגענו לסורוקה, מתחילים לטפל.",
@@ -3543,7 +3593,7 @@
     },
     {
       "id": "R3",
-      "ms": 1796209944547,
+      "ms": 1796214743772,
       "time": "2026-12-03T11:43:50+02:00",
       "source": "radio",
       "text": "הגענו, יש פה הרבה עשן",
@@ -3562,10 +3612,10 @@
       "status": "needs_review"
     }
   ],
-  "server_ms": 1796209944550,
+  "server_ms": 1796214743774,
   "clock": {
     "latest": "2026-12-03T11:43:50+02:00",
-    "server_ms": 1796209944550
+    "server_ms": 1796214743774
   },
   "summary": {
     "events": 13,
@@ -3591,6 +3641,7 @@
     "writing": null,
     "last_seconds": null,
     "picks": {},
-    "ai_choices": {}
+    "ai_choices": {},
+    "notes": {}
   }
 }
