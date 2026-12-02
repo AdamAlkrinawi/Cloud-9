@@ -607,12 +607,50 @@ class BackgroundAssistant(unittest.TestCase):
             assistant = Assistant(lambda: state, announce, enabled=True)
             failed = {"source": "procedures", "error": "the recommendation failed the checks: number not in the state",
                       "options": [{"suggestion_id": "hotline-backup:svc-hotline"}], "ai_choice": choice}
-            assistant._load = lambda module, name: (lambda s, i: failed) if module == "ai.advice" else None
+            assistant._load = lambda module, name: (lambda s, i, **kw: failed) if module == "ai.advice" else None
             await assistant.advise("INC-E1", state)
             status = assistant.status(state)
             self.assertEqual(status["ai_choices"], {"INC-E1": choice})      # the inbox can say "the AI disagrees"
             self.assertEqual(status["picks"], {})                           # a fallback is not cached as advice
             self.assertEqual(assistant.quality()["own_choice"], {"agree": 0, "disagree": 1})
+        asyncio.run(scenario())
+
+    def test_the_ais_own_pick_comes_after_the_explanation_and_reaches_the_card(self):
+        from backend.store import Store
+        store = Store()
+        store.reset("scenario-1020")
+        for event in sorted(store.scenario["events"], key=lambda e: e["timestamp"]):
+            store.add_event(event)
+        state = store.state()
+        explained = {"source": "ai", "options": [{"suggestion_id": "hotline-backup:svc-hotline", "why": "המוקד מושבת (E3)."}],
+                     "ai_choice": None}
+        own = {"suggestion_id": "hotline-backup:svc-hotline", "title": "מוקד", "agrees": True, "reason": "התושבים לא מגיעים למוקד (E3)."}
+        asked, announced = [], []
+
+        async def announce(reason):
+            announced.append(reason)
+
+        def build(s, i, **kw):
+            asked.append(kw)
+            return explained
+
+        def pick(s, i):
+            return {"incident_id": i, "ai_choice": own, "checks": {"sentences": 2, "replaced_or_dropped": ["generic: בעיה קריטית"]}}
+
+        async def scenario():
+            assistant = Assistant(lambda: state, announce, enabled=True)
+            assistant._load = lambda module, name: {"build_advice": build, "blind_pick": pick}.get(name) if module == "ai.advice" else None
+            first = await assistant.advise("INC-E1", state)
+            self.assertEqual(asked, [{"blind": False}])          # the explanation the commander waits for: no slow pick
+            self.assertIsNone(first["ai_choice"])
+            self.assertEqual(await assistant.second_opinion("INC-E1", state), own)
+            self.assertEqual(announced, ["choice"])
+            self.assertEqual(assistant.status(state)["ai_choices"], {"INC-E1": own})          # the inbox and the card
+            self.assertEqual((await assistant.advise("INC-E1", state))["ai_choice"], own)     # and the advice served now
+            q = assistant.quality()
+            self.assertEqual((q["own_choice"], q["sentences_checked"], q["sentences_rejected"]), ({"agree": 1, "disagree": 0}, 2, 1))
+            self.assertEqual(await assistant.second_opinion("INC-E1", state), own)            # once per version of the facts
+            self.assertEqual(announced, ["choice"])
         asyncio.run(scenario())
 
 

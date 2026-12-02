@@ -105,8 +105,9 @@ class Scoring(unittest.TestCase):
 
     def test_invented_numbers_and_fallbacks_are_counted(self):
         checks = self.out["checks"]
-        # E4: its reason and the explanation, each run; E1: the explanation (failed); E6: the explanation
-        self.assertEqual((checks["sentences_checked"], checks["dropped_or_replaced"], checks["invented_number"]), (8, 2, 2))
+        # E4: its reason and the explanation, each run; E1: the explanation (invented, asked once more, invented again);
+        # E6: the explanation
+        self.assertEqual((checks["sentences_checked"], checks["dropped_or_replaced"], checks["invented_number"]), (10, 4, 4))
         self.assertEqual(checks["fields_corrected"], {})
         self.assertEqual((self.out["fallback"]["count"], self.out["counts"]["written_by_the_model"]), (2, 4))
         e1 = [r for r in self.records if r["incident_id"] == "INC-E1"]

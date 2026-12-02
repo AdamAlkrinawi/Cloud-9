@@ -234,7 +234,7 @@ def case_of(name: str, state: dict) -> dict:
 
 SENTENCE_REASONS = (("number not in the state", "invented_number"), ("id not in the state", "invented_id"),
                     ("not Hebrew", "not_hebrew"), ("another script", "another_script"), ("empty", "empty"),
-                    ("too long", "too_long"))
+                    ("too long", "too_long"), ("generic", "generic"), ("prompt words", "prompt_words"))
 FIELD_REASONS = (("task not prepared", "invented_task"), ("procedure not retrieved", "procedure_not_retrieved"),
                  ("unknown resource type", "unknown_resource_type"))
 FAILED_CHECK = "the recommendation failed the checks: "

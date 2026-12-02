@@ -202,6 +202,10 @@ _HEBREW = re.compile(r"[֐-׿]")
 # Hebrew, Latin, punctuation, arrows, currency. A small model sometimes slips into another script mid-sentence
 # (a Korean word in a Hebrew sentence): such a sentence is not shown.
 _FOREIGN = re.compile(r"[^\u0000-ɏ֐-׿ -⁯₠-⃏←-⇿יִ-ﭏ]")
+# ... or into Latin with accents, glued to a Hebrew word ("ngănה"): Hebrew text here never has accented Latin
+# letters, nor a Latin letter right before a Hebrew one (a Hebrew prefix before Latin, "בSOC", is fine)
+_ACCENTED = re.compile(r"[\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u1E00-\u1EFF]")     # not × or ÷
+_GLUED = re.compile(r"[A-Za-z][\u05D0-\u05EA]")
 
 
 def _numbers(value) -> set:
@@ -239,7 +243,7 @@ def check_sentence(text, allowed_numbers: set, known_ids: set) -> Optional[str]:
         return "too long"
     if len(_HEBREW.findall(text)) < 0.3 * len(re.findall(r"[^\W\d_]", text)):
         return "not Hebrew"
-    foreign = _FOREIGN.search(text)
+    foreign = _FOREIGN.search(text) or _ACCENTED.search(text) or _GLUED.search(text)
     if foreign:
         return "another script: {}".format(foreign.group())
     for m in _ID.findall(text):
@@ -305,11 +309,12 @@ def output_schema(n_top: int, n_impacts: int, n_unverified: int, n_decisions: in
     }
 
 
-def ollama(messages: List[dict], schema: dict, model: str = MODEL, max_tokens: int = 1600) -> dict:
+def ollama(messages: List[dict], schema: dict, model: str = MODEL, max_tokens: int = 1600, think: bool = False) -> dict:
     """One call to the local Ollama server. Returns the parsed JSON answer.
+    think=True lets the model reason before it answers (slower: the AI's own pick in ai/advice.py uses it).
     num_ctx stays the same for every call: a different one makes Ollama load the model again."""
     body = {"model": model, "messages": messages, "stream": False, "format": schema,
-            "think": "low" if model.startswith("gpt-oss") else False, "keep_alive": "30m",
+            "think": "low" if model.startswith("gpt-oss") else think, "keep_alive": "30m",
             "options": {"temperature": 0.2, "num_ctx": 16384, "num_predict": max_tokens}}
     request = urllib.request.Request(HOST + "/api/chat", data=json.dumps(body).encode("utf-8"),
                                      headers={"Content-Type": "application/json"})
