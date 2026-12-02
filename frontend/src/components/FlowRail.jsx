@@ -32,7 +32,7 @@ export default function FlowRail({ state, fresh, open, setOpen, current, onPick,
   const last = [...state.events].sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)))[0]
 
   const stages = [
-    { key: 'reports', n: state.events.length, label: 'דיווחים נכנסו', short: 'דיווחים', sub: last ? `אחרון ${clock(last.timestamp)}: ${last.title}` : 'ממתין לדיווח ראשון', subOptional: true },
+    { key: 'reports', n: state.events.length, label: 'דיווחים נכנסו', short: 'דיווחים', sub: last ? `אחרון ${clock(last.timestamp)}` : 'ממתין לדיווח ראשון' },
     { key: 'incidents', n: state.incidents.length, label: 'אירועים', short: 'אירועים', sub: state.events.length ? `ה-ML איחד ${state.events.length} ל-${state.incidents.length}` : 'איחוד דיווחים כפולים' },
     {
       key: 'urgent', n: critical + high, label: 'דחופים', short: 'דחופים', sub: critical + high ? `${critical} קריטיים · ${high} גבוהים` : '', alert: critical > 0,
@@ -60,6 +60,15 @@ export default function FlowRail({ state, fresh, open, setOpen, current, onPick,
     window.addEventListener('pointerdown', outside)
     return () => window.removeEventListener('pointerdown', outside)
   }, [open, setOpen])
+
+  // nothing came in yet: one quiet line instead of five zeros
+  if (!state.events.length) {
+    return (
+      <div className="rail" ref={railRef}>
+        <p className="rail__idle"><span className="rail__idle-dot" aria-hidden="true" />ממתין לדיווח ראשון. דיווחים מהשטח יופיעו על המפה ברגע שהם נכנסים.</p>
+      </div>
+    )
+  }
 
   return (
     <div className={`rail${flowing ? ' is-flowing' : ''}`} ref={railRef}>

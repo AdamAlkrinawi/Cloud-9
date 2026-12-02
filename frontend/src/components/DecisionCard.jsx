@@ -9,6 +9,9 @@ import Connections from './Connections'
 import { Icon, Spinner } from './icons'
 
 const PRIO = { critical: 0, high: 1, normal: 2 }
+// "life first" (backend/playbook.json life_rank): people in danger now, then the services that keep people alive, then
+// the rest; the state already lists suggested_tasks in this order, and the system's recommendation is the first one
+const lifeOrder = (a, b) => (a.life_rank ?? 99) - (b.life_rank ?? 99) || (PRIO[a.priority] ?? 3) - (PRIO[b.priority] ?? 3)
 
 // One incident, and its whole way through the system, top to bottom:
 // the report(s) -> the ML score -> what the local AI says -> your decision -> the unit in the field.
@@ -27,7 +30,7 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
   const lead = byId[inc.lead_event_id] || evs[0]
   const lvl = incidentLevel(inc, byId)
   const ids = new Set(inc.event_ids)
-  const suggestions = state.suggested_tasks.filter((s) => s.event_ids.some((e) => ids.has(e))).sort((a, b) => (PRIO[a.priority] ?? 3) - (PRIO[b.priority] ?? 3))
+  const suggestions = state.suggested_tasks.filter((s) => s.event_ids.some((e) => ids.has(e))).sort(lifeOrder)
   const tasks = state.tasks.filter((t) => t.event_ids.some((e) => ids.has(e)))
   const forecast = state.forecast.filter((f) => f.event_ids.some((e) => ids.has(e)))
   const serviceName = Object.fromEntries((state.services || []).map((x) => [x.id, x.name]))
@@ -36,18 +39,23 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
   const { advice, loading, error } = useAdvice(inc.id, adviceKey)
   const rec = advice?.options?.[0]
 
-  // the choices: what the AI recommends first, then every other task the system prepared for this incident
-  const linked = (rec?.suggestion_id && suggestions.find((s) => s.id === rec.suggestion_id))
-    || (rec?.resource_type && suggestions.find((s) => s.resource_type === rec.resource_type)) || null
+  // the choices: the recommended task first (the system's, life first; the advice names the same one), then every
+  // other task the system prepared for this incident, in the same order. The AI's own pick is marked, never preselected.
+  const linked = (rec?.suggestion_id && suggestions.find((s) => s.id === rec.suggestion_id)) || null
+  const recommended = linked || suggestions[0] || null
+  const aiOwn = advice?.ai_choice || null      // the AI's blind pick; null when there was no real choice
   const choices = []
-  // the AI's own words become a choice only when they are fresh and not already being done:
-  // right after an approval the old answer is still on screen while the new one is written
+  if (recommended) choices.push({ key: recommended.id, kind: 'suggestion', s: recommended, rec: true })
+  // with no prepared task at all, the AI's own words become the choice, only when they are fresh and not already
+  // being done: right after an approval the old answer is still on screen while the new one is written
   const bare = (s) => String(s || '').replace(/[()\s.,׳'"״-]/g, '')
   const kindAtWork = rec?.resource_type && tasks.some((t) => isOpenTask(t) && state.resources.find((r) => r.id === t.resource_id)?.type === rec.resource_type)
   const alreadyDone = tasks.some((t) => bare(t.title) === bare(rec?.title))
-  if (linked) choices.push({ key: linked.id, kind: 'suggestion', s: linked, ai: true })
-  else if (rec && advice.source === 'ai' && !loading && !kindAtWork && !alreadyDone) choices.push({ key: 'ai', kind: 'free', title: rec.title, ai: true })
-  suggestions.filter((s) => s !== linked).forEach((s) => choices.push({ key: s.id, kind: 'suggestion', s, ai: false }))
+  if (!suggestions.length && rec && advice.source === 'ai' && !loading && !kindAtWork && !alreadyDone) {
+    choices.push({ key: 'ai', kind: 'free', title: rec.title, free: true })
+  }
+  suggestions.filter((s) => s !== recommended).forEach((s) => choices.push({ key: s.id, kind: 'suggestion', s }))
+  const aiOther = aiOwn && !aiOwn.agrees && choices.some((c) => c.key === aiOwn.suggestion_id) ? aiOwn.suggestion_id : null
   const [picked, setPicked] = useState(null)
   const chosen = choices.find((c) => c.key === picked) || choices[0] || null
 
@@ -123,7 +131,7 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
             {evs.some((e) => e.raw?.manual) && (
               <span className="manualline">דיווח ידני של המפעיל{evs.every((e) => e.raw?.manual) ? '' : ` (${evs.filter((e) => e.raw?.manual).length} מתוך ${evs.length})`} · לא מאומת</span>
             )}
-            {flags.map((f) => <span key={f} className="warnline">{FLAG[f]?.he || f}</span>)}
+            {flags.length > 0 && <div className="warnlines">{flags.map((f) => <span key={f} className="warnline">{FLAG[f]?.he || f}</span>)}</div>}
             {distinct < evs.length && <p className="tiny">{evs.length} דיווחים, {distinct} שונים: השאר הם אותו דבר שדווח שוב</p>}
             {/* what the ML connected to this incident, with the link model's own arithmetic for every pair */}
             <Connections state={state} inc={inc} byId={byId} evs={evs} />
@@ -169,18 +177,19 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
             </details>
           </Step>
 
-          {/* 3. what the local AI says, from the procedures */}
-          <Step n={3} state={s3} label="ה-AI ממליץ" aside={advice && loading ? 'מתעדכן…' : null}>
-            <Recommendation advice={advice} loading={loading} error={error} writing={state.assistant?.writing === `advice:${inc.id}`} onPick={onPick} />
+          {/* 3. what to do first: the system's choice (life first), explained by the local AI, and the AI's own pick */}
+          <Step n={3} state={s3} label="מה לעשות קודם" aside={advice && loading ? 'מתעדכן…' : null}>
+            <Recommendation advice={advice} loading={loading} error={error} writing={state.assistant?.writing === `advice:${inc.id}`} onPick={onPick}
+              first={recommended} aiOther={aiOther} onChooseAi={() => aiOther && setPicked(aiOther)} />
           </Step>
 
           {/* 4. the commander decides what to forward, and to whom: the body that gets it sends its own unit */}
           <Step n={4} state={s4} label="למי להעביר" big>
             {choices.length > 0 ? (
               <div className="choices" role="radiogroup" aria-label="מה להעביר ולמי">
-                {choices.length > 1 && <p className="small">ה-AI סימן את ההמלצה שלו.</p>}
+                {choices.length > 1 && recommended && <p className="small">לפי חיי אדם קודם: הראשונה מומלצת. הבחירה שלך.</p>}
                 {choices.map((c, i) => (
-                  <Choice key={c.key} c={c} i={i} on={chosen === c} onPick={() => setPicked(c.key)} to={agencyOf(c)} />
+                  <Choice key={c.key} c={c} i={i} on={chosen === c} onPick={() => setPicked(c.key)} to={agencyOf(c)} aiOwn={c.key === aiOther} />
                 ))}
               </div>
             ) : tasks.length > 0
@@ -200,7 +209,7 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
       {chosen && (
         <footer className="card__act">
           <span className="card__act-what">
-            {chosen.ai ? 'המלצת ה-AI: ' : ''}{chosen.kind === 'suggestion' ? chosen.s.title : chosen.title}
+            {chosen.rec ? 'מומלץ: ' : chosen.free ? 'המלצת ה-AI: ' : chosen.key === aiOther ? 'בחירת ה-AI: ' : ''}{chosen.kind === 'suggestion' ? chosen.s.title : chosen.title}
           </span>
           <button type="button" className="btn btn--go btn--big" disabled={busy} onClick={() => approve(chosen)}>
             {busy ? <Spinner /> : <Icon name="check" />}
@@ -239,7 +248,7 @@ function Step({ n, state, label, aside, big, children }) {
 }
 
 // one thing the commander can decide: a prepared task, or the AI's own words; and the body the report goes to
-function Choice({ c, i, on, onPick, to }) {
+function Choice({ c, i, on, onPick, to, aiOwn }) {
   const s = c.kind === 'suggestion' ? c.s : null
   return (
     <div className={`choice${on ? ' is-on' : ''}`}>
@@ -248,7 +257,9 @@ function Choice({ c, i, on, onPick, to }) {
         <span className="choice__main">
           <span className="choice__tags">
             <span className="choice__letter">חלופה {'אבגדהו'[i] || i + 1}׳</span>
-            {c.ai && <span className="choice__ai">המלצת ה-AI</span>}
+            {c.rec && <span className="choice__rec" title={s?.life_why || 'לפי חיי אדם קודם'}>מומלץ</span>}
+            {c.free && <span className="choice__ai">המלצת ה-AI</span>}
+            {aiOwn && <span className="choice__aiown" title="המשימה שה-AI המקומי היה מתחיל בה, כשבחר בעצמו">ה-AI היה מתחיל כאן</span>}
             {s && <span className={`prio prio--${s.priority}`}>{PRIORITY[s.priority]}</span>}
           </span>
           <b className="choice__title">{s ? s.title : c.title}</b>
@@ -260,10 +271,32 @@ function Choice({ c, i, on, onPick, to }) {
   )
 }
 
-function Recommendation({ advice, loading, error, writing, onPick }) {
+// What to do first, and who chose it. Usually the system chose it, by the life-first rule (life_rank), before any AI:
+// that line shows at once, from the state. The local AI then explains it, and says which task IT would have started
+// with when it chose blind (advice.ai_choice); a different pick is shown, and the commander may take it, never applied
+// by itself. With no prepared task the AI recommends from the procedures. The text says whose words it is.
+function Recommendation({ advice, loading, error, writing, onPick, first, aiOther, onChooseAi }) {
   const elapsed = useElapsed(loading && !advice)
   const [open, setOpen] = useState(false)
+  const by = advice ? advice.chosen_by : first ? 'life_first' : null
+  const lifeWhy = advice?.life_why ?? first?.life_why ?? null
+  const chooser = by === 'life_first'
+    ? <p className="rec__rule"><span className="rec__by">נבחר לפי: חיי אדם קודם</span>{lifeWhy ? <span> · {lifeWhy}</span> : null}</p>
+    : by === 'model'
+      ? <p className="rec__rule"><span className="rec__by rec__by--ai">נבחר על ידי ה-AI</span><span> · אין לאירוע הזה משימה מוכנה</span></p>
+      : null
   if (!advice) {
+    if (first) {
+      return (
+        <div className="rec">
+          {chooser}
+          <p className="rec__do">{first.title}</p>
+          {error
+            ? <p className="small">ה-AI לא ענה ({error}): הנימוק הוא של הכלל.</p>
+            : <p className="rec__pending" role="status"><Spinner /> {writing ? 'ה-AI המקומי כותב הסבר' : 'ה-AI קורא את הנהלים'} · {elapsed} ש׳</p>}
+        </div>
+      )
+    }
     if (error) return <p className="small">ה-AI לא ענה ({error}). אפשר לבחור מהמשימות המוכנות.</p>
     return (
       <div className="thinking" role="status">
@@ -274,8 +307,15 @@ function Recommendation({ advice, loading, error, writing, onPick }) {
     )
   }
   const rec = advice.options?.[0]
+  const own = advice.ai_choice || null
+  const written = advice.source === 'ai'
   const book = (advice.procedures || []).find((b) => b.doc_id === rec?.procedure)
   const unitWord = (t) => RESOURCE_TYPE[t] || advice.resource_words?.[t] || t
+  const source = written
+    ? `ההסבר: מודל מקומי ${advice.model || ''}, נבדק מול המצב${advice.seconds != null ? ` · ${advice.seconds} ש׳` : ''}`
+    : advice.error
+      ? (/check/i.test(advice.error) ? 'ההסבר של ה-AI לא עבר את הבדיקה: מוצגים הנימוק של הכלל והנוהל' : 'ה-AI לא ענה: מוצגים הנימוק של הכלל והנוהל')
+      : 'בלי מודל שפה: הנימוק של הכלל והצעדים מהנוהל'
   return (
     <div className="rec">
       {(advice.conflicts || []).map((c, i) => (
@@ -289,13 +329,23 @@ function Recommendation({ advice, loading, error, writing, onPick }) {
           ההחלטה בין האתרים היא שלך.
         </div>
       ))}
+      {chooser}
       {rec && <p className="rec__do">{rec.title}</p>}
-      {rec?.why && <p className="rec__why">{rec.why}</p>}
+      {written && rec?.why && rec.why !== lifeWhy && <p className="rec__why"><span className="rec__whoby">ה-AI:</span> {rec.why}</p>}
+      {!written && rec?.why && rec.why !== lifeWhy && <p className="rec__why">{rec.why}</p>}
       {rec?.steps?.length > 0 && <ol className="rec__steps">{rec.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>}
       {advice.caution && <p className="caution">זהירות: {advice.caution}</p>}
+      {own && (own.agrees
+        ? <p className="rec__ai rec__ai--agree">ה-AI המקומי, כשבחר בעצמו בלי לראות את הכלל, בחר באותה משימה.</p>
+        : (
+          <div className="rec__ai rec__ai--differs">
+            <span>ה-AI היה מתחיל ב: <b>{own.title}</b>{own.reason ? <> · {own.reason}</> : null}</span>
+            {aiOther && <button type="button" className="btn btn--sm btn--quiet" onClick={onChooseAi} title="מסמן את המשימה הזאת בבחירה למטה; שום דבר לא נשלח עד שתעביר">לבחור בזה</button>}
+          </div>
+        ))}
       <div className="rec__foot">
         {rec?.procedure && <button type="button" className="rec__proc" aria-expanded={open} onClick={() => setOpen(!open)}>נוהל {rec.procedure}</button>}
-        <span>{advice.source === 'ai' ? `מודל מקומי ${advice.model || ''}${advice.seconds != null ? ` · ${advice.seconds} ש׳` : ''}` : 'בלי מודל שפה: המשימה המוכנה והנוהל'}</span>
+        <span title={advice.error || undefined}>{source}</span>
       </div>
       {open && book && (
         <div className="proc">

@@ -18,7 +18,6 @@ import OpsPanel from './components/OpsPanel'
 import LiveClock from './components/LiveClock'
 import ReportModal, { emptyDraft } from './components/ReportModal'
 import SideNav from './components/SideNav'
-import StatsRow from './components/StatsRow'
 import Sitrep from './components/Sitrep'
 import { Icon } from './components/icons'
 
@@ -72,8 +71,12 @@ export default function App() {
   const [levels, setLevels] = useState(LEVELS)            // severity filter for the map and the compact list
   const [flyKey, setFlyKey] = useState(0)                 // re-focus the map even on the incident already shown
   const toggleLevel = (l) => setLevels((cur) => (cur.includes(l) ? cur.filter((x) => x !== l) : LEVELS.filter((x) => x === l || cur.includes(x))))
-  // mission control layout: the decision card opens as a drawer on demand (kept mounted, so nothing is lost)
-  const [drawer, setDrawer] = useState(false)
+  // mission control layout: the decision card is a drawer over the map (kept mounted, so nothing is lost). It opens
+  // by itself when the first incident arrives on a screen wide enough for the card and the map side by side; once
+  // the commander closes it, it stays closed until they open it again (or the world is reset).
+  const [drawer, setDrawerOpen] = useState(false)
+  const drawerClosedByUser = useRef(false)
+  const setDrawer = (open) => { if (!open) drawerClosedByUser.current = true; setDrawerOpen(open) }
   const [infraOpen, setInfraOpen] = useState(false)
   const [aiSignal, setAiSignal] = useState(0)
   const [aiOpen, setAiOpen] = useState(false)
@@ -144,6 +147,7 @@ export default function App() {
     if (s.server_ms) setClockOffset(s.server_ms - Date.now())
     if (msg.reason === 'reset') {
       setSelected(null); setFollow(true); setSheet(null)
+      drawerClosedByUser.current = false; setDrawerOpen(false)   // a new world: the card opens again with its first incident
       loadScenarios() // the 3D simulator may have switched the city
       return
     }
@@ -197,6 +201,12 @@ export default function App() {
     const hot = fresh.filter((i) => ['critical', 'high'].includes(incidentLevel(i, events))).sort((x, y) => y.score - x.score)[0]
     if (hot) setNewcomer(hot.id)
   }, [incidentIds]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the first incident opens the decision card, when there is room for it next to the map
+  const hasIncident = Boolean(inc)
+  useEffect(() => {
+    if (hasIncident && !drawerClosedByUser.current && window.matchMedia('(min-width: 1280px)').matches) setDrawerOpen(true)
+  }, [hasIncident])
 
   if (!state) {
     return (
@@ -266,23 +276,23 @@ export default function App() {
           </span>
         </div>
         <Copilot state={state} briefing={briefing} error={briefingError} openSignal={aiSignal} onOpenChange={setAiOpen} />
-        <Continuity state={state} onOpen={() => { setGraph(true); setModels(false); setDebrief(false) }} />
         {demo && (
           <DemoBar state={state} scenarios={scenarios} scenarioId={scenarioId} setScenarioId={setScenarioId} simDriven={simDriven} speed={speed} setSpeed={setSpeed}
             status={status} onStart={start} onReset={reset} onSitrep={() => setSitrep(true)} toast={toast} />
         )}
+        {/* where and when: the city on the map, the connection, the time of the latest information, the time now */}
         <div className="hud__status">
-          <button type="button" className="btn btn--go newreport" onClick={startReport} disabled={conn === 'fixture'}
-            title="דיווח ידני של המפעיל: נשלח לשרת כמו כל דיווח, כלא מאומת">
-            <Icon name="radio" size={16} />+ דיווח חדש
-          </button>
-          <span className="simtag">סימולציה</span>
-          {state.city?.name && <span className="brand__city">{state.city.name}</span>}
-          <span className={`brand__live${conn === 'live' ? ' is-on' : ''}`}><i />{conn === 'live' ? 'חי' : conn === 'fixture' ? 'קובץ מצב' : 'מתחבר'}</span>
+          {state.city?.name && <span className="brand__city" title="העיר שעל המפה">{state.city.name}</span>}
+          <span className={`brand__live${conn === 'live' ? ' is-on' : ''}`} title={conn === 'live' ? 'מחובר לשרת: כל שינוי מגיע מיד' : undefined}>
+            <i />{conn === 'live' ? 'חי' : conn === 'fixture' ? 'קובץ מצב' : 'מתחבר'}
+          </span>
           <span className="hud__clock hud__clock--world" title="שעת המידע האחרון שהתקבל (דיווח, קשר או מיקום של יחידה)">
             <small>מידע אחרון</small><WorldClock state={state} />
           </span>
-          <LiveClock />
+          <LiveClock compact />
+        </div>
+        {/* what the commander can open or do from anywhere */}
+        <div className="hud__actions">
           <button type="button" className="modelchip" onClick={() => { setModels((v) => !v); setGraph(false); setDebrief(false) }} aria-pressed={models}
             title="אילו מודלים רצים, איך נבדקו, ומה טעו מאז ההפעלה">
             AI מקומי · {state.models?.llm?.model || state.assistant?.model || 'כבוי'}
@@ -291,12 +301,17 @@ export default function App() {
             aria-pressed={debrief} disabled={!state.events.length} title="תחקיר: מה קרה מתי, וכמה מהר הגבנו">תחקיר</button>
           <button type="button" className="iconbtn" onClick={() => setSitrep(true)} disabled={!state.events.length}
             title="דוח מצב לראש העיר (הדפסה או PDF)" aria-label="דוח מצב"><Icon name="doc" /></button>
+          <button type="button" className="btn btn--go newreport" onClick={startReport} disabled={conn === 'fixture'}
+            title="דיווח ידני של המפעיל: נשלח לשרת כמו כל דיווח, כלא מאומת">
+            <Icon name="radio" size={16} /><span className="newreport__text">דיווח חדש</span>
+          </button>
         </div>
       </header>
 
       <SideNav state={state} active={navActive} collapsed={navCollapsed} onCollapse={toggleNav} onNavigate={navigate} />
 
-      <StatsRow state={state} onOpen={(key) => { setInfraOpen(false); setSheet(key) }} />
+      {/* functional continuity, the goal above everything: one line above the map */}
+      <Continuity state={state} onOpen={() => { setGraph(true); setModels(false); setDebrief(false) }} />
 
       <div className="mapwrap">
         <MapCanvas state={state} incident={inc} unitId={unitId} fresh={fresh} wide={wide} onPick={pick} clockOffset={clockOffset}
@@ -341,7 +356,7 @@ export default function App() {
       </div>
 
       <OpsPanel state={state} current={inc?.id} clockOffset={clockOffset} toast={toast}
-        onOpenIncident={openIncident} onPick={openEvent} onSelectIncident={(i) => focusIncident(i.id)}
+        onOpenIncident={openIncident} onPick={openEvent}
         onOpenUnits={() => { setInfraOpen(false); setSheet('field') }} />
       <ArrivalPrompt state={state} onPick={openEvent} toast={toast} />
 
@@ -363,14 +378,18 @@ export default function App() {
           onCompare={(id) => { setCompare(id || ''); setGraph(false); setModels(false); setDebrief(false) }}
           onSwitch={(i) => { setSelected(i.id); setFollow(false); setNewcomer(null) }} onDismissNew={() => setNewcomer(null)} />
       </section>
-      {!drawer && !fullMap && inc && (
-        <button type="button" className={`drawer-tab drawer-tab--${state.suggested_tasks.some((s) => s.priority === 'critical') ? 'crit' : 'calm'}`}
-          onClick={() => setDrawer(true)} title="פתיחת פרטי האירוע וההחלטה">
-          <Icon name="info" size={15} />
-          <span>פרטי האירוע</span>
-          {state.suggested_tasks.length > 0 && <b className="num">{state.suggested_tasks.length} לאישור</b>}
-        </button>
-      )}
+      {!drawer && !fullMap && inc && (() => {
+        // the incident on the card, and what is ready to forward for it (not the whole city's count)
+        const mine = state.suggested_tasks.filter((s) => s.event_ids.some((e) => inc.event_ids.includes(e)))
+        return (
+          <button type="button" className={`drawer-tab drawer-tab--${mine.some((s) => s.priority === 'critical') ? 'crit' : 'calm'}`}
+            onClick={() => setDrawer(true)} title="פתיחת האירוע וההחלטה">
+            <Icon name="info" size={15} />
+            <span className="drawer-tab__label">{inc.label}</span>
+            {mine.length > 0 && <b className="num" title={`${mine.length} משימות מוכנות להעברה באירוע הזה`}>{mine.length}</b>}
+          </button>
+        )
+      })()}
       {/* a new urgent suspicion while the drawer is closed: on the same screen, one click to compare or switch */}
       {!drawer && newcomerInc && (
         <div className="newcomer newcomer--float glass" role="status">
@@ -394,21 +413,34 @@ export default function App() {
   )
 }
 
-// Functional continuity, the goal above everything: what still works, who is without power or water, what the
-// forecast expects to fail next (state.continuity). A click opens the dependency graph.
+// Functional continuity, the goal above everything: how many of the city's services work, which are down or hit,
+// who is without power or water, and what the ML forecast expects to fail next (state.continuity). One line above
+// the map; a click opens the dependency graph.
 function Continuity({ state, onOpen }) {
   const c = state.continuity
   if (!c?.services) return null
   const s = c.services
   const hit = (s.down || 0) + (s.degraded || 0)
+  const parts = [
+    s.down > 0 && <span key="d" className="cstrip__bad">{s.down} מושבתים</span>,
+    s.degraded > 0 && <span key="g" className="cstrip__hit">{s.degraded} פגועים</span>,
+    s.at_risk > 0 && <span key="r">{s.at_risk} צפויים להיפגע</span>,
+    c.without_power > 0 && <span key="p">{thousands(c.without_power)} תושבים בלי חשמל</span>,
+    c.without_water > 0 && <span key="w">{thousands(c.without_water)} תושבים בלי מים</span>,
+  ].filter(Boolean)
   return (
-    <button type="button" className={`continuity${hit ? ' is-hit' : s.at_risk ? ' is-risk' : ''}`} onClick={onOpen}
+    <button type="button" className={`cstrip${hit ? ' is-hit' : s.at_risk ? ' is-risk' : ''}`} onClick={onOpen}
       title="רציפות תפקודית: כמה שירותים בעיר עובדים, מי בלי חשמל או מים, ומה ה-ML צופה שייפגע הבא. לחיצה: גרף התלויות">
-      <span className="continuity__label">רציפות תפקודית</span>
-      <b className="num">{s.ok}/{s.total}</b>
-      {c.without_power > 0 && <span>{thousands(c.without_power)} בלי חשמל</span>}
-      {c.without_water > 0 && <span>{thousands(c.without_water)} בלי מים</span>}
-      {c.next && <span className="continuity__next">הבא: {c.next.name} · {c.next.within_minutes} דק׳</span>}
+      <span className="cstrip__label">רציפות תפקודית</span>
+      <span className="cstrip__main"><b className="num">{s.ok}/{s.total}</b> שירותים תקינים</span>
+      {parts.map((p) => <span key={p.key} className="cstrip__part">{p}</span>)}
+      {c.next && (
+        <span className="cstrip__part cstrip__next">
+          הבא לפי ה-ML: <b>{c.next.name}</b> {c.next.within_minutes > 0 ? `בעוד ${Math.round(c.next.within_minutes)} דק׳` : 'כבר עכשיו'}
+        </span>
+      )}
+      <span className="grow" />
+      <span className="cstrip__open">גרף תלויות<Icon name="chevron" size={13} /></span>
     </button>
   )
 }

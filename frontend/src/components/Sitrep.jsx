@@ -43,7 +43,6 @@ export default function Sitrep({ state, onClose }) {
                     נכון לשעה <b className="num">{asOf}</b> · דיווח אחרון <span className="num">{clock(state.generated_at)}</span> · {num(state.summary?.events ?? state.events.length)} דיווחים
                   </p>
                 </div>
-                <span className="simtag">סימולציה · {state.scenario_id}</span>
               </header>
               <p className="report-page__bl">
                 <span>שורה תחתונה</span>
