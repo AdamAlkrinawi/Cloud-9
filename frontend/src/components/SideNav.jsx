@@ -1,3 +1,4 @@
+import { useDome } from '../map/worldLink'
 import { incidentLevel, rankedIncidents } from '../util'
 import { Icon } from './icons'
 
@@ -14,6 +15,9 @@ export default function SideNav({ state, active, collapsed, onCollapse, onNaviga
   const services = (state.services || []).filter((s) => s.status && s.status !== 'ok').length
   const cyber = state.events.filter((e) => e.category === 'cyber').length
   const flagged = state.events.filter((e) => (e.confidence?.flags || []).some((f) => f.startsWith('suspected_'))).length
+  // the salvo in the 3D world: how many fell on built-up areas so far, while it runs
+  const dome = useDome()
+  const domeHits = dome?.mode === 'missiles' && dome.stats ? dome.stats.impacts.built : 0
 
   // the views of the side dock (reports, cyber, dependency graph, infrastructure, units, AI), the map, the incidents
   const items = [
@@ -25,6 +29,7 @@ export default function SideNav({ state, active, collapsed, onCollapse, onNaviga
     { key: 'graph', icon: 'pulse', label: 'תלויות', hint: 'גרף התלויות: מה תלוי במה, ומה ה-ML צופה שייפגע', badge: services || null },
     { key: 'infra', icon: 'bolt', label: 'תשתיות', hint: 'שירותי העיר: מצב ותחזית' },
     { key: 'units', icon: 'truck', label: 'צוותי שטח', hint: 'איפה כל יחידה ומה היא עושה', badge: toConfirm || null, tone: toConfirm ? 'warn' : null },
+    { key: 'dome', icon: 'shield', label: 'כיפת ברזל', hint: 'המטח בעולם התלת-ממדי: כמה זוהו, יורטו ונפלו, הסוללות ומתקפת הסייבר', badge: domeHits || null, tone: domeHits ? 'crit' : null },
     { key: 'ai', icon: 'spark', label: 'עוזר AI', hint: 'הצעות ה-AI, סיכום התמונה ושאלות ל-AI המקומי', badge: aiCount || null, tone: aiCount ? 'warn' : null },
   ]
   const status = !state.events.length ? { key: 'idle', he: 'שגרה', sub: 'אין דיווחים' }
