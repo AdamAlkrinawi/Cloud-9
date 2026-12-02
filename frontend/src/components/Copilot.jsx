@@ -96,7 +96,7 @@ export default function Copilot({ state, briefing, error, openSignal = 0, onOpen
       <form className="copilot__form" onSubmit={(e) => { e.preventDefault(); ask() }}>
         <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={300} autoFocus={!docked} aria-label="שאלה ל-AI"
           placeholder={enabled ? 'שאלה על המצב, בעברית…' : 'מודל השפה כבוי'} disabled={!enabled || busy} />
-        <button type="submit" className="btn btn--go" disabled={!enabled || busy || !q.trim()}>שליחה</button>
+        <button type="submit" className="btn" disabled={!enabled || busy || !q.trim()}>שליחה</button>
       </form>
     </>
   )

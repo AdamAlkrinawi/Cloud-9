@@ -28,7 +28,7 @@ export default function Sitrep({ state, onClose }) {
           <h2 id="sitrep-title">דוח מצב לראש העיר</h2>
           <span className="modal__hint">תצוגה מקדימה להדפסה</span>
           <span className="grow" />
-          <button type="button" className="btn btn--go" onClick={() => window.print()} disabled={!b}>הדפסה או PDF</button>
+          <button type="button" className="btn" onClick={() => window.print()} disabled={!b}>הדפסה או PDF</button>
           <button type="button" className="iconbtn" onClick={onClose} aria-label="סגירה" title="סגירה (Esc)" autoFocus><Icon name="close" /></button>
         </div>
         <div className="modal__body">
