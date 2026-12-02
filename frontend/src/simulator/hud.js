@@ -55,7 +55,7 @@ export class Hud {
       <section class="clock">
         <div class="c-label">שעון התרחיש</div>
         <div class="c-time" data-time>--:--:--</div>
-        <div class="c-sub"><span data-tplus>T−00:00</span><span class="c-speed" data-speedlbl>×10</span></div>
+        <div class="c-sub"><span data-tplus>T−00:00</span><span class="c-speed" data-speedlbl>×30</span></div>
         <div class="c-phase" data-phase>מוכן</div>
       </section>
       <aside class="log">
@@ -81,7 +81,7 @@ export class Hud {
       <footer class="bar">
         <button class="go" data-go disabled>${MODES[mode].go}</button>
         <button class="newsalvo" data-new title="מטח אחר: טילים אחרים, יירוטים אחרים, דיווחים אחרים">⟳ מטח חדש</button>
-        <div class="seg" data-speed>${[5, 10, 20].map((s) => `<button data-s="${s}" class="${s === 10 ? 'on' : ''}">×${s}</button>`).join('')}</div>
+        <div class="seg" data-speed>${[10, 20, 30].map((s) => `<button data-s="${s}" class="${s === 30 ? 'on' : ''}">×${s}</button>`).join('')}</div>
         <button class="reset" data-reset>↺ איפוס</button>
         <span class="sep"></span>
         <div class="seg cams" data-cams></div>

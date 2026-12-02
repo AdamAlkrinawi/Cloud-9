@@ -237,7 +237,7 @@ export class MissileMode {
     if (!run) { this._fovStep(dt); this.mfx.update(dt, 0, this.world.camera); return }
     const P = this.P
     // every report sent: real time, as the HUD says (a cyber attack launched then brings the fast clock back)
-    const rate = run.t < 0 || run.finished ? 1 : clockRate(run.t, { approach: P.approach_s, speed: run.speed, quietAt: run.quietAt })
+    const rate = run.t < 0 || run.finished ? 1 : clockRate(run.t, { approach: P.approach_s, speed: run.speed, quietAt: run.quietAt, sky: P.sky_rate })
     run.rate = rate
     run.t += dt * rate
     // what is drawn follows the battle; once all is down it ages in real time (the clock runs fast for the reports)
@@ -472,6 +472,6 @@ export class MissileMode {
     else if (!run.finished) phase = 'דיווחים נכנסים מהשטח'
     else phase = 'כל הדיווחים נשלחו · זמן אמת'
     const rate = run.rate || 1
-    return [fmtClock(run.t0ms + run.t * 1000, run.off), tplus, phase, rate < 1.05 ? '×1' : `×${Math.round(rate)}`]
+    return [fmtClock(run.t0ms + run.t * 1000, run.off), tplus, phase, rate < 1.05 ? '×1' : rate < 2.5 ? `×${Math.round(rate * 10) / 10}` : `×${Math.round(rate)}`]
   }
 }

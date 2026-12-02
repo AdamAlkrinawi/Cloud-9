@@ -23,9 +23,12 @@ from . import routing
 from .store import Store, now_ms
 from .world import WorldClock
 
-DEPART_AFTER_S = 3.0        # from the dispatch to "on our way", in real seconds
-ANSWER_AFTER_S = 2.5        # from forwarding a report to the answer of the body that got it, in real seconds
-PING_EVERY_S = 1.0          # how often a driving unit's tracking device reports, in real seconds (GPS: about 1 Hz)
+# The waits are in the world's time, so they follow its pace (world.speed: the simulator's speed)
+DEPART_AFTER_WORLD_S = 60.0  # from the dispatch to "on our way": a minute in the world
+ANSWER_AFTER_WORLD_S = 45.0  # from forwarding a report to the answer of the body that got it
+LONGEST_WAIT_S = 6.0         # however slow the world runs, a wait takes at most this many real seconds
+SHORTEST_DRIVE_S = 5.0       # the shortest drive on screen, in real seconds (a unit around the corner still moves)
+PING_EVERY_S = 1.0           # how often a driving unit's tracking device reports, in real seconds (GPS: about 1 Hz)
 
 
 class FieldDesk:
@@ -96,6 +99,10 @@ class RadioSim:
         for key in [k for k in self.timers if k[0] == "answer" and self.timers[k].done()]:
             del self.timers[key]             # an answer runs to its end (it announces itself, which syncs again)
 
+    def _real_s(self, world_s: float) -> float:
+        """World seconds -> real seconds at the world's pace, at most LONGEST_WAIT_S."""
+        return min(LONGEST_WAIT_S, world_s / max(self.world.speed, 0.1))
+
     def _free_units(self) -> list:
         busy = {t.get("resource_id") for t in self.store.tasks.values() if t["status"] not in ("done", "cancelled")}
         return [u for u in self.store.resources.values() if u.get("status") in ("available", "standby") and u["id"] not in busy]
@@ -103,7 +110,7 @@ class RadioSim:
     async def _answer(self, task_id: str) -> None:
         """The body the report was forwarded to answers, as its dispatch system would: it got the report, and
         which unit goes (its free unit nearest to the place), or that none is free now (then it goes in its queue)."""
-        await asyncio.sleep(ANSWER_AFTER_S)
+        await asyncio.sleep(self._real_s(ANSWER_AFTER_WORLD_S))
         task = self.store.tasks.get(task_id)
         if not task or not task.get("forward") or task["status"] in ("done", "cancelled") or task.get("resource_id"):
             return
@@ -132,7 +139,7 @@ class RadioSim:
 
     async def _drive(self, task_id: str, unit_id: str) -> None:
         """The unit in the world: answers on the radio, drives its route reporting its position, arrives."""
-        await asyncio.sleep(DEPART_AFTER_S)
+        await asyncio.sleep(self._real_s(DEPART_AFTER_WORLD_S))
         task = self._still(task_id, unit_id)
         if not task:
             return
@@ -143,7 +150,7 @@ class RadioSim:
             name, " מ" + start if start else "", to or task["title"],
             ", זמן הגעה משוער {} דקות".format(eta) if eta else ""), source="radio", simulated=True, at=self.world.now_iso())
         route = list(field["route"])
-        seconds = max(6.0, (eta or 1) * 60 / max(self.world.speed, 0.1))     # the drive, in real seconds
+        seconds = max(SHORTEST_DRIVE_S, (eta or 1) * 60 / max(self.world.speed, 0.1))     # the drive, in real seconds
         started = asyncio.get_running_loop().time()
         while True:
             await asyncio.sleep(PING_EVERY_S)
@@ -164,7 +171,7 @@ class RadioSim:
         unit = self.store.resources[unit_id]
         start, base = unit["position"], unit["location"]
         way = routing.route(self.store.scenario.get("map"), start, base)
-        seconds = max(6.0, routing.eta_minutes(way["metres"]) * 60 / max(self.world.speed, 0.1))
+        seconds = max(SHORTEST_DRIVE_S, routing.eta_minutes(way["metres"]) * 60 / max(self.world.speed, 0.1))
         started = asyncio.get_running_loop().time()
         done = 0.0
         while done < 1.0:

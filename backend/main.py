@@ -13,7 +13,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from fastapi import Body, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import Body, FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from jsonschema import Draft202012Validator
@@ -577,10 +577,15 @@ async def scenario_start(speed: float = 20.0, scenario_id: Optional[str] = None)
             "events": len(store.scenario["events"])}
 
 
+PACE = Query(None, gt=0, le=120, description="How many times faster than real time the simulated world runs "
+                                              "(units driving, radio, the answers of the bodies)")
+
+
 @app.post("/scenario/reset", summary="Clear all events and tasks")
-async def scenario_reset(scenario_id: Optional[str] = None):
+async def scenario_reset(scenario_id: Optional[str] = None, speed: Optional[float] = PACE):
     """With `scenario_id`, also switch to that scenario's city (services, resources) without
-    sending its events: the 3D simulator uses this and then posts the events itself."""
+    sending its events: the 3D simulator uses this and then posts the events itself. With `speed`, the
+    simulated world runs at the simulator's pace (otherwise it keeps the pace it had)."""
     replay.stop()
     radio.reset()
     world.reset()
@@ -588,15 +593,25 @@ async def scenario_reset(scenario_id: Optional[str] = None):
         store.reset(scenario_id)
     except KeyError as error:
         raise HTTPException(404, str(error.args[0]))
+    if speed:
+        world.speed = speed
     replay.sent = replay.total = 0
     await live.broadcast("reset")
-    return {"ok": True, "scenario_id": store.scenario["scenario_id"]}
+    return {"ok": True, "scenario_id": store.scenario["scenario_id"], "speed": world.speed}
+
+
+@app.post("/scenario/speed", summary="The pace of the simulated world")
+async def scenario_speed(speed: float = Query(..., gt=0, le=120, description="How many times faster than real time")):
+    """The 3D simulator's speed changed (its HUD): the simulated world in the server follows, so units drive, talk
+    on the radio and the bodies answer at the same pace. Part of the simulation, not of the product."""
+    world.speed = speed
+    return {"speed": world.speed}
 
 
 @app.get("/scenario/status")
 def scenario_status():
     return {"scenario_id": store.scenario["scenario_id"], "running": replay.running(),
-            "sent": replay.sent, "total": replay.total}
+            "sent": replay.sent, "total": replay.total, "speed": world.speed}
 
 
 @app.get("/health")
