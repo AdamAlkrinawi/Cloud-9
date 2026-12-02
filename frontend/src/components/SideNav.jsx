@@ -29,7 +29,7 @@ export default function SideNav({ state, active, collapsed, onCollapse, onNaviga
     { key: 'graph', icon: 'pulse', label: 'תלויות', hint: 'גרף התלויות: מה תלוי במה, ומה ה-ML צופה שייפגע', badge: services || null },
     { key: 'infra', icon: 'bolt', label: 'תשתיות', hint: 'שירותי העיר: מצב ותחזית' },
     { key: 'units', icon: 'truck', label: 'צוותי שטח', hint: 'איפה כל יחידה ומה היא עושה', badge: toConfirm || null, tone: toConfirm ? 'warn' : null },
-    { key: 'dome', icon: 'shield', label: 'כיפת ברזל', hint: 'המטח בעולם התלת-ממדי: כמה זוהו, יורטו ונפלו, הסוללות ומתקפת הסייבר', badge: domeHits || null, tone: domeHits ? 'crit' : null },
+    { key: 'dome', icon: 'shield', label: 'פיקוד העורף', hint: 'המטח בעולם התלת-ממדי: כמה זוהו, יורטו ונפלו, הסוללות ומתקפת הסייבר', badge: domeHits || null, tone: domeHits ? 'crit' : null },
     { key: 'ai', icon: 'spark', label: 'עוזר AI', hint: 'הצעות ה-AI, סיכום התמונה ושאלות ל-AI המקומי', badge: aiCount || null, tone: aiCount ? 'warn' : null },
   ]
   const status = !state.events.length ? { key: 'idle', he: 'שגרה', sub: 'אין דיווחים' }
