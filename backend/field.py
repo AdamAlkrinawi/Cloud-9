@@ -8,9 +8,10 @@ sure about waits for the commander to classify it (POST /field-reports/{id}/clas
 `RadioSim` is part of the simulated world, like the scenario replay, not of the product: in the demo nobody
 drives and nobody is on the radio, so a unit the commander sends behaves like a real one. A moment after the
 dispatch it says on the radio that it is on its way, then drives its route and its tracking device reports its
-position every couple of seconds (POST /units/{id}/position does the same for a real feed); at the end it says
-it arrived. The product only gets those messages and positions: the radio text goes through the same classifier
-as a message typed by hand, and the map shows the last position reported. CLOUD9_RADIO_SIM=off turns it off.
+position about once a second, like a GPS tracker (POST /units/{id}/position does the same for a real feed); at
+the end it says it arrived. The product only gets those messages and positions: the radio text goes through the
+same classifier as a message typed by hand, and the map moves the unit only between positions it reported.
+CLOUD9_RADIO_SIM=off turns it off.
 """
 from __future__ import annotations
 
@@ -24,7 +25,7 @@ from .world import WorldClock
 
 DEPART_AFTER_S = 3.0        # from the dispatch to "on our way", in real seconds
 ANSWER_AFTER_S = 2.5        # from forwarding a report to the answer of the body that got it, in real seconds
-PING_EVERY_S = 1.5          # how often a driving unit's tracking device reports, in real seconds
+PING_EVERY_S = 1.0          # how often a driving unit's tracking device reports, in real seconds (GPS: about 1 Hz)
 
 
 class FieldDesk:
