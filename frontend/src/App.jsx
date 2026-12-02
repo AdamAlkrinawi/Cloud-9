@@ -17,7 +17,6 @@ import FlowRail from './components/FlowRail'
 import MapCanvas, { LEVELS } from './components/MapCanvas'
 import ModelsPanel from './components/ModelsPanel'
 import FullMapPanel from './components/FullMapPanel'
-import FuturesView from './components/FuturesView'
 import InfraPanel from './components/InfraPanel'
 import Inbox, { waitingCount } from './components/Inbox'
 import { UnitLine } from './components/OpsPanel'
@@ -95,7 +94,6 @@ export default function App() {
   useEffect(() => { const t = setInterval(() => setTick((n) => n + 1), 15000); return () => clearInterval(t) }, [])
   const [models, setModels] = useState(false)        // the models and how far to trust them, over the map
   const [debrief, setDebrief] = useState(false)      // the debrief of the run (תחקיר), over the map
-  const [futures, setFutures] = useState(() => new URLSearchParams(location.search).has('futures'))   // the two futures, full screen
   const [compare, setCompare] = useState(null)       // A (the card) against B: B's incident id, '' = the next most urgent
   const [newcomer, setNewcomer] = useState(null)     // a new urgent suspicion while you handle another incident
   const seenIncidents = useRef(null)
@@ -136,7 +134,7 @@ export default function App() {
   useEffect(() => {
     if (!drawer || fullMap) return undefined
     const k = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.modal-bg, .rmodal-bg, .menu, .sheet, .pickbar, .futures')) return
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.modal-bg, .rmodal-bg, .menu, .sheet, .pickbar')) return
       setDrawer(false)
     }
     window.addEventListener('keydown', k)
@@ -146,7 +144,7 @@ export default function App() {
     if (!fullMap) return undefined
     const k = (e) => {
       // Escape belongs to whatever is open on top first (report, menus, the question box)
-      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.modal-bg, .copilot__drop, .menu, .pickbar, .futures')) return
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.modal-bg, .copilot__drop, .menu, .pickbar')) return
       setFullMap(false)
     }
     window.addEventListener('keydown', k)
@@ -289,9 +287,8 @@ export default function App() {
   const focusIncident = (id) => { setSelected(id); setFollow(false); setFlyKey((n) => n + 1) }
   const openIncident = (id) => { setSelected(id); setFollow(false); setDrawer(true) }
   const openEvent = (eventId) => { pick(eventId); if (state.events.some((x) => x.id === eventId && x.incident_id)) setDrawer(true) }
-  const navActive = futures ? 'futures' : fullMap ? 'map' : dock || (['incidents', 'urgent'].includes(sheet) ? 'incidents' : null)
+  const navActive = fullMap ? 'map' : dock || (['incidents', 'urgent'].includes(sheet) ? 'incidents' : null)
   const navigate = (key) => {
-    if (key === 'futures') { setFutures(true); return }
     if (key === 'map') { setSheet(null); setFullMap(true) }
     else if (key === 'incidents') { setFullMap(false); setSheet((s) => (s === 'incidents' ? null : 'incidents')) }
     else if (DOCK[key]) { setFullMap(false); toggleDock(key) }
@@ -408,7 +405,7 @@ export default function App() {
             onFocus={(s) => { setFullMap(false); setServiceFocus({ id: s.id, key: Date.now() }) }} />}
           {dock === 'units' && <UnitsPanel state={state} onOpen={openEvent} focused={unitFocus?.id} toast={toast}
             onFocus={(id) => { setFullMap(false); setUnitFocus({ id, key: Date.now() }) }} />}
-          {dock === 'ai' && <>{suggestionsBox}<Copilot state={state} briefing={briefing} error={briefingError} docked onOpen={openFromAi} ask={aiAsk} /></>}
+          {dock === 'ai' && <Copilot state={state} briefing={briefing} error={briefingError} docked onOpen={openFromAi} ask={aiAsk} top={suggestionsBox} />}
         </Dock>
       )}
 
@@ -420,8 +417,7 @@ export default function App() {
           fullMap={fullMap} onToggleFull={() => setFullMap((f) => !f)} levels={levels} onToggleLevel={toggleLevel} flyKey={flyKey}
           drawerOpen={drawer} pickMode={picking} draftLocation={reportDraft && !reportDraft.cityWide ? reportDraft.location : null}
           onMapPick={(loc) => setReportDraft((d) => ({ ...d, location: loc }))}
-          graphOpen={dock === 'graph'} onGraph={openGraph} unitFocus={unitFocus} serviceFocus={serviceFocus}
-          onFutures={state.events.length ? () => setFutures(true) : null} />
+          graphOpen={dock === 'graph'} onGraph={openGraph} unitFocus={unitFocus} serviceFocus={serviceFocus} />
         {fullMap && !picking && (
           <button type="button" className="btn newreport newreport--float" onClick={startReport} disabled={conn === 'fixture'}
             title="דיווח ידני של המפעיל">
@@ -480,8 +476,6 @@ export default function App() {
           aiNote={aiNote && aiNote.incidentId === inc?.id ? aiNote.text : null} onCloseAiNote={() => setAiNote(null)}
           onAskAi={(q) => { setFullMap(false); setDock('ai'); setAiAsk({ q, key: Date.now() }) }} />
       </section>
-      {futures && <FuturesView state={state} toast={toast} onClose={() => setFutures(false)} />}
-
       {/* pop-ups at the side of the map: each one can be moved and closed */}
       <SideStack>
         {toasts.map((t) => (

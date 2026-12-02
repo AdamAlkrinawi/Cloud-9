@@ -18,7 +18,6 @@ export default function SideNav({ state, active, collapsed, onCollapse, onNaviga
   // the views of the side dock (reports, cyber, dependency graph, infrastructure, units, AI), the map, the incidents
   const items = [
     { key: 'inbox', icon: 'tasks', label: 'מה מחכה לך', hint: 'מה ממתין להחלטה שלך: דיווחים להעביר, יחידות שהגיעו, הודעות לסיווג', badge: inboxCount || null, tone: inboxCount ? 'warn' : null },
-    { key: 'futures', icon: 'chart', label: 'שני עתידים', hint: 'שעה קדימה: בלי התוכנית ועם התוכנית של ה-ML, על המפה ובגרף התלויות', disabled: !state.events.length },
     { key: 'map', icon: 'map', label: 'מפה מלאה', hint: 'המפה במסך מלא' },
     { key: 'reports', icon: 'radio', label: 'דיווחים', hint: 'כל דיווח שנכנס, עם הציון של ה-ML', badge: state.events.length || null },
     { key: 'incidents', icon: 'alert', label: 'אירועים', hint: 'האירועים, לפי דחיפות', badge: open.length || null, tone: critical ? 'crit' : null },

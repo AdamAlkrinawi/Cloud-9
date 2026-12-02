@@ -110,16 +110,3 @@ DEFAULT_EDGE = {"impact": 0.8, "delay_min": 15, "backup_min": 0}
 HOP_CONFIDENCE = 0.8       # confidence multiplier for every hop along the graph
 MIN_NEW_DAMAGE = 0.15      # ignore forecast changes smaller than this
 GROWTH_WINDOW_MIN = 15     # incident growth = reports that arrived in this window
-
-# --- two futures: the city's own backup units (ml/plan.py) ----------------------------------------
-# Which unit can keep which service running. A mobile generator powers one site that lost the grid (the damage
-# reaches it through a power service): a pump, an access road's traffic lights; never a site that was hit directly
-# (a missile on the pump). A backup call centre on landlines takes over the 106 call centre.
-BACKUP_UNITS = {
-    "generator": {"through_power": True},                        # drives there: minutes from its position
-    "backup_facility": {"services": ("svc-hotline",), "activate_min": 10},   # switches the lines over, no drive
-}
-DRIVE_DETOUR = 1.35        # before a route exists, the same rule of thumb as backend/routing.py: streets ~1.35 x the
-DRIVE_KMH = 45.0           # straight line, 45 km/h in town, a minute to get going
-DRIVE_GET_GOING_MIN = 1.0
-PLAN_MAX_PLACEMENTS = 4000  # every placement is tried; past this many, units are placed one at a time (greedy)
