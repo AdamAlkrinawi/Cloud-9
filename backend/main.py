@@ -402,13 +402,14 @@ def _evaluation() -> Optional[dict]:
         key = (m.get("scenario"), m.get("incident_id"), m.get("pick"))
         if key not in seen:
             seen.add(key)
-            mistakes.append({k: m.get(k) for k in ("scenario", "incident", "kind", "gold_task", "pick_task")})
+            mistakes.append(dict({k: m.get(k) for k in ("scenario", "incident", "kind", "gold_task", "pick_task")},
+                                 said=(m.get("said") or "")[:160]))
     field = d.get("field") or {}
     summary = {
         "model": d.get("model"), "date": d.get("date"), "runs": d.get("runs"),
         "incidents": (d.get("counts") or {}).get("incidents"), "recommendations": (d.get("counts") or {}).get("recommendations"),
         "accuracy": acc.get("all"), "with_a_choice": acc.get("with_a_choice"), "by_scenario": acc.get("by_scenario"),
-        "unsafe_mistakes": d.get("unsafe_mistakes"),
+        "unsafe_mistakes": d.get("unsafe_mistakes"), "unsafe_chances": d.get("unsafe_chances"),
         "invented_rate": checks.get("invented_number_or_id_rate"), "dropped_rate": checks.get("dropped_or_replaced_rate"),
         "sentences_checked": checks.get("sentences_checked"),
         "runs_disagree": (d.get("runs_disagree") or {}).get("incidents"), "seconds": d.get("seconds"),

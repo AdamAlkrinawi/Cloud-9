@@ -32,14 +32,16 @@ export default function ModelsPanel({ state, onClose, onPick }) {
           tested={acc
             ? <>{ev.incidents} אירועים × {ev.runs} ריצות ({ev.date?.slice(0, 10)}): ההמלצה הראשונה לפי "חיי אדם קודם" נכונה
               ב-<b>{acc.right} מתוך {acc.of} ({pct(acc.rate)})</b>{choice ? <>; כשהייתה בחירה אמיתית: {choice.right} מתוך {choice.of} ({pct(choice.rate)})</> : null}.
-              {' '}טעויות מסוכנות (משימה שאינה הצלת חיים כשהייתה כזו): <b>{ev.unsafe_mistakes}</b>.
+              {' '}טעויות מסוכנות (משימה שאינה הצלת חיים כשהייתה כזו): <b>{ev.unsafe_mistakes}{ev.unsafe_chances != null ? ` מתוך ${ev.unsafe_chances} הזדמנויות` : ''}</b>.
               {' '}מספרים או מזהים מומצאים: {pct(ev.invented_rate)} מתוך {ev.sentences_checked} משפטים.
               {' '}{ev.runs_disagree === 0 ? 'אותה תשובה בכל הריצות.' : `תשובות שונות בין ריצות ב-${ev.runs_disagree} אירועים.`}</>
             : 'הבדיקה עוד לא הורצה (python3 -m ai.eval_advice).'}
           extra={ev?.mistakes?.length > 0 && (
             <details className="models__more">
               <summary>הטעויות ({ev.mistakes.length}) ושאלות שצריך להכריע</summary>
-              <ul>{ev.mistakes.map((x, i) => <li key={i}>{x.incident}: בחר "{x.pick_task}" במקום "{x.gold_task}"</li>)}</ul>
+              <ul>{ev.mistakes.map((x, i) => (
+                <li key={i}>{x.incident}: {x.pick_task ? <>בחר "{x.pick_task}"</> : <>כתב "{x.said}" (אף משימה מוכנה)</>} במקום "{x.gold_task}"</li>
+              ))}</ul>
               {ev.open_questions?.length > 0 && <ul className="models__q">{ev.open_questions.map((q, i) => <li key={i}>{q}</li>)}</ul>}
             </details>
           )}
