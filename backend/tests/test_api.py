@@ -214,6 +214,92 @@ class Api(unittest.TestCase):
                          "להיפגע בשעה הקרובה (אספקת מים — שכונה ד׳, מערכת הודעות לתושבים). "
                          "5 משימות קריטיות עדיין ללא גורם מטפל.")
 
+    def test_every_link_says_why_in_the_models_own_numbers(self):
+        self.load_all()
+        state = self.client.get("/state").json()
+        self.assertEqual(state["models"]["link"]["model"], "logistic regression")
+        incident = next(i for i in state["incidents"] if "E2" in i["event_ids"])
+        link = next(l for l in incident["links"] if {l["a"], l["b"]} == {"E2", "E3"})
+        self.assertEqual(link["scorer"], "model")
+        self.assertGreaterEqual(link["score"], link["threshold"])
+        self.assertTrue(link["why"] and link["evidence"]["services"])
+        self.assertTrue(all(k["score"] < k["threshold"] for k in incident["kept_apart"]))
+
+    def test_a_report_is_forwarded_to_the_body_that_handles_it_which_picks_its_unit(self):
+        self.load_all()
+        state = self.client.get("/state").json()
+        self.assertIn("police", [a["id"] for a in state["agencies"]])
+        suggestion = next(s for s in state["suggested_tasks"] if s["id"].startswith("evacuate:"))
+        self.assertEqual(suggestion["agency"], {"id": "police", "name": "משטרה"})
+        task = self.client.post("/tasks", json={"suggestion_id": suggestion["id"], "forward": True}).json()
+        self.assertEqual((task["forward"]["agency"], task["forward"]["ack"], task["resource_id"]), ("משטרה", None, None))
+        self.assertNotIn(suggestion["id"], [s["id"] for s in self.client.get("/state").json()["suggested_tasks"]])
+        # the police answers (its dispatch system; in the demo the simulated world): which unit goes
+        answer = self.client.post("/tasks/{}/acknowledge".format(task["id"]), json={
+            "unit_id": "res-security-1", "text": "מוקד המשטרה: קיבלנו. סיור יוצא.", "timestamp": "2026-12-03T10:30:00+02:00"})
+        self.assertEqual(answer.status_code, 200)
+        task = answer.json()
+        self.assertEqual((task["resource_id"], task["status"]), ("res-security-1", "assigned"))
+        self.assertEqual(task["forward"]["ack"]["unit_id"], "res-security-1")
+        # a task the commander did not forward has nobody to answer for it
+        own = self.client.post("/tasks", json={"title": "בדיקה"}).json()
+        self.assertEqual(self.client.post("/tasks/{}/acknowledge".format(own["id"]), json={}).status_code, 409)
+
+    def test_a_power_attack_goes_to_the_bodies_in_charge_and_the_ml_forecasts_what_fails_next(self):
+        self.client.post("/scenario/reset", params={"scenario_id": "scenario-missiles"})
+        def report(i, minute, source, category, title, severity, area=None, lat=None, lng=None, services=None):
+            event = {"id": "P{}".format(i), "timestamp": "2026-12-02T21:{}:00+02:00".format(minute), "source": source,
+                     "source_reliability": 0.85, "category": category, "title": title, "verified": source != "municipal_hotline",
+                     "status": "new", "severity_reported": severity}
+            if area:
+                event["location"] = {"lat": lat, "lng": lng, "area": area}
+            if services:
+                event["affected_services"] = services
+            return event
+        for event in (       # in the words of the 3D simulator's reports (frontend/src/simulator/missilereports.js)
+            report(1, 33, "gsoc", "cyber", "חשד למתקפת סייבר על מערכת הבקרה של חברת החשמל: פקודות ניתוק לא מורשות לתחנות המשנה", 5,
+                   services=["svc-power-scada"]),
+            report(2, 34, "infrastructure", "infrastructure", "הפסקת חשמל רחבה במזרח העיר: תחנות המשנה מנותקות, כ-100 אלף תושבים בלי חשמל", 5,
+                   "רמות", 31.25904, 34.81286, ["svc-power-sub-d", "svc-power-sub-n"]),
+            report(3, 35, "municipal_hotline", "emergency", "אין חשמל בשכונה ב, אנשים תקועים במעליות", 3, "שכונה ב", 31.2553, 34.7921),
+            report(4, 36, "municipal_hotline", "infrastructure", "אין חשמל ברמות, הרמזורים כבויים", 3, "רמות", 31.2710, 34.8115),
+            report(5, 37, "infrastructure", "infrastructure", "סורוקה עברה לגנרטורים: פעילות חירום בלבד", 4, "סורוקה", 31.25822, 34.80207,
+                   ["svc-soroka"]),
+        ):
+            self.assertEqual(self.client.post("/events", json=event).status_code, 201)
+        state = self.client.get("/state").json()
+        to = {s["id"].split(":")[0]: (s["agency"] or {}).get("id") for s in state["suggested_tasks"]}
+        self.assertEqual(to["cyber-power"], "cyber")          # the national cyber directorate, not the city's IT team
+        self.assertNotIn("contain-cyber", to)
+        self.assertEqual(to["hospital-power"], "iec")
+        self.assertEqual((to["elevator-rescue"], to["dark-junctions"]), ("fire", "police"))
+        self.assertEqual(to["blackout-guidance"], "spokesperson")
+        # what is expected next, from the dependencies (nobody reported it)
+        soon = {f["service_id"]: f["within_minutes"] for f in state["forecast"]}
+        for service_id in ("svc-water-supply-d", "svc-public-alerts", "svc-cellular"):
+            self.assertLessEqual(soon[service_id], 60, service_id)
+        self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
+
+    def test_the_debrief_times_the_response_from_the_timeline(self):
+        self.client.post("/scenario/reset", params={"scenario_id": "scenario-missiles"})
+        for event in json.loads(SALVO_FILE.read_text(encoding="utf-8"))["events"]:
+            self.client.post("/events", json=event)
+        state = self.client.get("/state").json()
+        collapse = next(s for s in state["suggested_tasks"] if s["id"].startswith("rescue-collapse:"))
+        task = self.client.post("/tasks", json={"suggestion_id": collapse["id"], "forward": True}).json()
+        self.client.post("/tasks/{}/acknowledge".format(task["id"]), json={
+            "unit_id": "res-rescue-hfc", "text": "פיקוד העורף: יוצאים", "timestamp": "2026-12-02T21:40:00+02:00"})
+        debrief = self.client.get("/debrief").json()
+        row = next(r for r in debrief["incidents"] if r["incident_id"] == collapse["id"].split(":")[1])
+        self.assertEqual(row["forwarded_to"], ["פיקוד העורף"])
+        self.assertEqual(row["minutes_to_answer"], 8.0)        # first call 21:32, the answer 21:40
+        self.assertGreater(debrief["counts"]["reports"], 10)
+        self.assertTrue(any("לא הועברו" in x for x in debrief["lessons"]))     # the other sites were never forwarded
+        one = self.client.get("/debrief", params={"incident_id": row["incident_id"]}).json()
+        self.assertEqual([r["incident_id"] for r in one["incidents"]], [row["incident_id"]])
+        self.assertEqual(self.client.get("/debrief", params={"incident_id": "nope"}).status_code, 404)
+        self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
+
     def test_scenarios_can_be_listed_and_chosen(self):
         scenarios = self.client.get("/scenarios").json()
         self.assertIn("scenario-1020", [s["scenario_id"] for s in scenarios])
@@ -292,8 +378,9 @@ class Api(unittest.TestCase):
             self.assertIn("impact-perimeter:" + incident[site], rules)
             self.assertIn("mass-casualty:" + incident[site], rules)
         self.assertEqual(rules["debris-check:" + incident["M7"]][:9], "res-field")
-        # a fall in open ground with nobody hurt asks for nothing ("אין נפגעים" is not a casualty report)
-        self.assertFalse([r for r in rules if r.endswith(":" + incident["M10"])])
+        # a fall in open ground with nobody hurt: no rescue, no MDA ("אין נפגעים" is not a casualty report); it fell
+        # 385 m from Ramot's water facility, so the water utility is asked to check it (distance, not AI)
+        self.assertEqual([r.split(":")[0] for r in rules if r.endswith(":" + incident["M10"])], ["site-check-water"])
         self.client.post("/scenario/reset", params={"scenario_id": "scenario-1020"})
 
     def test_a_sent_unit_drives_reports_and_waits_for_the_commander_at_the_scene(self):
@@ -396,6 +483,46 @@ class Api(unittest.TestCase):
         state = self.client.get("/state").json()
         self.assertEqual((state["events"], state["tasks"], state["forecast"]), ([], [], []))
         self.assertEqual((state["timeline"], state["suggested_tasks"]), ([], []))
+
+
+class AgencyAnswers(unittest.TestCase):
+    """The simulated world answers a forwarded report as the body's dispatch system would (backend/field.py)."""
+
+    def test_the_body_sends_its_free_unit_or_queues_the_report_until_one_is_free(self):
+        from backend import field
+        from backend.store import Store
+        from backend.world import WorldClock
+        store = Store()
+        for event in store.scenario["events"]:
+            store.add_event(event)
+        evacuate = next(s for s in store.suggestions() if s["id"].startswith("evacuate:"))
+        first = store.create_task({"suggestion_id": evacuate["id"], "forward": True})
+        second = store.create_task({"title": "סיור נוסף בכיכר", "event_ids": evacuate["event_ids"], "forward": True,
+                                    "agency_id": "police"})
+
+        async def run(steps):
+            async def announce(reason):
+                pass
+            radio = field.RadioSim(store, field.FieldDesk(store, None, announce), WorldClock(), enabled=True)
+            wait, field.ANSWER_AFTER_S = field.ANSWER_AFTER_S, 0
+            try:
+                for step in steps:
+                    step()
+                    radio.sync()
+                    await asyncio.sleep(0.05)
+            finally:
+                field.ANSWER_AFTER_S = wait
+                radio.reset()
+
+        asyncio.run(run([lambda: None]))
+        # one patrol in the city: the first report gets it, the second waits in the police queue
+        self.assertEqual(store.tasks[first["id"]]["resource_id"], "res-security-1")
+        self.assertIn("מוקד המשטרה", store.tasks[first["id"]]["forward"]["ack"]["text"])
+        self.assertIsNone(store.tasks[second["id"]]["resource_id"])
+        self.assertIn("אין כרגע יחידה פנויה", store.tasks[second["id"]]["forward"]["ack"]["text"])
+        # the patrol finishes: the police sends it to the report in its queue
+        asyncio.run(run([lambda: store.update_task(first["id"], {"status": "done"})]))
+        self.assertEqual(store.tasks[second["id"]]["resource_id"], "res-security-1")
 
 
 class BackgroundAssistant(unittest.TestCase):

@@ -4,8 +4,8 @@ import 'leaflet/dist/leaflet.css'
 import { useMapData } from '../hooks'
 import { VectorCity, vectorShapes } from '../map/vectorCity'
 import {
-  LEVEL_HE, LEVEL_RANK, PHASE, RESOURCE_STATUS, RESOURCE_TYPE, SOURCE, STALE_AFTER_S, clock, eventLevel, etaText,
-  positionAge, restOfRoute, shortUnit, taskOfUnit,
+  KIND, LEVEL_HE, LEVEL_RANK, PHASE, RESOURCE_STATUS, RESOURCE_TYPE, SCOPE, SOURCE, STALE_AFTER_S, clock, eventLevel, etaText,
+  positionAge, restOfRoute, shortUnit, taskOfUnit, thousands,
 } from '../util'
 import { Icon, RESOURCE_ICON, categoryIcon, serviceIcon, svgIcon } from './icons'
 
@@ -95,7 +95,7 @@ function placeUnit(u, offset) {
 export default function MapCanvas({
   state, incident, unitId, fresh, wide, onPick, clockOffset = 0,
   fullMap = false, onToggleFull, levels = LEVELS, onToggleLevel, flyKey = 0, drawerOpen = false,
-  pickMode = false, onMapPick, draftLocation = null,
+  pickMode = false, onMapPick, draftLocation = null, graphOpen = false, onGraph = null,
 }) {
   // manual report: while picking, a click on the map sets the place (a temporary marker, not a report yet)
   const mapPick = useRef(null)
@@ -137,6 +137,10 @@ export default function MapCanvas({
       osm,
       local: new VectorCity({ attribution: LOCAL_ATTRIBUTION }),
       footprints: L.layerGroup().addTo(map),
+      sites: L.layerGroup().addTo(map),      // critical sites and their dashed sensitive zones, always
+      dark: L.layerGroup().addTo(map),       // the neighbourhoods a site's failure would reach, while its card is open
+      near: L.layerGroup().addTo(map),       // a report close to a critical site: a dashed line and the distance
+      links: L.layerGroup().addTo(map),
       route: L.layerGroup().addTo(map),
       routes: L.layerGroup().addTo(map),
       services: L.layerGroup().addTo(map),
@@ -333,6 +337,75 @@ export default function MapCanvas({
     })
     for (const [id, u] of units.current) if (!seenUnits.has(id)) { g.units.removeLayer(u.m); g.routes.removeLayer(u.line); units.current.delete(id) }
 
+    // ---- critical sites (power, water, health, communications): a dashed zone around each high-priority target,
+    // the radius inside which a physical report counts the site (ML: services[].zone_m, near_sites). A click shows
+    // what fails if the site is hit (services[].if_down: the whole city, half of it, some neighbourhoods).
+    const areaAt = Object.fromEntries((state.city?.areas || []).map((a) => [a.name, a]))
+    const siteKey = (state.services || []).map((s) => `${s.id}:${s.status}`).join('|')
+    if (g.sites.__key !== siteKey) {
+      g.sites.__key = siteKey
+      g.sites.clearLayers()
+      ;(state.services || []).filter((s) => s.if_down && s.location).forEach((s) => {
+        const w = s.if_down
+        const tone = s.status === 'down' ? HEX.critical : s.status === 'degraded' || s.status === 'at_risk' ? HEX.high : '#9fb4d9'
+        const big = w.scope === 'city' || w.scope === 'half'
+        L.circle([s.location.lat, s.location.lng], {
+          radius: s.zone_m || 400, color: tone, weight: big ? 2 : 1.4, opacity: big ? 0.85 : 0.6, dashArray: '10 6 3 6',
+          fill: true, fillColor: tone, fillOpacity: big ? 0.06 : 0.035, interactive: false, className: 'site-zone',
+        }).addTo(g.sites)
+        const chain = w.services.filter((h) => h.service_id !== s.id).slice(0, 6)
+          .map((h) => `<li>${esc(h.name)} · ${h.within_minutes ? `בעוד ${h.within_minutes} דק׳` : 'מיד'}${h.level < 0.8 ? ' (חלקית)' : ''}</li>`).join('')
+        const where = w.areas.includes('כל העיר') ? 'כל העיר' : w.areas.slice(0, 7).join(', ')
+        const html = `<div class="tip site-tip" dir="rtl"><b>${esc(s.name)}</b>`
+          + `<div>${esc(KIND[s.kind] || '')} · ${s.status === 'ok' ? 'תקין' : s.status === 'down' ? 'מושבת' : s.status === 'degraded' ? 'פגוע' : 'צפוי להיפגע'}</div>`
+          + `<p class="site-tip__q">אם האתר נפגע: <b>${esc(SCOPE[w.scope] || w.scope)}</b>${w.residents ? ` · ${thousands(w.residents)} תושבים` : ''}</p>`
+          + (where ? `<span>${esc(where)}</span>` : '')
+          + (chain ? `<ul>${chain}</ul>` : '')
+          + `<small>הדמיה על גרף התלויות, בלי AI. אזור מקווקו: ${s.zone_m || 400} מ׳ סביב האתר</small></div>`
+        const m = L.marker([s.location.lat, s.location.lng], {
+          keyboard: true, zIndexOffset: 3000, title: s.name,
+          icon: L.divIcon({ className: 'svc-anchor', iconSize: [0, 0], html: `<div class="site site--${big ? 'big' : 'small'}${s.status !== 'ok' ? ` site--${s.status}` : ''}"><span class="site__box">${svgIcon(serviceIcon(s.id), 13)}</span></div>` }),
+        })
+        m.bindPopup(html, { className: 'map-tip site-pop', closeButton: true, autoPanPadding: [40, 40], maxWidth: 320 })
+        m.on('popupopen', () => {
+          g.dark.clearLayers()
+          const names = w.areas.includes('כל העיר') ? Object.keys(areaAt) : w.areas
+          names.map((n) => areaAt[n]).filter(Boolean).forEach((a) => {
+            L.circle([a.lat, a.lng], { radius: 650, stroke: false, fill: true, fillColor: '#05070c', fillOpacity: 0.45, interactive: false }).addTo(g.dark)
+            L.marker([a.lat, a.lng], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'svc-anchor', iconSize: [0, 0], html: `<div class="dark-area" dir="rtl">${esc(a.name)}<small>${thousands(a.population)}</small></div>` }) }).addTo(g.dark)
+          })
+        })
+        m.on('popupclose', () => g.dark.clearLayers())
+        m.addTo(g.sites)
+      })
+    }
+
+    // ---- a report in the focused incident close to a critical site: a dashed line to it, and how far
+    g.near.clearLayers()
+    if (focus) {
+      events.filter((e) => focus.has(e.id) && e.location && e.near_sites?.length).forEach((e) => {
+        const site = (state.services || []).find((s) => s.id === e.near_sites[0].service_id)
+        if (!site?.location) return
+        L.polyline([[e.location.lat, e.location.lng], [site.location.lat, site.location.lng]], { color: HEX.high, weight: 2, dashArray: '4 6', opacity: 0.9, interactive: false }).addTo(g.near)
+        const mid = [(e.location.lat + site.location.lat) / 2, (e.location.lng + site.location.lng) / 2]
+        L.marker(mid, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'svc-anchor', iconSize: [0, 0], html: `<div class="near-tag" dir="rtl">${e.near_sites[0].metres} מ׳</div>` }) }).addTo(g.near)
+      })
+    }
+
+    // ---- what the ML connected in this incident: a line per linked pair of reports, with the model's probability
+    g.links.clearLayers()
+    ;(incident?.links || []).forEach((l) => {
+      const a = byId[l.a]?.location, b = byId[l.b]?.location
+      if (!a || !b) return
+      const ev = l.evidence || {}
+      const facts = [ev.metres != null ? `${ev.metres < 1000 ? `${ev.metres} מ׳` : `${(ev.metres / 1000).toFixed(1)} ק״מ`}` : null,
+        ev.minutes != null ? `הפרש ${Math.round(ev.minutes)} דק׳` : null].filter(Boolean).join(' · ')
+      L.polyline([[a.lat, a.lng], [b.lat, b.lng]], { color: '#e8ecf3', weight: 1 + 2 * l.score, opacity: 0.35 + 0.5 * l.score, className: 'mlink' })
+        .bindTooltip(`<div class="tip" dir="rtl"><b>${esc(l.a)} ↔ ${esc(l.b)} · ${Math.round(l.score * 100)}%</b><div>מחוברים לפי מודל הקישור</div><span>${esc(facts)}</span></div>`,
+          { sticky: true, className: 'map-tip', opacity: 1 })
+        .addTo(g.links)
+    })
+
     // ---- the unit the decision would send, if it is still at its base: a faint straight line to the incident
     g.route.clearLayers()
     const chosen = unitId ? (state.resources || []).find((r) => r.id === unitId) : null
@@ -423,6 +496,10 @@ export default function MapCanvas({
         <div className="map__chips">
           {fullMap && legend}
           {fullMap && <button type="button" className="mapchip glass" onClick={fitCity}>כל העיר</button>}
+          {onGraph && (
+            <button type="button" className={`mapchip glass${graphOpen ? ' is-on' : ''}`} onClick={onGraph} aria-pressed={graphOpen}
+              title="מה תלוי במה: השירותים בעיר, מה פגוע, ומה ה-ML צופה שייפגע">גרף תלויות</button>
+          )}
           {fullMap && unplacedChip}
           {tilesFailed && <div className="mapchip glass">אין חיבור לשרת המפות: מפה מקומית</div>}
         </div>

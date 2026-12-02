@@ -59,6 +59,18 @@ W_SEMANTIC = 0.7
 # A second fire across town is a different fire; a second telecom fault is probably the same one.
 NETWORK_DOMAINS = ("telecom", "cyber")
 LOCAL_REACH_M = 800.0      # for other domains, similar text counts within about this distance
+# Critical sites: a report of something physical (an impact, a fire, an explosion) this close to a power, water,
+# health or communications site may take it down. Full weight up to NEAR_SITE_FULL_M, half at NEAR_SITE_M.
+NEAR_SITE_M = 400.0
+NEAR_SITE_FULL_M = 150.0
+SITE_KINDS = ("power", "water", "health", "comms", "control")
+NEAR_SITE_CATEGORIES = ("emergency", "security")
+# what a site's failure reaches: the whole city (share of residents), about half, or some neighbourhoods
+SCOPE_CITY = 0.75
+SCOPE_HALF = 0.35
+SITE_DOWN_LEVEL = 0.8      # a service hit this hard by the failure counts as down for its residents
+CLOSE_CALL = 0.1           # a link decision this close to the threshold is a close call
+KEPT_APART_SHOWN = 2       # per incident: the nearest reports the link model did not join, with why
 LINK_THRESHOLD = 0.6       # links at or above this put two events in one incident
 # Duplicate = the same occurrence reported again: same category, same spot, minutes apart.
 DUPLICATE_GEO_M = 100.0

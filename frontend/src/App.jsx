@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { API, connectLive, get, post } from './api'
 import { useBriefing, useToasts } from './hooks'
-import { clock, eventLevel, rankedIncidents, worldClockText } from './util'
+import { clock, eventLevel, incidentLevel, rankedIncidents, thousands, worldClockText } from './util'
 import ArrivalPrompt from './components/ArrivalPrompt'
+import Compare from './components/Compare'
 import Copilot from './components/Copilot'
+import Debrief from './components/Debrief'
 import DecisionCard from './components/DecisionCard'
 import DemoBar from './components/DemoBar'
+import DependencyGraph from './components/DependencyGraph'
 import FlowRail from './components/FlowRail'
 import MapCanvas, { LEVELS } from './components/MapCanvas'
+import ModelsPanel from './components/ModelsPanel'
 import FullMapPanel from './components/FullMapPanel'
 import InfraPanel from './components/InfraPanel'
 import OpsPanel from './components/OpsPanel'
@@ -55,6 +59,12 @@ export default function App() {
   const [sheet, setSheet] = useState(null)
   const [fresh, setFresh] = useState(null)
   const [sitrep, setSitrep] = useState(false)
+  const [graph, setGraph] = useState(false)          // the dependency graph over the map
+  const [models, setModels] = useState(false)        // the models and how far to trust them, over the map
+  const [debrief, setDebrief] = useState(false)      // the debrief of the run (תחקיר), over the map
+  const [compare, setCompare] = useState(null)       // A (the card) against B: B's incident id, '' = the next most urgent
+  const [newcomer, setNewcomer] = useState(null)     // a new urgent suspicion while you handle another incident
+  const seenIncidents = useRef(null)
   const [demo, setDemo] = useState(DEMO_AT_START)
   // Full map mode: the same map, the whole screen; panels are hidden (not unmounted), so nothing is lost
   const [fullMap, setFullMap] = useState(false)
@@ -175,6 +185,19 @@ export default function App() {
     else setUnitId(null)
   }, [inc?.id, inc?.event_ids.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // a new critical or high incident appears while the card shows another: say so on the same screen
+  const incidentIds = state ? state.incidents.map((i) => i.id).join(',') : ''
+  useEffect(() => {
+    if (!state) return
+    const ids = state.incidents.map((i) => i.id)
+    if (seenIncidents.current === null) { seenIncidents.current = new Set(ids); return }
+    const events = Object.fromEntries(state.events.map((e) => [e.id, e]))
+    const fresh = state.incidents.filter((i) => !seenIncidents.current.has(i.id))
+    ids.forEach((id) => seenIncidents.current.add(id))
+    const hot = fresh.filter((i) => ['critical', 'high'].includes(incidentLevel(i, events))).sort((x, y) => y.score - x.score)[0]
+    if (hot) setNewcomer(hot.id)
+  }, [incidentIds]) // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!state) {
     return (
       <main className="connect">
@@ -194,6 +217,7 @@ export default function App() {
     setSelected(e.incident_id); setFollow(false)
   }
   const rank = { index: inc ? ranked.findIndex((i) => i.id === inc.id) : -1, total: ranked.length }
+  const newcomerInc = newcomer && inc && newcomer !== inc.id ? state.incidents.find((i) => i.id === newcomer) || null : null
   const step = (d) => { const n = ranked[rank.index + d]; if (n) { setSelected(n.id); setFollow(false) } }
   const simDriven = scenarios.find((s) => s.scenario_id === scenarioId)?.driven_by === 'simulator'
   const start = async () => {
@@ -242,6 +266,7 @@ export default function App() {
           </span>
         </div>
         <Copilot state={state} briefing={briefing} error={briefingError} openSignal={aiSignal} onOpenChange={setAiOpen} />
+        <Continuity state={state} onOpen={() => { setGraph(true); setModels(false); setDebrief(false) }} />
         {demo && (
           <DemoBar state={state} scenarios={scenarios} scenarioId={scenarioId} setScenarioId={setScenarioId} simDriven={simDriven} speed={speed} setSpeed={setSpeed}
             status={status} onStart={start} onReset={reset} onSitrep={() => setSitrep(true)} toast={toast} />
@@ -258,6 +283,12 @@ export default function App() {
             <small>מידע אחרון</small><WorldClock state={state} />
           </span>
           <LiveClock />
+          <button type="button" className="modelchip" onClick={() => { setModels((v) => !v); setGraph(false); setDebrief(false) }} aria-pressed={models}
+            title="אילו מודלים רצים, איך נבדקו, ומה טעו מאז ההפעלה">
+            AI מקומי · {state.models?.llm?.model || state.assistant?.model || 'כבוי'}
+          </button>
+          <button type="button" className="modelchip" onClick={() => { setDebrief((v) => !v); setModels(false); setGraph(false); setCompare(null) }}
+            aria-pressed={debrief} disabled={!state.events.length} title="תחקיר: מה קרה מתי, וכמה מהר הגבנו">תחקיר</button>
           <button type="button" className="iconbtn" onClick={() => setSitrep(true)} disabled={!state.events.length}
             title="דוח מצב לראש העיר (הדפסה או PDF)" aria-label="דוח מצב"><Icon name="doc" /></button>
         </div>
@@ -271,7 +302,8 @@ export default function App() {
         <MapCanvas state={state} incident={inc} unitId={unitId} fresh={fresh} wide={wide} onPick={pick} clockOffset={clockOffset}
           fullMap={fullMap} onToggleFull={() => setFullMap((f) => !f)} levels={levels} onToggleLevel={toggleLevel} flyKey={flyKey}
           drawerOpen={drawer} pickMode={picking} draftLocation={reportDraft && !reportDraft.cityWide ? reportDraft.location : null}
-          onMapPick={(loc) => setReportDraft((d) => ({ ...d, location: loc }))} />
+          onMapPick={(loc) => setReportDraft((d) => ({ ...d, location: loc }))}
+          graphOpen={graph} onGraph={() => { setGraph((g) => !g); setModels(false); setDebrief(false) }} />
         {fullMap && !picking && (
           <button type="button" className="btn btn--go newreport newreport--float" onClick={startReport} disabled={conn === 'fixture'}
             title="דיווח ידני של המפעיל">
@@ -298,6 +330,14 @@ export default function App() {
             onDetails={(i) => { openIncident(i.id); setFullMap(false) }} />
         )}
         {infraOpen && !fullMap && <InfraPanel state={state} onClose={() => setInfraOpen(false)} onOpenEvent={openEvent} />}
+        {graph && <DependencyGraph state={state} focus={inc} onPick={pick} onClose={() => setGraph(false)} />}
+        {debrief && <Debrief state={state} incidentId={inc?.id} onPick={(id) => { setSelected(id); setFollow(false); setDebrief(false) }} onClose={() => setDebrief(false)} />}
+        {models && <ModelsPanel state={state} onPick={(id) => { pick(id); setModels(false) }} onClose={() => setModels(false)} />}
+        {compare !== null && inc && (
+          <Compare state={state} a={inc}
+            b={state.incidents.find((i) => i.id === compare && i.id !== inc.id) || ranked.find((i) => i.id !== inc.id) || null}
+            setB={(i) => setCompare(i?.id || '')} onPick={pick} onClose={() => setCompare(null)} />
+        )}
       </div>
 
       <OpsPanel state={state} current={inc?.id} clockOffset={clockOffset} toast={toast}
@@ -318,7 +358,10 @@ export default function App() {
           </button>
         </header>
         <DecisionCard state={state} inc={inc} rank={rank} follow={follow || !selected} onFollow={() => { setFollow(true); setSelected(null) }}
-          onStep={step} onPick={pick} onUnit={setUnitId} onStart={demo ? start : null} toast={toast} clockOffset={clockOffset} />
+          onStep={step} onPick={pick} onUnit={setUnitId} onStart={demo ? start : null} toast={toast} clockOffset={clockOffset}
+          newcomer={newcomerInc}
+          onCompare={(id) => { setCompare(id || ''); setGraph(false); setModels(false); setDebrief(false) }}
+          onSwitch={(i) => { setSelected(i.id); setFollow(false); setNewcomer(null) }} onDismissNew={() => setNewcomer(null)} />
       </section>
       {!drawer && !fullMap && inc && (
         <button type="button" className={`drawer-tab drawer-tab--${state.suggested_tasks.some((s) => s.priority === 'critical') ? 'crit' : 'calm'}`}
@@ -327,6 +370,16 @@ export default function App() {
           <span>פרטי האירוע</span>
           {state.suggested_tasks.length > 0 && <b className="num">{state.suggested_tasks.length} לאישור</b>}
         </button>
+      )}
+      {/* a new urgent suspicion while the drawer is closed: on the same screen, one click to compare or switch */}
+      {!drawer && newcomerInc && (
+        <div className="newcomer newcomer--float glass" role="status">
+          <span className="newcomer__dot" aria-hidden="true" />
+          <span className="newcomer__text">חשד חדש: <b>{newcomerInc.label}</b> · {Math.round(newcomerInc.score)}</span>
+          <button type="button" className="btn btn--sm" onClick={() => { setCompare(newcomerInc.id); setGraph(false); setModels(false) }}>השוואה</button>
+          <button type="button" className="btn btn--sm btn--quiet" onClick={() => { setSelected(newcomerInc.id); setFollow(false); setNewcomer(null); setDrawer(true) }}>מעבר</button>
+          <button type="button" className="iconbtn iconbtn--sm" onClick={() => setNewcomer(null)} aria-label="סגירה"><Icon name="close" size={14} /></button>
+        </div>
       )}
 
       {reportOpen && reportDraft && (
@@ -338,6 +391,25 @@ export default function App() {
         {toasts.map((t) => <div key={t.id} className={`toast toast--${t.tone}`}>{t.text}</div>)}
       </div>
     </div>
+  )
+}
+
+// Functional continuity, the goal above everything: what still works, who is without power or water, what the
+// forecast expects to fail next (state.continuity). A click opens the dependency graph.
+function Continuity({ state, onOpen }) {
+  const c = state.continuity
+  if (!c?.services) return null
+  const s = c.services
+  const hit = (s.down || 0) + (s.degraded || 0)
+  return (
+    <button type="button" className={`continuity${hit ? ' is-hit' : s.at_risk ? ' is-risk' : ''}`} onClick={onOpen}
+      title="רציפות תפקודית: כמה שירותים בעיר עובדים, מי בלי חשמל או מים, ומה ה-ML צופה שייפגע הבא. לחיצה: גרף התלויות">
+      <span className="continuity__label">רציפות תפקודית</span>
+      <b className="num">{s.ok}/{s.total}</b>
+      {c.without_power > 0 && <span>{thousands(c.without_power)} בלי חשמל</span>}
+      {c.without_water > 0 && <span>{thousands(c.without_water)} בלי מים</span>}
+      {c.next && <span className="continuity__next">הבא: {c.next.name} · {c.next.within_minutes} דק׳</span>}
+    </button>
   )
 }
 

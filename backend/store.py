@@ -22,6 +22,7 @@ SCENARIO_DIR = ROOT / "data" / "scenarios"
 # Set CLOUD9_SCENARIO to another file to start with a different scenario.
 SCENARIO_FILE = Path(os.environ.get("CLOUD9_SCENARIO") or SCENARIO_DIR / "scenario-1020.json")
 EVENT_SCHEMA_FILE = ROOT / "data" / "schema" / "event.schema.json"
+AGENCIES_FILE = Path(__file__).with_name("agencies.json")
 
 TASK_STATUSES = ("open", "assigned", "in_progress", "done", "cancelled")
 TASK_PRIORITIES = ("critical", "high", "normal")
@@ -39,6 +40,11 @@ AUTO_APPLY = 0.7            # a radio message classified with less confidence wa
 
 def now_ms() -> int:
     return int(time.time() * 1000)
+
+
+def load_agencies(path: Path = AGENCIES_FILE) -> List[dict]:
+    """The bodies a report can be forwarded to (backend/agencies.json)."""
+    return json.loads(Path(path).read_text(encoding="utf-8"))["agencies"]
 
 
 def list_scenarios() -> List[dict]:
@@ -61,7 +67,15 @@ def list_scenarios() -> List[dict]:
 class Store:
     def __init__(self, scenario_file: Path = SCENARIO_FILE):
         self.scenario = json.loads(Path(scenario_file).read_text(encoding="utf-8"))
+        self.agencies: List[dict] = load_agencies()
         self.reset()
+
+    def agency(self, agency_id: Optional[str] = None, resource_type: Optional[str] = None) -> Optional[dict]:
+        """The body by its id, else the body whose units are of this type."""
+        for a in self.agencies:
+            if (agency_id and a["id"] == agency_id) or (not agency_id and resource_type in a["resource_types"]):
+                return a
+        return None
 
     def reset(self, scenario_id: Optional[str] = None) -> None:
         """Clear everything. With scenario_id, also switch to that scenario."""
@@ -137,6 +151,8 @@ class Store:
             "duplicate_of": ml["duplicate_of"],
             "confidence": ml["confidence"],
             "risk": ml["risk"],
+            # critical sites close to it (a power, water, health or communications site), and what each carries
+            "near_sites": ml.get("near_sites", []),
         }
 
     def enriched_events(self) -> List[dict]:
@@ -158,6 +174,9 @@ class Store:
                 "degradation_expected": status.get("degradation_expected", 0.0),
                 "event_ids": status.get("event_ids", []),
                 "depends_on": [d["from"] for d in self.scenario["dependencies"] if d["to"] == service["id"]],
+                # a critical site: what fails in the next hour if it goes down (scope city / half / areas)
+                "if_down": status.get("if_down"),
+                "zone_m": status.get("zone_m"),          # its sensitive zone: a physical report inside it counts it
             })
         return out
 
@@ -168,8 +187,12 @@ class Store:
             return []
         base = {"events": self.enriched_events(), "incidents": self._ml_state["incidents"],
                 "services": self.services(), "forecast": self._ml_state["forecast"]}
-        return playbook.suggest(base, self.resources, list(self.tasks.values()),
-                                what_if=self.engine.what_if)
+        out = playbook.suggest(base, self.resources, list(self.tasks.values()), what_if=self.engine.what_if)
+        for s in out:
+            # who the report goes to: the body named by the rule, else the one whose units do this
+            a = self.agency(s.pop("agency_id", None), s.get("resource_type"))
+            s["agency"] = {"id": a["id"], "name": a["name"]} if a else None
+        return out
 
     def create_task(self, data: dict) -> dict:
         """Create a task. With `suggestion_id`, missing fields come from that suggestion."""
@@ -181,6 +204,14 @@ class Store:
         if data.get("resource_id") and data["resource_id"] not in self.resources:
             raise KeyError("unknown resource: {}".format(data["resource_id"]))
         source = suggestion or {}
+        forward = None
+        if data.get("forward"):
+            # forwarded, not dispatched: the body that gets the report decides which of its units goes
+            a = self.agency(data.get("agency_id") or (source.get("agency") or {}).get("id"),
+                            None if data.get("agency_id") else source.get("resource_type"))
+            if a is None:
+                raise KeyError("no body to forward to: give agency_id")
+            forward = {"agency_id": a["id"], "agency": a["name"], "sent_at": self.latest, "ack": None}
         self._task_counter += 1
         task = {
             "id": "T{}".format(self._task_counter),
@@ -193,8 +224,15 @@ class Store:
             "suggestion_id": source.get("id"),
             "action": source.get("action"),
             "created_at": self._ml_state.get("generated_at"),
+            "forward": forward,
+            # the AI's pick for this incident when the commander decided, and whether the commander took it
+            "ai_pick": data.get("ai_pick"),
         }
         self.tasks[task["id"]] = task
+        if forward:
+            self._log("task", "הדיווח הועבר ל{}: {}".format(forward["agency"], task["title"]), task_id=task["id"],
+                      event_ids=task["event_ids"], agency_id=forward["agency_id"])
+            return task
         self._log("task", "נוצרה משימה: {}".format(task["title"]), task_id=task["id"],
                   event_ids=task["event_ids"])
         if data.get("resource_id"):
@@ -281,6 +319,24 @@ class Store:
             "distance_km": round(way["metres"] / 1000, 1), "eta_minutes": routing.eta_minutes(way["metres"]),
             "remaining_km": round(way["metres"] / 1000, 1), "eta_left_minutes": routing.eta_minutes(way["metres"]),
             "updates": []}
+
+    def acknowledge_forward(self, task_id: str, unit_id: Optional[str] = None, text: str = "",
+                            at: Optional[str] = None) -> dict:
+        """The body a report was forwarded to answers: it got it, and which of its units goes (or none is free).
+        Comes from that body (its dispatch system); in the demo the simulated world answers (backend/field.py)."""
+        task = self.tasks[task_id]
+        forward = task.get("forward")
+        if not forward:
+            raise KeyError("task {} was not forwarded".format(task_id))
+        if unit_id is not None and unit_id not in self.resources:
+            raise KeyError("unknown resource: {}".format(unit_id))
+        forward["ack"] = {"time": self._seen(at), "unit_id": unit_id, "text": text}
+        unit = self.resources[unit_id]["name"] if unit_id else None
+        self._log("task", "{} אישר/ה קבלה{}".format(forward["agency"], ": {} יוצא/ת".format(unit) if unit else ""),
+                  task_id=task_id, event_ids=task["event_ids"], agency_id=forward["agency_id"])
+        if unit_id and task["resource_id"] != unit_id and task["status"] not in ("done", "cancelled"):
+            self.update_task(task_id, {"resource_id": unit_id})
+        return task
 
     def report_phase(self, task_id: str, phase: str, text: str = "", by: str = "commander",
                      confidence: Optional[float] = None, eta_minutes: Optional[float] = None,
@@ -402,6 +458,28 @@ class Store:
         report["classified_by_commander"] = {"task_id": task_id, "phase": phase}
         return report
 
+    # --- how far to trust the models, measured live ---------------------------------------
+
+    def quality(self) -> dict:
+        """The radio classifier and the commander vs the AI, since the scenario started. Counted, not estimated."""
+        reports = self.field_reports
+        agreement: Dict[str, int] = {}
+        for r in reports:
+            level = (r.get("classification") or {}).get("agreement") or "none"
+            agreement[level] = agreement.get(level, 0) + 1
+        checked = [r for r in reports if r.get("classified_by_commander") and (r.get("classification") or {}).get("task_id")]
+        corrected = [r for r in checked if r["classified_by_commander"]["task_id"] != r["classification"]["task_id"]
+                     or r["classified_by_commander"]["phase"] != r["classification"].get("phase")]
+        picks = [t["ai_pick"] for t in self.tasks.values() if t.get("ai_pick")]
+        return {
+            "radio": {"messages": len(reports), "agreement": agreement,
+                      "auto_applied": sum(1 for r in reports if r.get("status") == "applied"),
+                      "to_commander": sum(1 for r in reports if r.get("status") in ("needs_review", "classified", "ignored")),
+                      "commander_checked_ai_guess": len(checked), "commander_corrected_ai": len(corrected)},
+            "commander": {"decisions": len(picks), "followed_ai": sum(1 for p in picks if p["followed"]),
+                          "chose_other": sum(1 for p in picks if not p["followed"])},
+        }
+
     # --- the whole picture -----------------------------------------------------------
 
     def state(self) -> dict:
@@ -421,9 +499,19 @@ class Store:
             "incidents": self._ml_state["incidents"],
             "services": self.services(),
             "forecast": self._ml_state["forecast"],
+            # the models behind the links and the danger, with how they were tested (from their files)
+            "models": self._ml_state.get("models"),
+            # the dependencies between services as the scenario gives them (impact, delay_min, backup_min, note):
+            # why the chain reaction takes the minutes it takes
+            "dependencies": self.scenario.get("dependencies", []),
+            # functional continuity: what still works, who is without power or water, what fails next
+            "continuity": self._ml_state.get("continuity"),
+            "quality": self.quality(),
             "suggested_tasks": suggestions,
             "tasks": tasks,
             "resources": list(self.resources.values()),
+            # who a report can be forwarded to (backend/agencies.json)
+            "agencies": self.agencies,
             "timeline": self.timeline,
             # radio messages from units, newest last, with what the classifier made of them
             "field_reports": self.field_reports[-40:],

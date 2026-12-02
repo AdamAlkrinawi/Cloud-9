@@ -23,6 +23,7 @@ from .store import Store, now_ms
 from .world import WorldClock
 
 DEPART_AFTER_S = 3.0        # from the dispatch to "on our way", in real seconds
+ANSWER_AFTER_S = 2.5        # from forwarding a report to the answer of the body that got it, in real seconds
 PING_EVERY_S = 1.5          # how often a driving unit's tracking device reports, in real seconds
 
 
@@ -65,6 +66,21 @@ class RadioSim:
             live.add(key)
             if key not in self.timers:
                 self.timers[key] = asyncio.get_running_loop().create_task(self._drive(task["id"], field["unit_id"]))
+        # a report forwarded to a body (police, MDA, ...): that body answers, and sends its nearest free unit
+        free = self._free_units()
+        for task in list(self.store.tasks.values()):
+            forward = task.get("forward")
+            if not forward or task["status"] in ("done", "cancelled") or task.get("resource_id"):
+                continue
+            agency = self.store.agency(forward["agency_id"]) or {"resource_types": []}
+            ack = forward.get("ack")
+            if ack and (ack.get("unit_id") or not any(u["type"] in agency["resource_types"] for u in free)):
+                continue          # answered; or waiting in its queue until one of its units is free
+            key = ("answer", task["id"], 1 if ack else 0)      # the first answer, or a unit freed up for the queue
+            if key in self.timers and self.timers[key].done():
+                del self.timers[key]
+            if key not in self.timers:
+                self.timers[key] = asyncio.get_running_loop().create_task(self._answer(task["id"]))
         # a unit with no open task, away from its base (it finished, or its task was cancelled): it drives home
         busy = {t.get("resource_id") for t in self.store.tasks.values() if t["status"] not in ("done", "cancelled")}
         for unit in self.store.resources.values():
@@ -74,8 +90,37 @@ class RadioSim:
                 live.add(key)
                 if key not in self.timers:
                     self.timers[key] = asyncio.get_running_loop().create_task(self._home(unit["id"]))
-        for key in [k for k in self.timers if k not in live]:
+        for key in [k for k in self.timers if k not in live and k[0] != "answer"]:
             self.timers.pop(key).cancel()
+        for key in [k for k in self.timers if k[0] == "answer" and self.timers[k].done()]:
+            del self.timers[key]             # an answer runs to its end (it announces itself, which syncs again)
+
+    def _free_units(self) -> list:
+        busy = {t.get("resource_id") for t in self.store.tasks.values() if t["status"] not in ("done", "cancelled")}
+        return [u for u in self.store.resources.values() if u.get("status") in ("available", "standby") and u["id"] not in busy]
+
+    async def _answer(self, task_id: str) -> None:
+        """The body the report was forwarded to answers, as its dispatch system would: it got the report, and
+        which unit goes (its free unit nearest to the place), or that none is free now (then it goes in its queue)."""
+        await asyncio.sleep(ANSWER_AFTER_S)
+        task = self.store.tasks.get(task_id)
+        if not task or not task.get("forward") or task["status"] in ("done", "cancelled") or task.get("resource_id"):
+            return
+        agency = self.store.agency(task["forward"]["agency_id"]) or {"name": task["forward"]["agency"], "resource_types": []}
+        desk = agency.get("desk") or agency["name"]
+        where = self.store._destination(task)
+        units = [u for u in self._free_units() if u["type"] in agency["resource_types"]]
+        if where:
+            units.sort(key=lambda u: routing.straight_m(u.get("position") or u.get("location") or where, where))
+        unit = units[0] if units else None
+        if unit:
+            text = "{}: קיבלנו את הדיווח. {} יוצא/ת.".format(desk, unit["name"].split(" — ")[0])
+        elif agency["resource_types"]:
+            text = "{}: קיבלנו את הדיווח. אין כרגע יחידה פנויה, הדיווח בתור.".format(desk)
+        else:
+            text = "{}: קיבלנו את הדיווח ומטפלים.".format(desk)
+        self.store.acknowledge_forward(task_id, unit["id"] if unit else None, text, at=self.world.now_iso())
+        await self.desk.announce("ack:{}".format(task_id))
 
     def _still(self, task_id: str, unit_id: str) -> Optional[dict]:
         task = self.store.tasks.get(task_id)

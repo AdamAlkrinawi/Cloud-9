@@ -1,6 +1,7 @@
 """Run with:  python3 -m unittest discover -s ml/tests -t .   (pytest also works)"""
 import copy
 import json
+import math
 import unittest
 
 from ml import Engine
@@ -318,4 +319,112 @@ class MissileSalvo(unittest.TestCase):
         self.assertEqual(self.by_id["M4"]["risk"]["real_data"]["call_type_he"], "קריסת מבנה")
         self.assertEqual(self.by_id["M3"]["risk"]["real_data"]["call_type_he"], "פיצוץ")
         self.assertIn(self.by_id["M8"]["risk"]["level"], ("high", "critical"))  # a live submunition in a street
-        self.assertEqual(self.by_id["M10"]["risk"]["level"], "low")              # open ground, nobody hurt
+        # open ground, nobody hurt: not urgent, but 385 m from Ramot's water supply, and it says so
+        self.assertEqual(self.by_id["M10"]["risk"]["level"], "medium")
+        self.assertEqual(self.by_id["M10"]["near_sites"][0]["service_id"], "svc-water-supply-d")
+        self.assertIn("אספקת מים", self.by_id["M10"]["risk"]["explanation"])
+
+
+class LinkExplanation(unittest.TestCase):
+    """Every link carries the trained model's own arithmetic, so the console can show why two reports are one."""
+
+    @classmethod
+    def setUpClass(cls):
+        _, _, cls.state = replay()
+        cls.model = LinkModel.load()
+
+    def pairs(self):
+        for inc in self.state["incidents"]:
+            for link in inc["links"]:
+                yield inc, link, True
+            for link in inc["kept_apart"]:
+                yield inc, link, False
+
+    def test_the_arithmetic_adds_up_to_the_probability_and_the_decision(self):
+        for inc, link, joined in self.pairs():
+            self.assertEqual(link["scorer"], "model")
+            total = self.model.intercept + sum(w["effect"] for w in link["why"])
+            self.assertAlmostEqual(total, link["logit"], delta=0.1)              # effects are rounded to 0.01
+            self.assertAlmostEqual(1 / (1 + math.exp(-link["logit"])), link["score"], delta=0.01)
+            self.assertEqual(link["score"] >= link["threshold"], joined, (inc["id"], link))
+
+    def test_every_effect_names_the_fact_behind_it(self):
+        for _, link, _ in self.pairs():
+            effects = [abs(w["effect"]) for w in link["why"]]
+            self.assertEqual(effects, sorted(effects, reverse=True))           # strongest first
+            for w in link["why"]:
+                self.assertTrue(w["label"])
+                if w["feature"] in ("near", "same_area", "far"):
+                    self.assertRegex(w["detail"], "מ׳|ק״מ")
+
+    def test_the_cyber_attack_is_tied_to_the_hotline_by_the_service_it_hits(self):
+        inc = next(i for i in self.state["incidents"] if "E2" in i["event_ids"])
+        link = next(l for l in inc["links"] if {l["a"], l["b"]} == {"E2", "E3"})
+        self.assertEqual(link["why"][0]["feature"], "service")
+        self.assertIn("מוקד עירוני", link["why"][0]["detail"])
+
+    def test_kept_apart_shows_different_reports_from_other_incidents(self):
+        for inc in self.state["incidents"]:
+            others = [k["other_event_id"] for k in inc["kept_apart"]]
+            self.assertEqual(len(others), len(set(others)))
+            for k in inc["kept_apart"]:
+                self.assertNotIn(k["other_event_id"], inc["event_ids"])
+                self.assertNotEqual(k["other_incident_id"], inc["id"])
+
+    def test_the_models_say_what_they_are_and_how_they_were_tested(self):
+        link = self.state["models"]["link"]
+        self.assertEqual((link["model"], link["threshold"]), ("logistic regression", self.model.threshold))
+        self.assertGreater(link["test"]["f1"], 0.95)
+        self.assertEqual(set(link["labels"]), set(FEATURES))
+        danger = self.state["models"]["danger"]
+        self.assertGreater(danger["auroc_emergency"], 0.9)
+        self.assertGreater(danger["train_calls"], 100000)
+
+
+class CriticalSites(unittest.TestCase):
+    """What a site's failure reaches, and a physical report near a site: no AI, the dependency graph and geometry."""
+
+    @classmethod
+    def setUpClass(cls):
+        root = MODEL_FILE.parents[1]
+        cls.scenario = json.loads((root / "data" / "scenarios" / "scenario-missiles.json").read_text(encoding="utf-8"))
+
+    def engine(self):
+        return Engine.from_scenario(self.scenario)
+
+    def test_the_whole_city_half_of_it_or_some_neighbourhoods(self):
+        engine = self.engine()
+        scope = {sid: engine.if_down(sid)["scope"] for sid in
+                 ("svc-power-main", "svc-power-scada", "svc-power-sub-w", "svc-power-sub-n", "svc-water-pump-d")}
+        self.assertEqual(scope["svc-power-main"], "city")       # feeds every substation
+        self.assertEqual(scope["svc-power-scada"], "half")      # controls the eastern and northern substations
+        self.assertEqual(scope["svc-power-sub-w"], "half")
+        self.assertEqual(scope["svc-power-sub-n"], "areas")
+        self.assertEqual(scope["svc-water-pump-d"], "areas")
+        chain = {h["service_id"]: h["within_minutes"] for h in engine.if_down("svc-power-sub-d")["services"]}
+        self.assertEqual(chain["svc-water-pump-d"], 0)          # the pump stops with the substation
+        self.assertLessEqual(chain["svc-water-supply-d"], 60)  # the water runs out later
+
+    def test_an_impact_near_a_substation_counts_what_the_substation_carries(self):
+        def impact(i, lat, lng=34.8008):
+            return {"id": "S{}".format(i), "timestamp": "2026-12-02T21:40:00+02:00", "source": "police",
+                    "source_reliability": 0.85, "category": "emergency", "title": "פגיעת טיל בשטח פתוח",
+                    "verified": True, "status": "new", "severity_reported": 3,
+                    "location": {"lat": lat, "lng": lng, "area": "שכונה ד"}}
+        near = self.engine().add_event(impact(1, 31.2682))["events"][0]       # ~120 m from the northern substation
+        far = self.engine().add_event(impact(2, 31.2430, 34.7950))["events"][0]   # far from every site
+        self.assertEqual(near["near_sites"][0]["service_id"], "svc-power-sub-n")
+        self.assertEqual(far["near_sites"], [])
+        self.assertGreater(near["risk"]["score"], far["risk"]["score"] + 10)
+        self.assertIn("תחנת המשנה הצפונית", near["risk"]["explanation"])
+
+    def test_continuity_counts_who_is_left_without_power(self):
+        engine = self.engine()
+        state = engine.add_event({
+            "id": "P1", "timestamp": "2026-12-02T21:34:00+02:00", "source": "infrastructure", "source_reliability": 0.85,
+            "category": "infrastructure", "title": "הפסקת חשמל רחבה במזרח העיר", "verified": True, "status": "new",
+            "severity_reported": 5, "affected_services": ["svc-power-sub-d", "svc-power-sub-n"]})
+        continuity = state["continuity"]
+        self.assertGreater(continuity["without_power"], 80000)          # the eastern half
+        self.assertEqual(continuity["services"]["total"], len(self.scenario["services"]))
+        self.assertIsNotNone(continuity["next"])                         # the forecast's next failure

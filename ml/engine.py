@@ -13,10 +13,10 @@ from __future__ import annotations
 import json
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Iterable
 
 from . import cascade, config as cfg, scoring
-from .grouping import ServiceGraph, build_incidents, pair_link, parse_time
+from .grouping import ServiceGraph, build_incidents, pair_link, parse_time, distance_m
 from .link_model import LinkModel
 from .semantic import DomainLexicon
 from .triage.model import TriageModel
@@ -27,9 +27,12 @@ EDGE_PARAMS_FILE = Path(__file__).with_name("edge_params.json")
 class Engine:
     def __init__(self, services: List[dict], dependencies: List[dict],
                  city_population: Optional[int] = None, edge_overrides: Optional[dict] = None,
-                 semantic=None, link_model="auto"):
+                 semantic=None, link_model="auto", areas: Optional[List[dict]] = None):
         self.graph = ServiceGraph(services, dependencies)
         self.city_population = city_population
+        # neighbourhoods with their residents (scenario city.areas): who a site supplies
+        self.areas: Dict[str, dict] = {a["name"]: a for a in (areas or [])}
+        self._if_down: Dict[str, dict] = {}
         if edge_overrides is None and EDGE_PARAMS_FILE.exists():
             edge_overrides = json.loads(EDGE_PARAMS_FILE.read_text(encoding="utf-8"))
         self.edge_overrides = edge_overrides or {}
@@ -51,7 +54,8 @@ class Engine:
         if not isinstance(scenario, dict):
             scenario = json.loads(Path(scenario).read_text(encoding="utf-8"))
         return cls(scenario["services"], scenario["dependencies"],
-                   city_population=scenario.get("city", {}).get("population"), **kwargs)
+                   city_population=scenario.get("city", {}).get("population"),
+                   areas=scenario.get("city", {}).get("areas"), **kwargs)
 
     # --- input ---------------------------------------------------------------------
 
@@ -88,6 +92,75 @@ class Engine:
         return {"service_ids": hit + below, "criticality": max(levels or [0]),
                 "dependent_names": [self.graph.name(s) for s in below]}
 
+    # --- critical sites ------------------------------------------------------------
+
+    def residents_of(self, service_ids: Iterable[str]):
+        """Who these services supply: the residents of the neighbourhoods they serve (each counted once), and
+        the neighbourhoods. A service that serves "*" serves the whole city; one with no `serves` counts its
+        population_served."""
+        names, other = set(), 0
+        for sid in service_ids:
+            service = self.graph.services.get(sid, {})
+            serves = service.get("serves")
+            if serves == ["*"]:
+                return int(self.city_population or service.get("population_served") or 0), ["כל העיר"]
+            if serves is not None:
+                names.update(serves)          # [] = supplies nobody directly (a control system: through what it controls)
+            else:
+                other = max(other, int(service.get("population_served") or 0))
+        residents = sum(int(self.areas.get(n, {}).get("population") or 0) for n in names)
+        if not self.areas:
+            residents = 0
+        return max(residents, other), sorted(names)
+
+    def if_down(self, service_id: str) -> dict:
+        """What fails in the next hour if this site goes down now (cascade.if_down), once per site."""
+        if service_id not in self._if_down:
+            self._if_down[service_id] = cascade.if_down(self.graph, service_id, self.residents_of,
+                                                        self.edge_overrides, city_population=self.city_population)
+        return self._if_down[service_id]
+
+    def sites(self) -> List[dict]:
+        """The critical sites: a power, water, health, communications or control service with a place."""
+        return [s for s in self.graph.services.values()
+                if s.get("kind") in cfg.SITE_KINDS and s.get("location") and (s.get("criticality") or 0) >= 4]
+
+    def _near_sites(self, event: dict) -> List[dict]:
+        """Critical sites close to a physical event (an impact, a fire...) that does not already report them."""
+        if event.get("category") not in cfg.NEAR_SITE_CATEGORIES or not event.get("location"):
+            return []
+        out = []
+        for site in self.sites():
+            if site["id"] in (event.get("affected_services") or []):
+                continue
+            metres = distance_m(event["location"], site["location"])
+            if metres > cfg.NEAR_SITE_M:
+                continue
+            span = max(1.0, cfg.NEAR_SITE_M - cfg.NEAR_SITE_FULL_M)
+            weight = 1.0 - 0.5 * max(0.0, metres - cfg.NEAR_SITE_FULL_M) / span
+            what = self.if_down(site["id"])
+            out.append({"service_id": site["id"], "name": site["name"], "kind": site["kind"],
+                        "criticality": site.get("criticality"), "metres": round(metres), "weight": round(weight, 2),
+                        "residents": what["residents"], "scope": what["scope"]})
+        return sorted(out, key=lambda s: s["metres"])
+
+    def continuity(self, services: List[dict], forecast: List[dict]) -> dict:
+        """Functional continuity: what still works. Services by status, residents without power or water now,
+        and the next service the forecast expects to fail."""
+        count = {k: 0 for k in ("ok", "at_risk", "degraded", "down")}
+        for s in services:
+            count[s["status"]] = count.get(s["status"], 0) + 1
+        out = {"services": dict(count, total=len(services))}
+        for kind, key in (("power", "without_power"), ("water", "without_water")):
+            hit = [s["id"] for s in services if s["status"] in ("degraded", "down")
+                   and self.graph.services.get(s["id"], {}).get("kind") == kind]
+            out[key] = self.residents_of(hit)[0] if hit else 0
+        upcoming = [f for f in forecast if not f["already_likely"]]
+        nxt = min(upcoming, key=lambda f: f["within_minutes"]) if upcoming else None
+        out["next"] = {"service_id": nxt["service_id"], "name": nxt["service_name"],
+                       "within_minutes": nxt["within_minutes"]} if nxt else None
+        return out
+
     # --- output --------------------------------------------------------------------
 
     def _now(self, now) -> datetime:
@@ -116,8 +189,16 @@ class Engine:
 
     def state(self, now=None) -> dict:
         if not self.events:
+            # a quiet city: every service is fine, and each critical site still says what its failure would reach
+            sites = {x["id"] for x in self.sites()}
+            quiet = [{"id": sid, "name": s.get("name"), "degradation_now": 0.0, "degradation_expected": 0.0,
+                      "status": "ok", "protected": False, "event_ids": [],
+                      "if_down": self.if_down(sid) if sid in sites else None,
+                      "zone_m": cfg.NEAR_SITE_M if sid in sites else None}
+                     for sid, s in self.graph.services.items()]
             return {"generated_at": None, "priority": [], "events": [], "incidents": [],
-                    "services": [], "forecast": []}
+                    "services": quiet, "forecast": [], "continuity": self.continuity(quiet, []),
+                    "models": self.models()}
         now_dt = self._now(now)
         events = list(self.events.values())
         links = list(self._links.values())
@@ -180,6 +261,7 @@ class Engine:
             duplicates = sorted(
                 (l["b"] if l["a"] == eid else l["a"]) for l in links
                 if l["linked"] and l["kind"] == "duplicate" and eid in (l["a"], l["b"]))
+            near = self._near_sites(event)
             out_events.append({
                 "id": eid,
                 "title": event.get("title"),
@@ -187,18 +269,34 @@ class Engine:
                 "related_event_ids": related,
                 "duplicate_of": duplicates,
                 "confidence": conf[eid],
+                "near_sites": near,
                 "risk": scoring.risk(event, self.graph.services, self.city_population, conf[eid],
                                      growth[eid], scoring.cascade_pressure(eid, forecast),
                                      self._exposure(event),
-                                     self.triage.assess(event) if self.triage else None),
+                                     self.triage.assess(event) if self.triage else None, near),
             })
         by_id = {e["id"]: e for e in out_events}
         priority = sorted(by_id, key=lambda i: -by_id[i]["risk"]["score"])
 
+        shown = ("a", "b", "score", "kind", "reasons", "scorer", "threshold", "logit", "why", "evidence")
         incidents = []
         for group in groups:
             members = sorted(group, key=lambda i: -by_id[i]["risk"]["score"])
-            group_links = [l for l in links if l["linked"] and l["a"] in group and l["b"] in group]
+            inside = set(group)
+            group_links = [l for l in links if l["linked"] and l["a"] in inside and l["b"] in inside]
+            # the nearest reports the model kept out of this incident, and why: what it decided not to connect
+            across = sorted((l for l in links if (l["a"] in inside) != (l["b"] in inside)),
+                            key=lambda l: (-l["score"], -(l["logit"] if l["logit"] is not None else -1e9)))
+            kept_apart, others = [], set()
+            for l in across:
+                mine, other = (l["a"], l["b"]) if l["a"] in inside else (l["b"], l["a"])
+                if other in others:            # one row per outside report: its closest pair with this incident
+                    continue
+                others.add(other)
+                kept_apart.append(dict({k: l[k] for k in shown if k not in ("a", "b", "kind", "reasons")},
+                                       event_id=mine, other_event_id=other, other_incident_id=incident_of[other]))
+                if len(kept_apart) >= cfg.KEPT_APART_SHOWN:
+                    break
             reasons = sorted({r["text"] for l in group_links for r in l["reasons"] if r["type"] != "time"})
             incidents.append({
                 "id": "INC-" + group[0],
@@ -208,7 +306,9 @@ class Engine:
                 "score": by_id[members[0]]["risk"]["score"],
                 "standalone": len(group) == 1,
                 "explanation": "; ".join(reasons) if reasons else "אירוע בודד, לא נמצא קשר לאירועים אחרים",
-                "links": [{k: l[k] for k in ("a", "b", "score", "kind", "reasons")} for l in group_links],
+                # every link with the model's own reasoning (why: each feature's weight x value, logit, threshold)
+                "links": [{k: l[k] for k in shown} for l in group_links],
+                "kept_apart": kept_apart,
             })
         incidents.sort(key=lambda i: -i["score"])
 
@@ -228,6 +328,9 @@ class Engine:
                            else "at_risk" if predicted else "ok"),
                 "protected": protected,
                 "event_ids": reported["event_ids"] if reported else [],
+                # a critical site: what fails in the next hour if it goes down (the whole city, half, neighbourhoods)
+                "if_down": self.if_down(service_id) if service_id in {x["id"] for x in self.sites()} else None,
+                "zone_m": cfg.NEAR_SITE_M if service_id in {x["id"] for x in self.sites()} else None,
             })
 
         return {
@@ -237,7 +340,27 @@ class Engine:
             "incidents": incidents,
             "services": services,
             "forecast": forecast,
+            "continuity": self.continuity(services, forecast),
+            "models": self.models(links),
         }
+
+    def models(self, links: Optional[List[dict]] = None) -> dict:
+        """What decides what, read from the model files: the link model and the danger model, with their tests.
+        With the current links: the pairs it decided, and its close calls (probability near the threshold),
+        the decisions a person should look at twice."""
+        link = self.link_model.info() if self.link_model is not None else {"model": "rules", "threshold": cfg.LINK_THRESHOLD}
+        if links is not None:
+            judged = [l for l in links if l.get("scorer") == "model"]
+            close = sorted((l for l in judged if abs(l["score"] - l["threshold"]) <= cfg.CLOSE_CALL),
+                           key=lambda l: abs(l["score"] - l["threshold"]))
+            link = dict(link, live={"pairs": len(judged), "linked": sum(1 for l in judged if l["linked"]),
+                                    "close_calls": [{"a": l["a"], "b": l["b"], "score": l["score"]} for l in close[:5]],
+                                    "close_call_count": len(close)})
+        danger = self.triage.info() if self.triage is not None else None
+        if danger is not None and links is not None:
+            kinds = [self.triage.match(e) for e in self.events.values()]
+            danger = dict(danger, live={"reports": len(kinds), "from_911_calls": sum(1 for k in kinds if k)})
+        return {"link": link, "danger": danger}
 
     # --- alternatives ----------------------------------------------------------------
 

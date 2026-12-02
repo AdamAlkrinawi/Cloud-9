@@ -123,6 +123,19 @@ export class Sound {
     }
   }
 
+  // the grid goes down: the transformers' hum winds down, the relays clunk
+  powerDown() {
+    if (!this.ctx) return
+    const ctx = this.ctx, t0 = ctx.currentTime
+    const o = ctx.createOscillator(); o.type = 'sawtooth'
+    o.frequency.setValueAtTime(100, t0); o.frequency.exponentialRampToValueAtTime(24, t0 + 2.4)
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 480
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.14, t0 + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.6)
+    o.connect(lp).connect(g).connect(this.master); o.start(t0); o.stop(t0 + 2.7)
+    for (let k = 0; k < 3; k++) this.crack(t0 + 0.08 + k * 0.34 + Math.random() * 0.1, 0.4)
+  }
+
   carAlarms(delay = 1) {
     if (!this.ctx) return
     const ctx = this.ctx
@@ -173,6 +186,90 @@ export class Sound {
     }
     this.sirens.add(h)
     return h
+  }
+
+  // the city's air-raid siren, rising and falling (several sirens across the city, slightly out of step)
+  airRaid() {
+    if (!this.ctx) return null
+    const ctx = this.ctx, t0 = ctx.currentTime
+    const out = ctx.createGain()
+    out.gain.setValueAtTime(0.0001, t0)
+    out.gain.exponentialRampToValueAtTime(0.05, t0 + 1.2)
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1900
+    out.connect(lp).connect(this.master)
+    const nodes = []
+    ;[[0, 1, 0.0], [0.9, 0.985, 0.35], [2.1, 1.012, 0.6]].forEach(([delay, detune, pan]) => {
+      const o = ctx.createOscillator(); o.type = 'sawtooth'
+      const o2 = ctx.createOscillator(); o2.type = 'triangle'
+      const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 0.125
+      const depth = ctx.createGain(); depth.gain.value = 190 * detune
+      const base = 470 * detune
+      o.frequency.value = base; o2.frequency.value = base * 2
+      lfo.connect(depth); depth.connect(o.frequency)
+      const d2 = ctx.createGain(); d2.gain.value = 380 * detune
+      lfo.connect(d2).connect(o2.frequency)
+      const g = ctx.createGain(); g.gain.value = 0.5 - pan * 0.4
+      const g2 = ctx.createGain(); g2.gain.value = 0.12
+      o.connect(g); o2.connect(g2).connect(g)
+      g.connect(out)
+      const ts = t0 + delay
+      o.start(ts); o2.start(ts); lfo.start(ts)
+      nodes.push(o, o2, lfo)
+    })
+    const h = {
+      stop: (fade = 2.5) => {
+        const t = ctx.currentTime
+        out.gain.cancelScheduledValues(t)
+        out.gain.setValueAtTime(Math.max(0.0001, out.gain.value), t)
+        out.gain.exponentialRampToValueAtTime(0.0001, t + fade)
+        for (const n of nodes) { try { n.stop(t + fade + 0.1) } catch { /* already stopped */ } }
+        this.sirens.delete(h)
+      },
+    }
+    this.sirens.add(h)
+    return h
+  }
+
+  // the motor of an interceptor leaving its launcher: a tearing whoosh
+  launch(delay = 0, vol = 1) {
+    if (!this.ctx) return
+    const ctx = this.ctx, t0 = ctx.currentTime + delay
+    const n = this._noise(this.white, false)
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.7
+    bp.frequency.setValueAtTime(260, t0); bp.frequency.exponentialRampToValueAtTime(1400, t0 + 0.5); bp.frequency.exponentialRampToValueAtTime(500, t0 + 2.6)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.5 * vol, t0 + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.8)
+    n.connect(bp).connect(g).connect(this.master); n.start(t0); n.stop(t0 + 3)
+    const b = this._noise(this.brown, false)
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160
+    const bg = ctx.createGain()
+    bg.gain.setValueAtTime(0.0001, t0); bg.gain.exponentialRampToValueAtTime(0.9 * vol, t0 + 0.03); bg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.9)
+    b.connect(lp).connect(bg).connect(this.master); b.start(t0); b.stop(t0 + 1)
+  }
+
+  // a boom heard `delay` seconds from now: 'intercept' (sharp, high in the sky), 'impact' (heavy),
+  // 'small' (a bomblet), 'pop' (a carrier opening)
+  boomAt(delay = 0, vol = 1, kind = 'impact') {
+    if (!this.ctx) return
+    const ctx = this.ctx, t0 = ctx.currentTime + delay
+    const K = {
+      intercept: { f0: 95, f1: 34, dur: 1.6, body: 0.8, crack: 0.5, lp: 900 },
+      impact: { f0: 62, f1: 22, dur: 3.2, body: 1.3, crack: 0.35, lp: 420 },
+      small: { f0: 120, f1: 45, dur: 0.9, body: 0.45, crack: 0.35, lp: 1200 },
+      pop: { f0: 150, f1: 70, dur: 0.6, body: 0.3, crack: 0.45, lp: 1500 },
+    }[kind] || {}
+    const o = ctx.createOscillator(); o.type = 'sine'
+    o.frequency.setValueAtTime(K.f0, t0); o.frequency.exponentialRampToValueAtTime(K.f1, t0 + K.dur * 0.6)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.85 * vol * K.body, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + K.dur)
+    o.connect(g).connect(this.master); o.start(t0); o.stop(t0 + K.dur + 0.1)
+    const n = this._noise(this.brown, false)
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = K.lp
+    const ng = ctx.createGain()
+    ng.gain.setValueAtTime(0.0001, t0); ng.gain.exponentialRampToValueAtTime(1.1 * vol * K.body, t0 + 0.03); ng.gain.exponentialRampToValueAtTime(0.0001, t0 + K.dur * 1.3)
+    n.connect(lp).connect(ng).connect(this.master); n.start(t0); n.stop(t0 + K.dur * 1.3 + 0.1)
+    this.crack(t0, K.crack * vol)
+    if (kind === 'impact') for (let k = 0; k < 5; k++) this.crack(t0 + 0.15 + Math.random() * 1.4, 0.2 * vol)
   }
 
   stopAll() { for (const s of [...this.sirens]) s.stop() }

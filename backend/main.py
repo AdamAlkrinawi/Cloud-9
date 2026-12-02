@@ -8,6 +8,7 @@ Interactive docs: http://localhost:8000/docs
 from __future__ import annotations
 
 import asyncio
+import json
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any, Dict, List, Optional
@@ -20,6 +21,7 @@ from pydantic import BaseModel, Field
 
 from .assistant import Assistant
 from .briefing import build_fallback
+from .debrief import build_debrief
 from .field import FieldDesk, RadioSim
 from .store import ROOT, TASK_PRIORITIES, TASK_STATUSES, Store, list_scenarios, load_event_schema
 from .world import DEFAULT_SPEED, WorldClock
@@ -46,7 +48,9 @@ _OPENAPI_EVENT = {k: v for k, v in EVENT_SCHEMA.items() if not k.startswith("$")
 def current_state() -> dict:
     """The state object, plus what the AI assistant is doing right now (`assistant`)."""
     state = store.state()
-    state["assistant"] = assistant.status()
+    state["assistant"] = assistant.status(state)
+    # how far to trust each model: what it is, how it was tested, and what it got wrong since the start
+    state["models"] = dict(state.get("models") or {}, llm=dict(assistant.quality(), evaluation=_evaluation()))
     return state
 
 
@@ -246,6 +250,15 @@ class TaskCreate(BaseModel):
     event_ids: List[str] = []
     resource_id: Optional[str] = None
     deadline: Optional[str] = None
+    forward: bool = Field(False, description="Forward the report to the body responsible (police, MDA, ...) "
+                                             "instead of sending a unit: that body picks its unit")
+    agency_id: Optional[str] = Field(None, description="Who to forward to (state.agencies); default: the suggestion's")
+
+
+class ForwardAck(BaseModel):
+    unit_id: Optional[str] = Field(None, description="The unit the body sends, or null if none is free")
+    text: str = ""
+    timestamp: Optional[str] = Field(None, description="When the body answered (ISO 8601)")
 
 
 class TaskUpdate(BaseModel):
@@ -288,11 +301,42 @@ async def post_task(body: TaskCreate):
     if not body.title and not body.suggestion_id:
         raise HTTPException(422, "give a title or a suggestion_id")
     _check_task(body.priority, None)
+    data = body.model_dump()
+    if body.suggestion_id:
+        # what the AI recommended for this incident when the commander decided (measured, never enforced)
+        state = store.state()
+        picks = assistant.status(state).get("picks", {})
+        suggestion = next((s for s in state["suggested_tasks"] if s["id"] == body.suggestion_id), None)
+        incident = next((e["incident_id"] for e in state["events"] if suggestion and e["id"] in suggestion["event_ids"]), None)
+        if incident in picks:
+            data["ai_pick"] = {"suggestion_id": picks[incident], "followed": picks[incident] == body.suggestion_id}
     try:
-        task = store.create_task(body.model_dump())
+        task = store.create_task(data)
     except KeyError as error:
         raise HTTPException(404, str(error.args[0]))
     await live.broadcast("task:{}".format(task["id"]))
+    return task
+
+
+@app.get("/debrief", summary="The debrief of the run (or of one incident): what happened when, how fast we responded")
+def get_debrief(incident_id: Optional[str] = None):
+    """From the timeline, the reports and the tasks only, no AI: every number can be checked (backend/debrief.py)."""
+    state = current_state()
+    if incident_id and incident_id not in {i["id"] for i in state["incidents"]}:
+        raise HTTPException(404, "unknown incident: {}".format(incident_id))
+    return build_debrief(state, incident_id)
+
+
+@app.post("/tasks/{task_id}/acknowledge", summary="The body a report was forwarded to answers (which unit goes)")
+async def acknowledge_task(task_id: str, body: ForwardAck):
+    """From the dispatch system of the body the report was forwarded to (in the demo: the simulated world)."""
+    if task_id not in store.tasks:
+        raise HTTPException(404, "unknown task: {}".format(task_id))
+    try:
+        task = store.acknowledge_forward(task_id, body.unit_id, body.text, _stamp(body.timestamp))
+    except KeyError as error:
+        raise HTTPException(409, str(error.args[0]))
+    await live.broadcast("ack:{}".format(task_id))
     return task
 
 
@@ -330,6 +374,52 @@ async def post_arrival(task_id: str, body: Arrival):
 
 
 # --- where the units are -----------------------------------------------------------------
+
+_EVAL_FILE = ROOT / "ai" / "eval_results.json"
+
+
+_EVAL_CACHE: Dict[str, Any] = {"mtime": None, "summary": None}
+
+
+def _evaluation() -> Optional[dict]:
+    """The offline test of the language model (python3 -m ai.eval_advice writes ai/eval_results.json), summarised
+    for the screen: how often its first recommendation was the "life first" one, its unsafe mistakes, invented
+    numbers or ids, the distinct mistakes and the policy questions a person has to decide. None if never run."""
+    try:
+        mtime = _EVAL_FILE.stat().st_mtime
+    except OSError:
+        return None
+    if _EVAL_CACHE["mtime"] == mtime:
+        return _EVAL_CACHE["summary"]
+    try:
+        d = json.loads(_EVAL_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    acc = d.get("first_action_accuracy") or {}
+    checks = d.get("checks") or {}
+    seen, mistakes = set(), []
+    for m in d.get("mistakes") or []:
+        key = (m.get("scenario"), m.get("incident_id"), m.get("pick"))
+        if key not in seen:
+            seen.add(key)
+            mistakes.append(dict({k: m.get(k) for k in ("scenario", "incident", "kind", "gold_task", "pick_task")},
+                                 said=(m.get("said") or "")[:160]))
+    field = d.get("field") or {}
+    summary = {
+        "model": d.get("model"), "date": d.get("date"), "runs": d.get("runs"),
+        "incidents": (d.get("counts") or {}).get("incidents"), "recommendations": (d.get("counts") or {}).get("recommendations"),
+        "accuracy": acc.get("all"), "with_a_choice": acc.get("with_a_choice"), "by_scenario": acc.get("by_scenario"),
+        "unsafe_mistakes": d.get("unsafe_mistakes"), "unsafe_chances": d.get("unsafe_chances"),
+        "invented_rate": checks.get("invented_number_or_id_rate"), "dropped_rate": checks.get("dropped_or_replaced_rate"),
+        "sentences_checked": checks.get("sentences_checked"),
+        "runs_disagree": (d.get("runs_disagree") or {}).get("incidents"), "seconds": d.get("seconds"),
+        "mistakes": mistakes[:6], "open_questions": [q.get("question") for q in d.get("open_questions") or []],
+        "field": {k: {x: (field.get(k) or {}).get(x) for x in ("messages", "applied", "applied_right", "applied_wrong", "by_agreement")}
+                  for k in ("easy", "hard") if field.get(k)},
+    }
+    _EVAL_CACHE.update(mtime=mtime, summary=summary)
+    return summary
+
 
 def _stamp(value: Optional[str]) -> Optional[str]:
     if value is None:

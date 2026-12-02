@@ -70,6 +70,15 @@ class TriageModel:
             z += coef[len(self.types) + len(self.priorities) + pair]
         return 1 / (1 + math.exp(-z))
 
+    def info(self) -> dict:
+        """What the danger model is and how it was tested, from its own file."""
+        test = {label: (m.get("test_2024") or {}).get("model", {}) for label, m in self.models.items()}
+        return {
+            "what": self.data.get("what"), "source": self.data.get("source"), "trained": self.data.get("trained"),
+            "train_calls": self.data.get("train_calls"), "test_calls": self.data.get("test_calls"),
+            "auroc_emergency": test.get("emergency", {}).get("auroc"), "auroc_large": test.get("large", {}).get("auroc"),
+        }
+
     def p_large(self, call_type: str, priority: str) -> float:
         return self.probability("large", call_type, priority)
 

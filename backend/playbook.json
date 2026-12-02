@@ -120,6 +120,91 @@
       "priority": "high"
     },
     {
+      "id": "cyber-power",
+      "when": {
+        "category": "cyber",
+        "keywords": [
+          "חברת החשמל",
+          "SCADA",
+          "תחנות המשנה"
+        ]
+      },
+      "title": "מתקפת סייבר על מערכת הבקרה של חברת החשמל: לטיפול מערך הסייבר",
+      "agency": "cyber",
+      "priority": "critical"
+    },
+    {
+      "id": "hospital-power",
+      "when": {
+        "category": "infrastructure",
+        "keywords": [
+          "גנרטורים"
+        ]
+      },
+      "title": "עדיפות ראשונה להחזרת החשמל לבית החולים ({place})",
+      "agency": "iec",
+      "priority": "critical"
+    },
+    {
+      "id": "elevator-rescue",
+      "when": {
+        "category": "emergency",
+        "keywords": [
+          "מעלית",
+          "מעליות"
+        ]
+      },
+      "title": "חילוץ אנשים תקועים במעליות ({place})",
+      "resource_type": "fire_team",
+      "priority": "high"
+    },
+    {
+      "id": "dark-junctions",
+      "when": {
+        "category": "infrastructure",
+        "keywords": [
+          "רמזור"
+        ]
+      },
+      "title": "שוטרי תנועה לצמתים בלי רמזורים ({place})",
+      "resource_type": "security_patrol",
+      "priority": "high"
+    },
+    {
+      "id": "blackout-guidance",
+      "when": {
+        "category": "infrastructure",
+        "keywords": [
+          "הפסקת חשמל"
+        ]
+      },
+      "title": "הנחיה לתושבים בלי חשמל: להישאר במרחב המוגן, לא להשתמש במעליות, לחסוך בסוללה",
+      "resource_type": "communications",
+      "priority": "high"
+    },
+    {
+      "id": "site-check-power",
+      "when": {
+        "near_site": [
+          "power"
+        ]
+      },
+      "title": "בדיקת {site} אחרי נפילה {metres} מ׳ ממנה: לוודא שהיא ממשיכה להזין",
+      "agency": "iec",
+      "priority": "high"
+    },
+    {
+      "id": "site-check-water",
+      "when": {
+        "near_site": [
+          "water"
+        ]
+      },
+      "title": "בדיקת {site} אחרי נפילה {metres} מ׳ ממנה",
+      "agency": "water",
+      "priority": "high"
+    },
+    {
       "id": "hotline-backup",
       "when": {
         "service_id": "svc-hotline",
@@ -184,7 +269,11 @@
     {
       "id": "contain-cyber",
       "when": {
-        "category": "cyber"
+        "category": "cyber",
+        "not_keywords": [
+          "חברת החשמל",
+          "SCADA"
+        ]
       },
       "title": "בלימת המתקפה: בידוד {service} בתיאום ה-SOC ובדיקת התפשטות",
       "resource_type": "it_team",

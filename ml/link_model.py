@@ -31,6 +31,25 @@ FEATURES = [
 ]
 
 
+# What each feature means, in the words the console shows next to its weight.
+LABELS = {
+    "near": "קרובים במקום (עד כ-150 מ׳)",
+    "same_area": "באותו אזור (עד כ-700 מ׳)",
+    "far": "רחוקים (יותר מ-1.5 ק״מ)",
+    "no_location": "לאחד הדיווחים אין מיקום",
+    "service": "אותו שירות או שירותים תלויים",
+    "text": "תוכן דומה",
+    "text_citywide": "תוכן דומה בתחום שפוגע בכל העיר",
+    "text_same_area": "תוכן דומה באותו אזור",
+    "text_far_local": "תוכן דומה, אבל רחוק (אירוע מקומי)",
+    "same_category": "אותו סוג אירוע",
+    "recent": "קרובים בזמן",
+    "near_recent": "קרובים במקום ובזמן",
+    "service_recent": "שירות משותף, קרובים בזמן",
+    "text_recent": "תוכן דומה, קרובים בזמן",
+}
+
+
 def features(ev: dict) -> List[float]:
     """Turn `grouping.pair_evidence` into the numbers the model reads. Order = FEATURES."""
     metres = ev["metres"]
@@ -70,3 +89,29 @@ class LinkModel:
     def probability(self, ev: dict) -> float:
         z = self.intercept + sum(w * x for w, x in zip(self.weights, features(ev)))
         return 1.0 / (1.0 + math.exp(-z)) if z > -700 else 0.0
+
+    def explain(self, ev: dict) -> dict:
+        """The model's own reasoning for one pair, exactly: each feature's learned weight times its value.
+        intercept + the sum of the effects = logit, and probability = 1 / (1 + e^-logit)."""
+        values = features(ev)
+        effects = [{"feature": name, "value": round(x, 3), "weight": round(w, 3), "effect": w * x}
+                   for name, w, x in zip(FEATURES, self.weights, values) if abs(w * x) >= 0.01]
+        effects.sort(key=lambda e: -abs(e["effect"]))
+        logit = self.intercept + sum(w * x for w, x in zip(self.weights, values))
+        for e in effects:
+            e["effect"] = round(e["effect"], 2)
+        return {"intercept": round(self.intercept, 2), "logit": round(logit, 2), "effects": effects}
+
+    def info(self) -> dict:
+        """What the model is and how it was tested, from its own file: shown on screen as is."""
+        meta = self.meta
+        return {
+            "model": "logistic regression", "features": len(FEATURES), "threshold": self.threshold,
+            "intercept": round(self.intercept, 2),
+            "weights": {name: round(w, 2) for name, w in zip(FEATURES, self.weights)},
+            "labels": LABELS,
+            "trained": meta.get("trained"), "trained_on": meta.get("trained_on"),
+            "training_pairs": meta.get("training_pairs"), "same_incident_pairs": meta.get("same_incident_pairs"),
+            "test": meta.get("test"), "test_rules_baseline": meta.get("test_rules_baseline"),
+            "test_pair_auc": meta.get("test_pair_auc"),
+        }

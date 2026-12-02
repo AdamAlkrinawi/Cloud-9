@@ -78,6 +78,7 @@ export class Sender {
   clear() { this.q = []; this.gen++; this.delivered = []; this.busy = false }
 
   reset(scenarioId = SCENARIO_ID, cb = {}) {
+    this.scenarioId = scenarioId
     this.push({ kind: 'reset', run: () => post(`/scenario/reset?scenario_id=${encodeURIComponent(scenarioId)}`), ...cb })
   }
 
@@ -119,14 +120,15 @@ export class Sender {
 
   // after the backend came back from a restart, put the city and the reports back
   async resync() {
+    const sid = this.scenarioId || SCENARIO_ID
     try {
       const st = await withTimeout(get('/scenario/status'), 4000)
       const health = await withTimeout(get('/health'), 4000)
-      if (st.scenario_id === SCENARIO_ID && health.events >= this.delivered.length) return false
+      if (st.scenario_id === sid && health.events >= this.delivered.length) return false
     } catch { return false }
     const again = this.delivered.slice()
     this.delivered = []
-    const jobs = [{ kind: 'reset', run: () => post(`/scenario/reset?scenario_id=${SCENARIO_ID}`) }, ...again.map((ev) => ({ kind: 'event', ev, run: () => post('/events', ev) }))]
+    const jobs = [{ kind: 'reset', run: () => post(`/scenario/reset?scenario_id=${encodeURIComponent(sid)}`) }, ...again.map((ev) => ({ kind: 'event', ev, run: () => post('/events', ev) }))]
     this.q.unshift(...jobs)
     this.pump()
     return true

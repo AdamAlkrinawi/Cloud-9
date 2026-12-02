@@ -11,6 +11,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 export class Dispatch {
   constructor({ world, scenes, sound, note, focus, stations }) {
     Object.assign(this, { world, scenes, sound, note, focus })
+    this.scenarioId = SCENARIO_ID // the scenario the simulator plays (main.js switches it with the picker)
+    this.resolver = null // who clears a site when its task is done (default: the earthquake scenes)
     this.net = world.net
     this.scene = world.scene
     this.units = new Map()
@@ -32,7 +34,7 @@ export class Dispatch {
   }
 
   onState(state) {
-    if (!state || state.scenario_id !== SCENARIO_ID) return
+    if (!state || state.scenario_id !== this.scenarioId) return
     const res = Object.fromEntries((state.resources || []).map((r) => [r.id, r]))
     const evs = Object.fromEntries((state.events || []).map((e) => [e.id, e]))
     const svc = Object.fromEntries((state.services || []).map((s) => [s.id, s]))
@@ -51,7 +53,7 @@ export class Dispatch {
       if (u.taskId !== task.id) this._go(u, task, evs, svc)
       if (task.status === 'done' && !u.resolved) {
         u.resolved = true
-        this.scenes.resolve({ eventIds: task.event_ids || [], serviceId: task.action?.service_id, resourceType: u.type })
+        ;(this.resolver || this.scenes).resolve({ eventIds: task.event_ids || [], serviceId: task.action?.service_id, resourceType: u.type })
         this.note(`✓ משימה ${task.id} הושלמה: ${task.title}`, 'done')
         if (res[rid]?.status === 'available') this.timers.push({ left: 9, fn: () => { if (u.taskId === task.id) this._home(u, false) } })
       }

@@ -1,20 +1,25 @@
 import { useEffect, useState } from 'react'
 import { patch, post } from '../api'
 import {
-  LEVEL_HE, PHASE, RESOURCE_TYPE, incidentLevel, isFree, isOpenTask, rankedIncidents, shortUnit,
+  LEVEL_HE, PHASE, RESOURCE_TYPE, etaText, incidentLevel, isFree, isOpenTask, minutesSince, pct, rankedIncidents, shortUnit,
 } from '../util'
 import { Spinner } from './icons'
 
-// What is waiting for the commander, in one place: radio messages the AI could not place, decisions, tasks
-// with no unit; and, below, where every unit that was sent is now. A line opens its incident on the card.
+const PRIO = { critical: 0, high: 1, normal: 2 }
+
+// What is waiting for the commander, in one place: reports not forwarded yet (with what the AI suggests), radio
+// messages the AI could not place, what was forwarded and is waiting for the body that got it; where every unit
+// is; and what the ML expects to happen next. A line opens its incident on the card.
 export default function Inbox({ state, current, clockOffset, onOpenIncident, onPick, toast }) {
   const byId = Object.fromEntries(state.events.map((e) => [e.id, e]))
   const toClassify = state.field_reports.filter((r) => r.status === 'needs_review')
   const pendingBy = {}
-  state.suggested_tasks.forEach((s) => s.event_ids.forEach((id) => { const inc = byId[id]?.incident_id; if (inc) (pendingBy[inc] ||= new Set()).add(s.id) }))
+  state.suggested_tasks.forEach((s) => s.event_ids.forEach((id) => { const inc = byId[id]?.incident_id; if (inc) (pendingBy[inc] ||= []).push(s) }))
   const decisions = rankedIncidents(state).filter((i) => pendingBy[i.id])
-  const noUnit = state.tasks.filter((t) => isOpenTask(t) && !t.resource_id)
+  const waiting = state.tasks.filter((t) => isOpenTask(t) && t.forward && !t.resource_id)
+  const noUnit = state.tasks.filter((t) => isOpenTask(t) && !t.resource_id && !t.forward)
   const inField = state.tasks.filter((t) => isOpenTask(t) && t.field)
+  const forecast = [...(state.forecast || [])].sort((a, b) => a.within_minutes - b.within_minutes)
   const count = toClassify.length + decisions.length + noUnit.length
   // on half a screen the map is small: the list opens on demand
   const [opened, setOpen] = useState(false)
@@ -39,39 +44,43 @@ export default function Inbox({ state, current, clockOffset, onOpenIncident, onP
       </button>
       {open && <>
       <div className="inbox__body">
-        {!count && !inField.length && <p className="tiny inbox__empty">אין כרגע החלטות שמחכות לך.</p>}
+        {!count && !inField.length && !waiting.length && !forecast.length && <p className="tiny inbox__empty">אין כרגע מה שמחכה לך.</p>}
+
+        {decisions.length > 0 && (
+          <Section title="לא הועבר עדיין">
+            {decisions.map((i) => <ForwardRow key={i.id} inc={i} state={state} byId={byId} pending={pendingBy[i.id]}
+              current={current === i.id} onOpen={() => onOpenIncident(i.id)} toast={toast} />)}
+          </Section>
+        )}
 
         {toClassify.length > 0 && (
-          <Section title="הודעות קשר שמחכות לך" note="מה שה-AI והכללים לא הסכימו עליו, או שאינו עדכון מיקום">
+          <Section title="הודעות קשר לסיווג" note="ה-AI והכללים לא הסכימו, או שאין בהן עדכון מיקום">
             {toClassify.map((r) => <ClassifyRow key={r.id} report={r} state={state} toast={toast} />)}
           </Section>
         )}
 
-        {decisions.length > 0 && (
-          <Section title="החלטות שמחכות לך" note="משימות מוכנות, לפי דחיפות">
-            {decisions.map((i) => {
-              const lvl = incidentLevel(i, byId)
-              return (
-                <button type="button" key={i.id} className={`inrow${current === i.id ? ' is-current' : ''}`} onClick={() => onOpenIncident(i.id)}>
-                  <span className={`row__n row__n--${lvl}`}>{Math.round(i.score)}</span>
-                  <span className="inrow__main">
-                    <span className="inrow__title">{i.label}</span>
-                    <span className="inrow__sub">{LEVEL_HE[lvl]} · {pendingBy[i.id].size === 1 ? 'משימה מוכנה אחת' : `${pendingBy[i.id].size} משימות מוכנות`}</span>
-                  </span>
-                </button>
-              )
-            })}
+        {waiting.length > 0 && (
+          <Section title="הועבר, ממתין לגורם">
+            {waiting.map((t) => (
+              <button type="button" key={t.id} className="inrow" onClick={() => t.event_ids[0] && onPick(t.event_ids[0])}>
+                <span className="phasechip">{t.forward.ack ? 'בתור' : 'נשלח'}</span>
+                <span className="inrow__main">
+                  <span className="inrow__title">{t.forward.agency} · {t.title}</span>
+                  <span className="inrow__sub">{t.forward.ack ? 'אישר קבלה, אין יחידה פנויה' : 'עוד לא אישר קבלה'}</span>
+                </span>
+              </button>
+            ))}
           </Section>
         )}
 
         {noUnit.length > 0 && (
-          <Section title="משימות בלי יחידה" note="אושרו, ואין מי שיבצע">
+          <Section title="משימות בלי יחידה">
             {noUnit.map((t) => <AssignRow key={t.id} task={t} state={state} toast={toast} onPick={onPick} />)}
           </Section>
         )}
 
         {inField.length > 0 && (
-          <Section title="יחידות שנשלחו">
+          <Section title="יחידות בדרך ובשטח">
             {inField.map((t) => {
               const unit = state.resources.find((r) => r.id === t.resource_id)
               const phase = t.field.phase
@@ -88,10 +97,64 @@ export default function Inbox({ state, current, clockOffset, onOpenIncident, onP
             })}
           </Section>
         )}
+
+        {/* what the ML expects to happen next: the cascade forecast on the dependency graph */}
+        {forecast.length > 0 && (
+          <Section title="מה צפוי לקרות" note="תחזית ה-ML לפי התלויות בין השירותים">
+            {forecast.map((f) => (
+              <button type="button" key={f.service_id} className="inrow" onClick={() => f.event_ids[0] && onPick(f.event_ids[0])}
+                title={f.text}>
+                <span className={`phasechip${f.already_likely || f.within_minutes <= 15 ? ' phasechip--soon' : ''}`}>
+                  {f.already_likely || f.within_minutes <= 0 ? 'כבר' : `${Math.round(f.within_minutes)} דק׳`}
+                </span>
+                <span className="inrow__main">
+                  <span className="inrow__title">{f.service_name}</span>
+                  <span className="inrow__sub">{etaText(f)} · ודאות {pct(f.confidence)}{f.population ? ` · ${Math.round(f.population / 1000)} אלף תושבים` : ''}</span>
+                </span>
+              </button>
+            ))}
+          </Section>
+        )}
       </div>
-      <RadioInput toast={toast} />
       </>}
     </aside>
+  )
+}
+
+// An incident whose reports nobody forwarded yet: what the AI suggests (its pick for the incident, else the most
+// urgent prepared task), to whom, and how long the report has waited. One click forwards it.
+function ForwardRow({ inc, state, byId, pending, current, onOpen, toast }) {
+  const lvl = incidentLevel(inc, byId)
+  const aiPick = pending.find((s) => s.id === state.assistant?.picks?.[inc.id])
+  const pick = aiPick || [...pending].sort((a, b) => (PRIO[a.priority] ?? 3) - (PRIO[b.priority] ?? 3))[0]
+  const first = inc.event_ids.map((id) => byId[id]?.timestamp).filter(Boolean).sort()[0]
+  const waited = minutesSince(state, first)
+  const [busy, setBusy] = useState(false)
+  const forward = async (e) => {
+    e.stopPropagation()
+    setBusy(true)
+    try {
+      await post('/tasks', pick.agency ? { suggestion_id: pick.id, forward: true } : { suggestion_id: pick.id, resource_id: pick.suggested_resource_id || null })
+      toast(`הועבר ל${pick.agency?.name || 'ביצוע'}: ${pick.title}`, 'ok')
+    } catch (err) { toast(err.message, 'warn') }
+    setBusy(false)
+  }
+  return (
+    <div className={`inrow inrow--fwd${current ? ' is-current' : ''}`}>
+      <button type="button" className="inrow__open" onClick={onOpen}>
+        <span className={`row__n row__n--${lvl}`}>{Math.round(inc.score)}</span>
+        <span className="inrow__main">
+          <span className="inrow__title">{inc.label}</span>
+          <span className="inrow__sub">
+            {aiPick ? 'ה-AI מציע' : 'מוכן'}: {pick.agency ? `ל${pick.agency.name}` : pick.title}
+            {waited != null && waited > 0 ? ` · ממתין ${waited} דק׳` : ''}
+          </span>
+        </span>
+      </button>
+      <button type="button" className="btn btn--sm" disabled={busy} onClick={forward} title={`${pick.title} → ${pick.agency?.name || ''}`}>
+        {busy ? <Spinner /> : 'העבר'}
+      </button>
+    </div>
   )
 }
 
@@ -157,28 +220,5 @@ function AssignRow({ task, state, toast, onPick }) {
         </select>
       </label>
     </div>
-  )
-}
-
-// What a unit said on the radio, typed in by the dispatcher (or by the presenter): the AI classifies it.
-function RadioInput({ toast }) {
-  const [text, setText] = useState('')
-  const [busy, setBusy] = useState(false)
-  const send = async (e) => {
-    e.preventDefault()
-    if (!text.trim() || busy) return
-    setBusy(true)
-    try {
-      await post('/field-reports', { text: text.trim(), source: 'radio' })
-      setText('')                                  // what the AI made of it arrives with the state (/live)
-    } catch (err) { toast(err.message, 'warn') }
-    setBusy(false)
-  }
-  return (
-    <form className="radio" onSubmit={send}>
-      <input value={text} onChange={(e) => setText(e.target.value)} maxLength={400} aria-label="הודעת קשר מהשטח"
-        placeholder='קשר: "ניידת 21, הגענו לשכונה ב׳"' disabled={busy} />
-      <button type="submit" className="btn btn--sm" disabled={busy || !text.trim()}>{busy ? <Spinner /> : 'שליחה'}</button>
-    </form>
   )
 }

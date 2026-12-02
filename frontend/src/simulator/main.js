@@ -1,5 +1,8 @@
-// 3D earthquake simulator: plays scenario-quake in a 3D Beer Sheva and sends every report to the
-// team backend (POST /events). The dashboard (index.html) shows them live from WS /live.
+// 3D simulator of Beer Sheva, two scenarios picked in the HUD:
+//  - missiles (default): a night salvo of ballistic missiles against Iron Dome (missilerun.js). Its reports
+//    are written from what happens in the 3D world and sent to the team backend (POST /events).
+//  - quake: plays scenario-quake in a 3D Beer Sheva and sends every report to the team backend (POST /events).
+// The dashboard (index.html) shows them live from WS /live.
 import './simulator.css'
 import * as THREE from 'three'
 import { API, get, connectLive } from '../api.js'
@@ -16,30 +19,61 @@ import { Run, Sender, SCENARIO_ID, sourceHe, fmtClock, CALM_SECONDS } from './re
 import { Dispatch } from './dispatch.js'
 import { Hud } from './hud.js'
 import { loadMap } from './osm.js'
+import { MissileMode, MISSILE_ID } from './missilerun.js'
+import { Declutter } from './declutter.js'
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
 const root = document.getElementById('app')
 const stage = document.getElementById('stage')
-const apiParam = new URLSearchParams(location.search).get('api')
+const params = new URLSearchParams(location.search)
+const apiParam = params.get('api')
 const host = API.replace(/^https?:\/\//, '')
-const hud = new Hud(root, { api: API, dashboardHref: '/' + (apiParam ? `?api=${encodeURIComponent(apiParam)}` : '') })
+// the scenario the simulator plays: missiles unless the address says ?mode=quake
+let mode = params.get('mode') === 'quake' ? 'quake' : 'missiles'
+const SPEED = { missiles: 20, quake: 10 }
+const scenarioIdOf = (m) => (m === 'missiles' ? MISSILE_ID : SCENARIO_ID)
+const hud = new Hud(root, { api: API, dashboardHref: '/' + (apiParam ? `?api=${encodeURIComponent(apiParam)}` : ''), mode })
 
-let scenario = null
+let scenario = null // scenario-quake: the earthquake's reports (and the layout of its sites)
+let mScenario = null // scenario-missiles: the city, its services and the salvo ("attack")
+let missile = null // the missile mode, once the world is built
 async function fetchScenario() {
   try {
     scenario = await get(`/scenarios/${SCENARIO_ID}`)
-    hud.setScenario(scenario)
+    if (mode === 'quake') hud.setScenario(scenario)
     return scenario
   } catch {
     return null
   }
 }
+async function fetchMissiles() {
+  try {
+    mScenario = await get(`/scenarios/${MISSILE_ID}`)
+    if (missile && !missile.run) {
+      missile.setScenario(mScenario)
+      if (mode === 'missiles') showSalvo()
+    }
+    return mScenario
+  } catch {
+    return null
+  }
+}
+function showSalvo() {
+  if (missile?.ready) hud.setSalvo(missile.P, missile.seed, mScenario?.city?.name)
+  else hud.setScenario(null)
+}
+let ensuring = false
 async function ensureScenario() {
-  while (!scenario) {
-    if (await fetchScenario()) break
-    hud.setScenario(null)
+  if (ensuring) return
+  ensuring = true
+  while (!scenario || !mScenario) {
+    if (!scenario) await fetchScenario()
+    if (!mScenario) await fetchMissiles()
+    if (scenario && mScenario) break
+    if (mode === 'quake' ? !scenario : !mScenario) hud.setScenario(null)
     await new Promise((r) => setTimeout(r, 3000))
   }
+  ensuring = false
 }
 
 boot()
@@ -60,9 +94,11 @@ async function fetchMap() {
 async function boot() {
   hud.setConn('connecting', 'מתחבר לשרת…')
   const mapP = fetchMap()
-  const sc = await Promise.race([fetchScenario(), new Promise((r) => setTimeout(() => r(null), 1500))])
+  const timeout = new Promise((r) => setTimeout(() => r(null), 1500))
+  const [sc] = await Promise.all([Promise.race([fetchScenario(), timeout]), Promise.race([fetchMissiles(), timeout])])
   if (sc?.city?.center) setCenter(sc.city.center)
-  if (!sc) { hud.setScenario(null); ensureScenario() }
+  else if (mScenario?.city?.center) setCenter(mScenario.city.center)
+  if (!scenario || !mScenario) { hud.setScenario(null); ensureScenario() }
   const layout = buildLayout(sc || scenario)
   const map = await mapP
   hud.setAttribution(map.attribution)
@@ -78,7 +114,7 @@ async function boot() {
   const quake = new Quake({ world, fx, sound, traffic, epicenter: lm.epicenter.far })
   const scenes = new Scenes({ world, fx, sound, people, net, lm, city: world.city })
 
-  // ---- camera presets
+  // ---- camera presets (the earthquake's; the salvo has its own in missilerun.js)
   const around = (c, dist, h, deg) => {
     const a = (deg * Math.PI) / 180
     return { target: c.clone(), pos: V(c.x + Math.sin(a) * dist, c.y + h, c.z + Math.cos(a) * dist) }
@@ -129,6 +165,7 @@ async function boot() {
     world.flyTo({ target: t, pos: V(t.x - d * 0.42, d * 0.78, t.z + d * 0.62) }, 1.8)
     cam.current = null
     cam.busyUntil = now() + 1800 + 4000
+    if (missile?.run) missile.run.shotUntil = now() + 1800 + 4000
   }
 
   // ---- backend: reports out, live state in
@@ -138,22 +175,29 @@ async function boot() {
     world, scenes, sound, focus: focusPath, stations: layout.stations,
     note: (text, kind) => hud.note(text, kind),
   })
+  // the missile salvo: same world, same markers, log and sender
+  missile = new MissileMode({
+    world, fx, sound, markers, hud, sender, scenes, traffic,
+    cam: { auto: () => cam.auto && now() >= cam.pausedUntil, pause: (ms) => { cam.pausedUntil = now() + ms } },
+  })
+  if (mScenario) missile.setScenario(mScenario)
+  const declutter = new Declutter(world, root) // missile mode: labels never pile up
   function setOnline(ok) {
     const was = online
     online = ok
     hud.setConn(ok ? 'live' : 'offline', ok ? `מחובר לשרת · ${host}` : 'השרת לא זמין — מנסה שוב…')
-    if (ok && was === false && run) sender.resync().then((did) => did && hud.note('השרת חזר אחרי הפסקה: התרחיש והדיווחים נשלחו אליו מחדש', 'warn'))
-    if (ok && !scenario) ensureScenario()
+    if (ok && was === false && (run || missile.run)) sender.resync().then((did) => did && hud.note('השרת חזר אחרי הפסקה: התרחיש והדיווחים נשלחו אליו מחדש', 'warn'))
+    if (ok && (!scenario || !mScenario)) ensureScenario()
   }
   connectLive((msg) => {
     const st = msg.state
     dispatch.onState(st)
-    if (st?.scenario_id === SCENARIO_ID && run) for (const e of st.events || []) markers.get(e.id)?.setResult(e)
+    if (st?.scenario_id === scenarioIdOf(mode) && (run || missile.run)) for (const e of st.events || []) markers.get(e.id)?.setResult(e)
   }, (status) => setOnline(status === 'live'))
 
   // ---- run control
   let run = null
-  let speed = 10
+  let speed = SPEED[mode]
   let sent = 0
   let doneNoted = false
 
@@ -169,6 +213,7 @@ async function boot() {
   }
 
   function restoreWorld() {
+    missile.reset()
     scenes.reset()
     quake.reset()
     markers.clear()
@@ -179,6 +224,7 @@ async function boot() {
     dispatch.reset()
   }
 
+  // ---- the earthquake
   function start() {
     if (!scenario) { hud.toast('התרחיש עוד לא נטען מהשרת'); return }
     sound.init()
@@ -234,6 +280,7 @@ async function boot() {
   }
 
   function flyToMarker(id) {
+    if (mode === 'missiles') { missile.focusEvent(id); return }
     const m = markers.get(id)
     if (!m) return
     const name = CAM_FOR[id]
@@ -242,14 +289,105 @@ async function boot() {
     cam.pausedUntil = now() + 12000
   }
 
-  hud.on('start', start)
-  hud.on('reset', reset)
-  hud.on('speed', (s) => { speed = s; if (run) run.speed = s })
-  hud.on('camera', (name) => { world.flyTo(presets[name], 1.6); cam.current = name; cam.pausedUntil = now() + 15000; cam.queue = null })
+  // ---- the missile salvo
+  const fail = (e) => hud.note('איפוס השרת נכשל: ' + e.message, 'warn')
+  function keepSeedInUrl() {
+    try {
+      const u = new URL(location.href)
+      if (mode === 'quake') { u.searchParams.set('mode', 'quake'); u.searchParams.delete('seed') }
+      else { u.searchParams.delete('mode'); if (missile.seed != null) u.searchParams.set('seed', String(missile.seed)) }
+      history.replaceState(null, '', u)
+    } catch { /* the address is a convenience only */ }
+  }
+
+  function startMissiles(seed) {
+    if (!missile.ready) { hud.toast('התרחיש עוד לא נטען מהשרת'); return }
+    sound.init()
+    world.controls.autoRotate = false
+    run = null
+    restoreWorld()
+    hud.clearLog()
+    doneNoted = false
+    sender.clear()
+    sender.reset(MISSILE_ID, {
+      done: () => hud.note('השרת עבר לתרחיש מטח הטילים (באר שבע) ונוקה', 'info'),
+      fail,
+    })
+    missile.start({ seed, speed })
+    showSalvo()
+    hud.setRunState('running')
+    hud.setCount(0, 0)
+    cam.pausedUntil = 0
+    cam.queue = null
+    keepSeedInUrl()
+  }
+
+  function resetMissiles() {
+    sender.clear()
+    restoreWorld()
+    hud.clearLog()
+    hud.setRunState('idle')
+    showSalvo()
+    sender.reset(MISSILE_ID, { done: () => hud.note('השרת אופס: תרחיש מטח הטילים, בלי דיווחים', 'info'), fail })
+    cam.queue = null
+    missile.view(missile.presets.overview, 1.4)
+    cam.current = 'overview'
+  }
+
+  // ---- the scenario picker: stop what runs, switch the look, reset the backend to that scenario
+  function applyMode() {
+    const ms = mode === 'missiles'
+    hud.setMode(mode)
+    dispatch.scenarioId = scenarioIdOf(mode)
+    dispatch.resolver = ms ? missile : null
+    if (ms) missile.activate()
+    else { missile.deactivate(); declutter.clear() }
+    speed = SPEED[mode]
+    hud.setSpeed(speed)
+    if (ms) showSalvo()
+    else hud.setScenario(scenario)
+  }
+
+  function setMode(m) {
+    if (m === mode) return
+    run = null
+    sender.clear()
+    restoreWorld()
+    hud.clearLog()
+    mode = m
+    applyMode()
+    keepSeedInUrl()
+    sender.reset(scenarioIdOf(m), {
+      done: () => hud.note(m === 'missiles' ? 'השרת עבר לתרחיש מטח הטילים (באר שבע), בלי דיווחים' : 'השרת עבר לתרחיש רעידת האדמה (באר שבע), בלי דיווחים', 'info'),
+      fail,
+    })
+    // the scenario file, fresh from the server
+    if (m === 'missiles') fetchMissiles()
+    else fetchScenario()
+    cam.queue = null
+    if (m === 'missiles') missile.view(missile.presets.overview, 1.6)
+    else world.flyTo(presets.overview, 1.6)
+    cam.current = 'overview'
+  }
+
+  hud.on('start', () => (mode === 'missiles' ? startMissiles() : start()))
+  hud.on('reset', () => (mode === 'missiles' ? resetMissiles() : reset()))
+  hud.on('newSalvo', () => { if (mode === 'missiles') startMissiles((missile.seed || 0) + 1) })
+  hud.on('cyber', () => { if (mode === 'missiles' && !missile.cyberAttack('button')) hud.toast('מתקפת הסייבר זמינה במהלך מטח') })
+  hud.on('mode', setMode)
+  hud.on('speed', (s) => { speed = s; if (run) run.speed = s; if (missile.run) missile.run.speed = s })
+  hud.on('camera', (name) => {
+    const p = mode === 'missiles' ? (name === 'impact' ? missile.impactView() : missile.presets[name]) : presets[name]
+    if (!p) { hud.toast('עוד אין פגיעות בקרקע'); return }
+    if (mode === 'missiles') missile.view(p, 1.6)
+    else world.flyTo(p, 1.6)
+    cam.current = name; cam.pausedUntil = now() + 15000; cam.queue = null
+  })
   hud.on('auto', (on) => { cam.auto = on; if (on) cam.pausedUntil = 0 })
   hud.on('mute', (m) => sound.setMuted(m))
   hud.on('focus', flyToMarker)
-  if (scenario) hud.setScenario(scenario)
+  applyMode()
+  if (mode === 'missiles') { world.camera.position.copy(missile.presets.overview.pos); world.controls.target.copy(missile.presets.overview.target); world.controls.update() }
 
   // idle clock
   const idleClock = () => {
@@ -272,7 +410,14 @@ async function boot() {
     const t = simT
     const tNow = now()
     frameNo++
-    if (run) {
+    if (mode === 'missiles') {
+      missile.update(dt)
+      if (missile.finished && !doneNoted) {
+        doneNoted = true
+        hud.setRunState('done')
+        hud.note('כל הדיווחים נשלחו. ממתין להחלטות המפקד בלוח הבקרה: משימה שתאושר שם תצא לדרך כאן', 'info')
+      }
+    } else if (run) {
       const r = run.tick(dt)
       if (r.quake) { quake.start(); hud.note(`${fmtClock(run.quakeAt, run.off)} — רעידת אדמה. הגלים מגיעים מהמזרח`, 'quake') }
       for (const ev of r.due) fireEvent(ev)
@@ -283,9 +428,9 @@ async function boot() {
         setTimeout(() => requestCam('overview'), 4500)
       }
     }
-    // auto camera
+    // auto camera (the earthquake's sites; the salvo directs its own camera)
     if (cam.queue && tNow > cam.busyUntil) {
-      if (cam.queue !== cam.current) {
+      if (cam.queue !== cam.current && mode === 'quake') {
         world.flyTo(presets[cam.queue], 1.7)
         cam.current = cam.queue
         cam.busyUntil = tNow + 1700 + 2600
@@ -302,7 +447,10 @@ async function boot() {
     markers.update(t, world.camera)
     dispatch.update(dt, t, world.camera)
     if (frameNo % 3 === 0) {
-      if (run) {
+      if (mode === 'missiles') {
+        const [c, tp, ph, sp] = missile.clockInfo()
+        hud.setClock(c, tp, ph, missile.run ? sp : `×${speed}`)
+      } else if (run) {
         const phase = !run.quaked ? 'העיר שקטה' : quake.active && quake.t < 10 ? 'רעידת אדמה!' : run.finished ? 'כל הדיווחים נשלחו · זמן אמת' : 'דיווחים נכנסים'
         hud.setClock(run.clock, run.tplus, phase, run.finished ? '×1' : `×${run.speed}`)
       } else {
@@ -310,7 +458,8 @@ async function boot() {
         hud.setClock(c, tp, scenario ? 'מוכן · לחצו ▶' : 'ממתין לשרת', `×${speed}`)
       }
     }
-    if (frameNo % 2 === 0) hud.drawSeismo(quake.trace(), quake.active)
+    if (mode === 'quake' && frameNo % 2 === 0) hud.drawSeismo(quake.trace(), quake.active)
+    if (mode === 'missiles' && frameNo % 3 === 0) declutter.update({ salvo: missile.inSalvo })
     if (frameNo % 12 === 0) {
       for (const o of world.placeLabels.children) {
         const far = o.position.distanceTo(world.camera.position) > 3400
@@ -324,5 +473,8 @@ async function boot() {
 
   // debugging handle (read-only use in the console)
   // step(dt) advances the whole simulation by hand (used to test the page while it is in a background tab)
-  window.__sim = { world, scenes, quake, markers, dispatch, sender, fx, presets, step, start, reset, get run() { return run }, CALM_SECONDS, fmtClock }
+  window.__sim = {
+    world, scenes, quake, markers, dispatch, sender, fx, presets, step, start, reset, missile, setMode, startMissiles,
+    get run() { return run }, get mode() { return mode }, CALM_SECONDS, fmtClock,
+  }
 }

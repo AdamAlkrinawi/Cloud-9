@@ -114,7 +114,11 @@ def people(event: dict, services: Optional[Dict[str, dict]] = None) -> int:
 
 
 def population(event: dict, city_population: Optional[int], services: Optional[Dict[str, dict]] = None) -> float:
-    count = people(event, services)
+    return population_value(people(event, services), city_population)
+
+
+def population_value(count: float, city_population: Optional[int]) -> float:
+    """0..100 on a log scale: from POPULATION_FLOOR people to the whole city."""
     top = city_population or 1_000_000
     if count <= cfg.POPULATION_FLOOR:
         return 0.0
@@ -137,9 +141,12 @@ def cascade_pressure(event_id: str, forecast: List[dict]) -> float:
     return 100.0 * worst
 
 
+SCOPE_HE = {"city": "כל העיר", "half": "כחצי מהעיר", "areas": "כמה שכונות", "none": "בלי הפסקה ישירה לתושבים"}
+
+
 def risk(event: dict, services: Dict[str, dict], city_population: Optional[int],
          conf: dict, growth: float, cascade: float, exposure: Optional[dict] = None,
-         triage: Optional[dict] = None) -> dict:
+         triage: Optional[dict] = None, near: Optional[List[dict]] = None) -> dict:
     """exposure: {"criticality", "service_ids", "dependent_names"} - what the event can take
     down (the services it hits and everything downstream). Used for cyber attacks.
     triage: what real 911 calls of the same kind needed (ml/triage), or None."""
@@ -148,8 +155,14 @@ def risk(event: dict, services: Dict[str, dict], city_population: Optional[int],
     if cfg.LIFE_SAFETY_FLOORS_POPULATION:
         # a direct threat to life is high impact even when few people are in the building
         residents = max(residents, danger)
+    crit = criticality(event, services)
+    # something physical close to a critical site may take it down: count what that site carries,
+    # by distance (full up to NEAR_SITE_FULL_M, half at NEAR_SITE_M). No AI: geometry and the dependency graph.
+    for site in near or []:
+        crit = max(crit, 100.0 * (site.get("criticality") or 0) / 5 * site["weight"])
+        residents = max(residents, population_value(site["residents"] * site["weight"], city_population))
     components = {
-        "criticality": criticality(event, services),
+        "criticality": crit,
         "life_safety": danger,
         "population": residents,
         "trend": max(growth, cascade),
@@ -169,6 +182,10 @@ def risk(event: dict, services: Dict[str, dict], city_population: Optional[int],
             triage["call_type_he"], triage["p_emergency"], triage["p_large"], triage["units_per_call"] or 0)
     if event.get("category") in cfg.HAZARD_FROM_TARGET and exposure and exposure.get("dependent_names"):
         explanation += " מתקפה על שירות שתלויים בו: {}.".format(", ".join(exposure["dependent_names"]))
+    if near:
+        site = max(near, key=lambda s: s["weight"] * s["residents"])
+        explanation += " {:.0f} מ׳ מ{}: אם ייפגע, {} ({:,} תושבים).".format(
+            site["metres"], site["name"], SCOPE_HE.get(site["scope"], site["scope"]), site["residents"])
     if cascade >= growth and cascade > 0:
         explanation += " צפויה פגיעה בשירות נוסף."
     elif growth > 0:
