@@ -1548,3 +1548,30 @@ body { background: var(--bg); }
 .hudbtn--auto.is-on .hudbtn__dot { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; animation: dome-blink 1.6s infinite; }
 .autotag { flex: none; margin-inline-start: auto; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 600;
   color: #fde68a; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.45); }
+
+/* ---- the judges' tour (DemoTour): a ring on the next click, a cursor that moves there, a small box that says why */
+.hudbtn--tour { color: #fde68a; }
+.hudbtn--tour.is-on { border-color: rgba(251, 191, 36, 0.6); background: rgba(251, 191, 36, 0.12); }
+.tour { position: fixed; inset: 0; z-index: 9000; pointer-events: none; }
+.tour__ring { position: fixed; left: 0; top: 0; border-radius: 10px; border: 2px solid #fbbf24; opacity: 0;
+  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.22), 0 0 26px rgba(251, 191, 36, 0.55);
+  transition: left 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.5s, height 0.5s, opacity 0.3s;
+  animation: tour-pulse 1.4s ease-in-out infinite; }
+@keyframes tour-pulse { 50% { box-shadow: 0 0 0 8px rgba(251, 191, 36, 0.1), 0 0 34px rgba(251, 191, 36, 0.7); } }
+.tour__cursor { position: fixed; left: 0; top: 0; transition: transform 0.75s cubic-bezier(0.2, 0.8, 0.2, 1); filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65)); }
+.tour__cursor svg { display: block; }
+.tour__press { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fbbf24; opacity: 0; }
+.tour__cursor.is-press .tour__press { animation: tour-press 0.55s ease-out; }
+@keyframes tour-press { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.9); opacity: 0; } }
+.tour__box { position: fixed; left: 0; top: 0; width: 340px; pointer-events: auto; padding: 10px 12px 13px; border-radius: 12px; overflow: hidden;
+  background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(251, 191, 36, 0.55);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55); color: var(--text); transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.tour__head { display: flex; align-items: center; gap: 6px; }
+.tour__n { flex: none; font-size: 11px; font-weight: 700; color: #fbbf24; padding: 1px 6px; border-radius: 6px; background: rgba(251, 191, 36, 0.12); }
+.tour__title { font-size: 14px; font-weight: 700; }
+.tour__text { margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: var(--text-2); }
+.tour__wait { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 12.5px; color: var(--text-3); }
+.tour__bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #fbbf24; transform-origin: right center; animation: tour-bar linear forwards; }
+.tour__bar.is-paused { animation-play-state: paused; }
+@keyframes tour-bar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .tour__ring, .tour__cursor, .tour__box { transition: none; animation: none; } }

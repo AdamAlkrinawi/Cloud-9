@@ -8,6 +8,7 @@ import Compare from './components/Compare'
 import AiSuggestions from './components/AiSuggestions'
 import Copilot from './components/Copilot'
 import DomePanel from './components/DomePanel'
+import DemoTour from './components/DemoTour'
 import CyberPanel from './components/CyberPanel'
 import Debrief from './components/Debrief'
 import DecisionCard from './components/DecisionCard'
@@ -95,6 +96,8 @@ export default function App() {
   useEffect(() => { const t = setInterval(() => setTick((n) => n + 1), 15000); return () => clearInterval(t) }, [])
   const [models, setModels] = useState(false)        // the models and how far to trust them, over the map
   const [debrief, setDebrief] = useState(false)      // the debrief of the run (תחקיר), over the map
+  // the judges' tour (DemoTour): the system walks itself through a salvo, clicking what a commander would. ?tour starts it
+  const [tour, setTour] = useState(() => new URLSearchParams(location.search).has('tour'))
   const [compare, setCompare] = useState(null)       // A (the card) against B: B's incident id, '' = the next most urgent
   const [newcomer, setNewcomer] = useState(null)     // a new urgent suspicion while you handle another incident
   const seenIncidents = useRef(null)
@@ -379,6 +382,10 @@ export default function App() {
         </div>
         {/* what the commander can open or do from anywhere */}
         <div className="hud__actions">
+          <button type="button" className={`hudbtn hudbtn--tour${tour ? ' is-on' : ''}`} onClick={() => setTour((v) => !v)} aria-pressed={tour}
+            title={tour ? 'עצירת סיור ההדגמה (Esc)' : 'סיור הדגמה: המערכת עוברת על עצמה, מטח על באר שבע, ולוחצת במקומך. רווח: השהיה · →: הלאה · Esc: עצירה'}>
+            <Icon name={tour ? 'pause' : 'play'} size={13} /> סיור הדגמה
+          </button>
           {/* the commander's switch: suggestions to a body (MDA, fire, police...) or a unit go out without waiting */}
           <button type="button" className={`hudbtn hudbtn--auto${state.auto_forward ? ' is-on' : ''}`} aria-pressed={!!state.auto_forward}
             onClick={toggleAutoSend} disabled={conn === 'fixture' || state.auto_forward === undefined}
@@ -460,6 +467,14 @@ export default function App() {
             collapsed={listCollapsed} onCollapse={() => setListCollapsed((c) => !c)}
             onFocus={(i) => focusIncident(i.id)}
             onDetails={(i) => { openIncident(i.id); setFullMap(false) }} />
+        )}
+        {tour && (
+          <DemoTour state={state} onEnd={() => setTour(false)}
+            onPrepare={() => {
+              setFullMap(false); setMapTab('world'); setDock(null); setDrawer(false); setSheet(null); setDebrief(false); setModels(false)
+              if (state.auto_forward) post('/auto-forward', { on: false }).catch(() => {})     // the tour shows the manual decision first
+            }}
+            onClosePanels={() => { setDock(null); setDrawer(false); setSheet(null); setDebrief(false) }} />
         )}
         {debrief && <Debrief state={state} incidentId={inc?.id} onPick={(id) => { setSelected(id); setFollow(false); setDebrief(false) }} onClose={() => setDebrief(false)} />}
         {models && <ModelsPanel state={state} onPick={(id) => { pick(id); setModels(false) }} onClose={() => setModels(false)} />}
