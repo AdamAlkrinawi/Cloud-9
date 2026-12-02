@@ -7,19 +7,27 @@ import {
   KIND, LEVEL_HE, LEVEL_RANK, PHASE, RESOURCE_STATUS, RESOURCE_TYPE, SCOPE, SOURCE, STALE_AFTER_S, clock, eventLevel, etaText,
   positionAge, restOfRoute, shortUnit, taskOfUnit, thousands,
 } from '../util'
-import { RESOURCE_ICON, serviceIcon, svgIcon } from './icons'
+import { Icon, RESOURCE_ICON, categoryIcon, serviceIcon, svgIcon } from './icons'
 
-// The city is the screen: the real street map (OpenStreetMap), darkened so that only danger has colour.
-// Each report is a pin: red = critical, amber = high, white = the rest. Every unit is on the map too: at its
-// base, on its way (moving along the streets of its route, minutes left), reported there (waiting for the
-// commander), or at the scene working. The incident on the decision card is in focus: its pins, the building
-// a report names, the services it hits. Nothing is computed here: it is the state, drawn.
+// The city is the screen: the real street map (OpenStreetMap) in a muted light style, so that only danger
+// has strong colour. Each report is a pin with its category picture and risk score: red = critical,
+// orange = high, grey = the rest. Every unit is on the map too, in blue: at its base, on its way (moving
+// along the streets of its route, minutes left), reported there (waiting for the commander), or at the scene
+// working. The incident on the decision card is in focus: its pins, the building a report names, the services
+// it hits. Nothing is computed here: it is the state, drawn.
 
-const OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-const OSM_ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+// A light basemap with a key (e.g. CARTO Positron, Stadia) can be plugged in without code changes:
+//   VITE_TILE_URL=https://.../{z}/{x}/{y}.png  VITE_TILE_ATTRIBUTION='© ...'
+// Without it: the OpenStreetMap tiles (Hebrew street names), muted to a light grey look in console.css.
+const CUSTOM_TILES = import.meta.env.VITE_TILE_URL
+const OSM_URL = CUSTOM_TILES || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+const OSM_ATTRIBUTION = (CUSTOM_TILES && import.meta.env.VITE_TILE_ATTRIBUTION)
+  || '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
 const LOCAL_ATTRIBUTION = '© OpenStreetMap contributors (ODbL)'
-const HEX = { critical: '#ff4b4b', high: '#f2a33a', medium: '#c9ccd2', low: '#c9ccd2' }
+const HEX = { critical: '#dc2626', high: '#ea7a0c', medium: '#64748b', low: '#94a3b8' }
+const UNIT_BLUE = '#1d4ed8'
 const CLOSED = new Set(['resolved', 'false_alarm'])
+export const LEVELS = ['critical', 'high', 'medium', 'low']
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))
 const reducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -29,14 +37,18 @@ const km = (a, b) => {
 }
 
 // what the floating card and rail cover, so a framed place is never hidden under them
-function padding(wide) {
+function padding(wide, fullMap, drawer) {
+  // full map mode: the compact list floats on the right (RTL start); keep framed places clear of it
+  if (fullMap) return { paddingTopLeft: [80, 70], paddingBottomRight: [wide ? 330 : 60, 70] }
+  // the incident drawer opens over the right side of the map
+  if (drawer && wide) return { paddingTopLeft: [70, 70], paddingBottomRight: [500, 70] }
   // the panels are docked beside the map, not over it: only keep the place off the edges
   return wide ? { paddingTopLeft: [70, 90], paddingBottomRight: [70, 70] } : { paddingTopLeft: [40, 40], paddingBottomRight: [40, 40] }
 }
 
 function tipFor(e, lvl) {
   return `<div class="tip" dir="rtl"><b>${esc(e.id)} · ${Math.round(e.risk?.score ?? 0)} ${LEVEL_HE[lvl]}</b>`
-    + `<div>${esc(e.title)}</div><span>${esc(SOURCE[e.source] || e.source)} · ${clock(e.timestamp)}${e.location?.area ? ` · ${esc(e.location.area)}` : ''}</span></div>`
+    + `<div>${esc(e.title)}</div><span>${e.raw?.manual ? 'דיווח ידני · ' : ''}${esc(SOURCE[e.source] || e.source)} · ${clock(e.timestamp)}${e.location?.area ? ` · ${esc(e.location.area)}` : ''}</span></div>`
 }
 
 function unitTip(r, task) {
@@ -80,7 +92,15 @@ function placeUnit(u, offset) {
   }
 }
 
-export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick, clockOffset = 0, graphOpen = false, onGraph = null }) {
+export default function MapCanvas({
+  state, incident, unitId, fresh, wide, onPick, clockOffset = 0,
+  fullMap = false, onToggleFull, levels = LEVELS, onToggleLevel, flyKey = 0, drawerOpen = false,
+  pickMode = false, onMapPick, draftLocation = null, graphOpen = false, onGraph = null,
+}) {
+  // manual report: while picking, a click on the map sets the place (a temporary marker, not a report yet)
+  const mapPick = useRef(null)
+  mapPick.current = pickMode ? onMapPick : null
+  const draft = useRef(null)
   const elRef = useRef(null)
   const mapRef = useRef(null)
   const layers = useRef(null)
@@ -105,7 +125,9 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
       .setView([c.lat, c.lng], 14)
     map.attributionControl.setPrefix(false)
     map.attributionControl.setPosition('bottomleft')
-    const osm = L.tileLayer(OSM_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION, className: 'tiles-osm' }).addTo(map)
+    L.control.zoom({ position: 'topleft', zoomInTitle: 'התקרבות', zoomOutTitle: 'התרחקות' }).addTo(map)
+    map.on('click', (e) => mapPick.current?.({ lat: +e.latlng.lat.toFixed(6), lng: +e.latlng.lng.toFixed(6) }))
+    const osm = L.tileLayer(OSM_URL, { maxZoom: 19, attribution: OSM_ATTRIBUTION, className: CUSTOM_TILES ? 'tiles-custom' : 'tiles-osm' }).addTo(map)
     let loaded = 0, failed = 0
     osm.on('tileload', () => { loaded++; setTilesFailed(false) })        // slow, not gone: back to the street map
     osm.on('tileerror', () => { failed++; if (!loaded && failed >= 3) setTilesFailed(true) })
@@ -138,6 +160,35 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ---------------------------------------------------------------- the map changed size (mode switch)
+  // Same map instance in both modes, so zoom, position and markers stay; only its box changes.
+  // The ResizeObserver catches most of it; these make sure no tile is left half-drawn after the grid moves.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return undefined
+    // pan: true keeps the centre where it was (pan: false would keep the top-left corner and shift the view)
+    const timers = [0, 120, 320].map((ms) => setTimeout(() => map.invalidateSize({ pan: true }), ms))
+    return () => timers.forEach(clearTimeout)
+  }, [fullMap, ready])
+
+  // ---------------------------------------------------------------- the place picked for a manual report (temporary)
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    if (!draftLocation) {
+      if (draft.current) { map.removeLayer(draft.current); draft.current = null }
+      return
+    }
+    const ll = [draftLocation.lat, draftLocation.lng]
+    if (!draft.current) {
+      draft.current = L.marker(ll, {
+        interactive: false, keyboard: false, zIndexOffset: 9000,
+        icon: L.divIcon({ className: 'draft-anchor', iconSize: [0, 0], html: '<div class="draftpin"><i></i><b></b><span dir="rtl">מיקום הדיווח החדש</span></div>' }),
+      }).addTo(map)
+    } else draft.current.setLatLng(ll)
+    if (!map.getBounds().pad(-0.1).contains(ll)) map.panTo(ll)
+  }, [draftLocation?.lat, draftLocation?.lng, ready]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---------------------------------------------------------------- no internet: the city from the local file
   useEffect(() => {
     const map = mapRef.current, g = layers.current
@@ -154,7 +205,7 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
     const map = mapRef.current
     if (!map) return
     const pts = [...(state.services || []), ...(state.resources || []), ...events].filter((x) => x.location).map((x) => [x.location.lat, x.location.lng])
-    if (pts.length) map.fitBounds(L.latLngBounds(pts), { ...padding(wide), maxZoom: 15, animate: false })
+    if (pts.length) map.fitBounds(L.latLngBounds(pts), { ...padding(wide, fullMap), maxZoom: 15, animate: false })
     else if (state.city?.center) map.setView([state.city.center.lat, state.city.center.lng], 14, { animate: false })
   }
   useEffect(() => {
@@ -182,7 +233,11 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
       const lvl = eventLevel(e)
       let pin = pins.current.get(e.id)
       if (!pin) {
-        const icon = L.divIcon({ className: 'pin-anchor', iconSize: [0, 0], html: '<div class="pin"><i class="pin__ring"></i><b class="pin__dot"></b><span class="pin__tag" dir="rtl"></span></div>' })
+        const icon = L.divIcon({
+          className: 'pin-anchor', iconSize: [0, 0],
+          html: `<div class="pin"><i class="pin__ring"></i><b class="pin__dot">${svgIcon(categoryIcon(e.category), 13)}</b>`
+            + '<span class="pin__score num"></span><span class="pin__tag" dir="rtl"></span></div>',
+        })
         const m = L.marker([e.location.lat, e.location.lng], { icon, riseOnHover: true, keyboard: true })
         m.bindTooltip('', { direction: 'top', offset: [0, -14], className: 'map-tip', opacity: 1 })
         m.on('click', () => pick.current?.(e.id))
@@ -198,7 +253,11 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
         root.classList.toggle('is-lead', !!lead && lead.id === e.id)
         root.classList.toggle('is-unverified', (e.confidence?.flags || []).length > 0)
         root.classList.toggle('is-handled', handled.has(e.id))
-        if (lead && lead.id === e.id) root.querySelector('.pin__tag').textContent = `${e.id} · ${Math.round(e.risk?.score ?? 0)}`
+        root.classList.toggle('is-filtered', !levels.includes(lvl))
+        const score = String(Math.round(e.risk?.score ?? 0))
+        const scoreEl = root.querySelector('.pin__score')
+        if (scoreEl && scoreEl.textContent !== score) scoreEl.textContent = score
+        if (lead && lead.id === e.id) root.querySelector('.pin__tag').textContent = `${e.id} · ${LEVEL_HE[lvl]}`
       }
       const z = (focus?.has(e.id) ? 4000 : 0) + LEVEL_RANK[lvl] * 1000 + Math.round(e.risk?.score || 0)
       pin.m.setZIndexOffset(z)
@@ -237,8 +296,9 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
         const ring = mapData.building(id)
         if (!ring) return
         const lvl = eventLevel(e)
+        if (!levels.includes(lvl)) return
         const dim = !!focus && !focus.has(e.id)
-        L.polygon(ring, { color: HEX[lvl], weight: 2, fillColor: HEX[lvl], fillOpacity: dim ? 0.15 : 0.42, opacity: dim ? 0.3 : 0.95 })
+        L.polygon(ring, { color: HEX[lvl], weight: 2, fillColor: HEX[lvl], fillOpacity: dim ? 0.12 : 0.35, opacity: dim ? 0.3 : 0.95 })
           .bindTooltip(`<div class="tip" dir="rtl"><b>${esc(mapData.buildingName(id) || e.raw?.site || 'הבניין מהדיווח')}</b><span>${esc(e.id)}: ${esc(e.title)}</span></div>`, { sticky: true, className: 'map-tip', opacity: 1 })
           .on('click', () => pick.current?.(e.id))
           .addTo(g.footprints)
@@ -260,7 +320,7 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
         m.bindTooltip('', { direction: 'top', offset: [0, -16], className: 'map-tip', opacity: 1 })
         m.on('click', () => { const id = units.current.get(r.id)?.task?.event_ids?.[0]; if (id) pick.current?.(id) })
         m.addTo(g.units)
-        const line = L.polyline([], { color: '#f3f4f6', weight: 2.5, dashArray: '6 7', opacity: 0.9, interactive: false, className: 'route' }).addTo(g.routes)
+        const line = L.polyline([], { color: UNIT_BLUE, weight: 3, dashArray: '7 7', opacity: 0.9, interactive: false, className: 'route' }).addTo(g.routes)
         u = { m, line }
         units.current.set(r.id, u)
       }
@@ -351,7 +411,7 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
     const chosen = unitId ? (state.resources || []).find((r) => r.id === unitId) : null
     if (chosen?.location && lead?.location && !taskOfUnit(state, chosen.id)) {
       const ll = [[chosen.location.lat, chosen.location.lng], [lead.location.lat, lead.location.lng]]
-      L.polyline(ll, { color: '#f3f4f6', weight: 2, dashArray: '2 8', opacity: 0.55, interactive: false }).addTo(g.route)
+      L.polyline(ll, { color: UNIT_BLUE, weight: 2, dashArray: '2 8', opacity: 0.6, interactive: false }).addTo(g.route)
     }
 
     // ---- the services this incident hits now, or is expected to hit
@@ -367,7 +427,7 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
         }).addTo(g.services)
       })
     }
-  }, [state, incident, unitId, fresh, mapData, ready]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state, incident, unitId, fresh, mapData, ready, levels]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------------------------------------------------------------- fly to the incident on the card
   useEffect(() => {
@@ -380,35 +440,69 @@ export default function MapCanvas({ state, incident, unitId, fresh, wide, onPick
     const t = setTimeout(() => {
       map.invalidateSize()
       const b = L.latLngBounds(pts.map((p) => [p.lat, p.lng]))
-      const opts = { ...padding(wide), maxZoom: 16.25 }
+      const opts = { ...padding(wide, fullMap, drawerOpen), maxZoom: 16.25 }
       if (reducedMotion()) map.fitBounds(b, { ...opts, animate: false })
       else map.flyToBounds(b, { ...opts, duration: 0.9 })
     }, 80)
     return () => clearTimeout(t)
-  }, [incident?.id, unitId, wide]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [incident?.id, unitId, wide, flyKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const unplaced = events.filter((e) => !e.location)
+  const counts = Object.fromEntries(LEVELS.map((l) => [l, events.filter((e) => e.location && !CLOSED.has(e.status) && eventLevel(e) === l).length]))
+  const legend = (
+    <div className="legend glass" role="group" aria-label="מקרא וסינון לפי חומרה">
+      {LEVELS.map((l) => (
+        <button type="button" key={l} className={`legend__item${levels.includes(l) ? '' : ' is-off'}`}
+          aria-pressed={levels.includes(l)} onClick={() => onToggleLevel?.(l)} disabled={!onToggleLevel}
+          title={levels.includes(l) ? `הסתרת דיווחים ברמה ${LEVEL_HE[l]}` : `הצגת דיווחים ברמה ${LEVEL_HE[l]}`}>
+          <i className={`dot dot--${l}`} /> {LEVEL_HE[l]} <span className="num">{counts[l]}</span>
+        </button>
+      ))}
+      <span className="legend__sep" aria-hidden="true" />
+      <span className="legend__item legend__item--static"><i className="dot dot--unit" /> יחידה</span>
+      <span className="legend__item legend__item--static"><i className="dot dot--svc" /> שירות</span>
+    </div>
+  )
+  const unplacedChip = unplaced.length > 0 && (
+    <div className="mapchip glass">
+      {unplaced.length === 1 ? 'דיווח אחד' : `${unplaced.length} דיווחים`} בלי מיקום:
+      {unplaced.slice(0, 4).map((e) => <button type="button" key={e.id} onClick={() => onPick(e.id)}>{e.id}</button>)}
+    </div>
+  )
+  const fullButton = onToggleFull && (
+    <button type="button" className={`map__full${fullMap ? ' glass' : ''}`} onClick={onToggleFull} aria-pressed={fullMap}
+      title={fullMap ? 'יציאה ממסך מלא (Esc)' : 'מפה במסך מלא'} aria-label={fullMap ? 'יציאה ממסך מלא' : 'מפה במסך מלא'}>
+      <Icon name={fullMap ? 'collapse' : 'expand'} size={18} />
+    </button>
+  )
   return (
-    <div className="map">
-      <div ref={elRef} style={{ position: 'absolute', inset: 0 }} dir="ltr" />
-      <div className="map__chips">
-        <div className="legend glass" aria-label="מקרא">
-          <span><i className="dot dot--critical" /> קריטי</span>
-          <span><i className="dot dot--high" /> גבוה</span>
-          <span><i className="dot" /> אחר</span>
+    <div className={`map${fullMap ? ' is-full' : ''}${pickMode ? ' is-picking' : ''}`}>
+      {/* command center mode: a compact panel header; full map mode: the same controls float on the map */}
+      {!fullMap && (
+        <header className="maphead">
+          <span className="maphead__icon" aria-hidden="true"><Icon name="map" size={16} /></span>
+          <h2 className="maphead__title">מפה מבצעית</h2>
+          <span className="maphead__live"><i />חי</span>
+          {legend}
+          <span className="grow" />
+          {unplacedChip}
+          <button type="button" className="mapchip" onClick={fitCity}>כל העיר</button>
+          {fullButton}
+        </header>
+      )}
+      <div className="map__body">
+        <div ref={elRef} style={{ position: 'absolute', inset: 0 }} dir="ltr" />
+        {fullMap && fullButton}
+        <div className="map__chips">
+          {fullMap && legend}
+          {fullMap && <button type="button" className="mapchip glass" onClick={fitCity}>כל העיר</button>}
+          {onGraph && (
+            <button type="button" className={`mapchip glass${graphOpen ? ' is-on' : ''}`} onClick={onGraph} aria-pressed={graphOpen}
+              title="מה תלוי במה: השירותים בעיר, מה פגוע, ומה ה-ML צופה שייפגע">גרף תלויות</button>
+          )}
+          {fullMap && unplacedChip}
+          {tilesFailed && <div className="mapchip glass">אין חיבור לשרת המפות: מפה מקומית</div>}
         </div>
-        <button type="button" className="mapchip glass" onClick={fitCity}>כל העיר</button>
-        {onGraph && (
-          <button type="button" className={`mapchip glass${graphOpen ? ' is-on' : ''}`} onClick={onGraph} aria-pressed={graphOpen}
-            title="מה תלוי במה: השירותים בעיר, מה פגוע, ומה ה-ML צופה שייפגע">גרף תלויות</button>
-        )}
-        {unplaced.length > 0 && (
-          <div className="mapchip glass">
-            {unplaced.length === 1 ? 'דיווח אחד' : `${unplaced.length} דיווחים`} בלי מיקום:
-            {unplaced.slice(0, 4).map((e) => <button type="button" key={e.id} onClick={() => onPick(e.id)}>{e.id}</button>)}
-          </div>
-        )}
-        {tilesFailed && <div className="mapchip glass">אין חיבור לשרת המפות: מפה מקומית</div>}
       </div>
     </div>
   )

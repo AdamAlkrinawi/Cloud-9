@@ -1,0 +1,185 @@
+/* ================================================================== light map, clearer markers, full map mode
+   Loaded after console.css (src/main.jsx). The dashboard stays dark; only the map turns light so danger
+   stands out. Colour is never the only signal: every pin carries its category picture and risk score,
+   every level its word. */
+:root {
+  --pin-crit: #dc2626;
+  --pin-high: #ea7a0c;
+  --pin-med: #64748b;
+  --pin-low: #94a3b8;
+  --unit: #1d4ed8;
+  --unit-idle: #3b82f6;
+  --svc: #d97706;
+  --map-bg: #eceef1;
+}
+
+/* the basemap: OpenStreetMap muted to a soft light grey (roads and street names stay readable, green is quiet).
+   A keyed light basemap (VITE_TILE_URL) is shown as it is. */
+.map, .map .leaflet-container { background: var(--map-bg); }
+.tiles-osm { filter: grayscale(0.72) saturate(0.85) brightness(1.06) contrast(0.88) sepia(0.04); }
+.tiles-custom { filter: none; }
+.map .leaflet-control-attribution { background: rgba(255, 255, 255, 0.82); color: #4b5563; }
+.map .leaflet-control-attribution a { color: #1f2937; }
+
+/* ---- incident pins: a coloured badge with the category picture, white border, dark outline, score pill */
+.pin { --s: 22px; --c: var(--pin-low); }
+.pin--medium { --c: var(--pin-med); }
+.pin--high { --s: 26px; --c: var(--pin-high); }
+.pin--critical { --s: 30px; --c: var(--pin-crit); }
+.pin .pin__dot, .pin--high .pin__dot, .pin--critical .pin__dot {
+  left: calc(var(--s) / -2); top: calc(var(--s) / -2); width: var(--s); height: var(--s);
+  display: grid; place-items: center; background: var(--c); color: #fff; border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.6), 0 2px 6px rgba(15, 23, 42, 0.35);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.pin__dot svg { width: calc(var(--s) * 0.52); height: calc(var(--s) * 0.52); stroke-width: 2.4; }
+.pin .pin__ring, .pin--high .pin__ring, .pin--critical .pin__ring {
+  left: calc(var(--s) / -2); top: calc(var(--s) / -2); width: var(--s); height: var(--s); border-color: var(--c);
+}
+/* a subtle halo on critical incidents that are still active; one slow ring, nothing more */
+.pin--critical:not(.is-dim) .pin__dot {
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.6), 0 0 0 7px rgba(220, 38, 38, 0.2), 0 2px 8px rgba(15, 23, 42, 0.4);
+}
+.pin--critical .pin__ring { animation: ring 3.2s ease-out infinite; }
+.pin.is-dim .pin__ring { animation: none; opacity: 0; }
+.pin__score {
+  position: absolute; top: calc(var(--s) / -2 - 9px); left: calc(var(--s) / 2 - 8px); min-width: 22px; height: 17px; padding: 0 4px;
+  border-radius: 9px; background: #fff; color: #0f172a; border: 1.5px solid var(--c); font-size: 11px; font-weight: 700; line-height: 14px;
+  text-align: center; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3); pointer-events: none; font-family: var(--font);
+}
+.pin--medium .pin__score, .pin--low .pin__score { font-weight: 600; color: #334155; }
+.pin.is-dim { opacity: 0.45; }
+.pin.is-filtered { display: none; }
+/* the selected incident: a white and navy double ring, slightly larger */
+.pin.is-focus .pin__dot { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #0f172a, 0 4px 14px rgba(15, 23, 42, 0.45); transform: scale(1.12); }
+.pin.is-focus .pin__score { background: #0f172a; color: #fff; border-color: #0f172a; }
+.pin__tag {
+  top: calc(var(--s) / 2 + 6px); bottom: auto; background: #0f172a; color: #fff; font-size: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.7); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.4);
+}
+.pin.is-unverified .pin__dot::after {
+  content: "?"; position: absolute; inset: auto; right: -7px; bottom: -7px; width: 14px; height: 14px; border-radius: 50%;
+  background: #facc15; color: #1a1205; border: 1.5px solid #fff; display: grid; place-items: center; font-size: 10px; font-weight: 800;
+}
+
+/* ---- emergency units: blue boxes; the state shows as a ring (on the way: blue, arrived: amber, at the scene: green) */
+.unit__box, .unit--dispatched .unit__box, .unit--en_route .unit__box, .unit--arrived .unit__box, .unit--on_scene .unit__box {
+  background: var(--unit); color: #fff; border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.55), 0 2px 6px rgba(15, 23, 42, 0.35);
+}
+.unit--idle { opacity: 1; }
+.unit--idle .unit__box { background: var(--unit-idle); }
+.unit--en_route .unit__box::after { border-color: rgba(29, 78, 216, 0.45); }
+.unit--arrived .unit__box { box-shadow: 0 0 0 3px var(--pin-high), 0 2px 8px rgba(15, 23, 42, 0.4); }
+.unit--on_scene .unit__box { box-shadow: 0 0 0 3px #16a34a, 0 2px 8px rgba(15, 23, 42, 0.4); }
+.unit.is-focus .unit__box { outline: 2px solid #0f172a; outline-offset: 3px; }
+.unit__tag { background: rgba(15, 23, 42, 0.92); border-color: rgba(255, 255, 255, 0.25); }
+
+/* ---- infrastructure (the services the incident in focus hits) */
+.svc__box { background: #fff; border: 2px solid var(--svc); color: #b45309; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3); }
+.svc__name { background: rgba(15, 23, 42, 0.9); color: #e5e7eb; }
+
+/* ---- the legend is also the severity filter */
+.legend { gap: 2px; padding: 0 6px; }
+.legend__item {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 6px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--text-2); font-size: 12.5px; font-family: var(--font);
+}
+button.legend__item { cursor: pointer; }
+button.legend__item:hover:not(:disabled) { background: var(--hover); color: var(--text); }
+.legend__item.is-off { opacity: 0.42; text-decoration: line-through; }
+.legend__item .num { color: var(--text-3); font-size: 11.5px; }
+.legend__sep { width: 1px; height: 16px; background: var(--line-2); margin: 0 4px; }
+.legend .dot--critical { background: var(--pin-crit); }
+.legend .dot--high { background: var(--pin-high); }
+.dot--medium { background: var(--pin-med); opacity: 1; }
+.dot--low { background: var(--pin-low); opacity: 1; }
+.dot--unit { background: var(--unit); border-radius: 3px; opacity: 1; }
+.dot--svc { background: #fff; border: 2px solid var(--svc); opacity: 1; }
+.lvlword--medium, .lvlword--low { color: var(--text-2); }
+
+/* ---- map tools: fullscreen button, zoom under it (top-left corner of the map) */
+.map__full {
+  position: absolute; z-index: 660; top: 12px; left: 12px; width: 38px; height: 38px; padding: 0;
+  display: grid; place-items: center; color: var(--text); cursor: pointer;
+}
+.map__full:hover { background: var(--panel-2); border-color: var(--line-2); }
+.map__full[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.map .leaflet-top.leaflet-left { margin-top: 56px; }
+.map .leaflet-top.leaflet-left .leaflet-control { margin-left: 12px; }
+.map .leaflet-control-zoom a { width: 38px; height: 38px; line-height: 38px; }
+
+/* ---- command center mode: slightly narrower side panels, more room for the map */
+@media (min-width: 1181px) {
+  :root { --card-w: 424px; }
+  .console { grid-template-columns: var(--card-w) minmax(0, 1fr) 300px; }
+}
+@media (min-width: 1181px) and (max-width: 1400px) {
+  :root { --card-w: 384px; }
+  .console { grid-template-columns: var(--card-w) minmax(0, 1fr) 272px; }
+}
+@media (max-width: 1180px) {
+  /* here "what is waiting for you" floats over the map's top-left corner: the map tools go to the free top-right */
+  .console:not(.is-fullmap) .map__full { left: auto; right: 12px; }
+  .console:not(.is-fullmap) .map .leaflet-top.leaflet-left { left: auto; right: 0; }
+  .console:not(.is-fullmap) .map .leaflet-top.leaflet-left .leaflet-control { margin-left: 0; margin-right: 12px; }
+}
+
+/* ---- full map mode: the map is the whole screen; the side panels are hidden, not removed */
+.console.is-fullmap .hud, .console.is-fullmap .card, .console.is-fullmap .inbox, .console.is-fullmap .rail { display: none !important; }
+.console.is-fullmap { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.console.is-fullmap .mapwrap, .console.is-fullmap .arrivals { grid-column: 1; grid-row: 1; }
+@media (max-width: 760px) {
+  .console.is-fullmap .mapwrap { height: 100vh; }
+}
+.console.is-fullmap .map__full { top: 12px; left: 12px; right: auto; }
+.console.is-fullmap .map .leaflet-top.leaflet-left { margin-top: 56px; margin-left: 0; }
+.console.is-fullmap .map__chips { inset-inline-start: auto; inset-inline-end: 12px; bottom: 34px; top: auto; }
+.console.is-fullmap .map .leaflet-bottom.leaflet-left { margin-bottom: 6px; }
+.console.is-fullmap .toasts { bottom: 24px; }
+
+/* ---- the compact incident list, floating on the side of the full map */
+.fmp {
+  position: absolute; z-index: 650; top: 12px; inset-inline-start: 12px; width: min(288px, calc(100% - 96px)); max-height: calc(100% - 24px);
+  display: flex; flex-direction: column; overflow: hidden; background: rgba(24, 25, 28, 0.95); border-color: var(--line-2);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.35);
+}
+.fmp.is-collapsed { width: auto; }
+.fmp__head { flex: none; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--line); }
+.fmp.is-collapsed .fmp__head { border-bottom: 0; }
+.fmp .brand__mark { width: 12px; height: 12px; border-width: 3px; }
+.fmp__brand { font-size: 13.5px; font-weight: 600; }
+.fmp__clock { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.fmp__toggle {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px; border-radius: 7px;
+  border: 1px solid var(--line-2); background: transparent; color: var(--text-2); font-size: 12.5px; cursor: pointer;
+}
+.fmp__toggle:hover { color: var(--text); background: var(--hover); }
+.fmp__title { flex: none; display: flex; align-items: baseline; gap: 8px; padding: 8px 12px 4px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; color: var(--text-3); }
+.fmp__hidden { font-weight: 400; letter-spacing: 0; color: var(--high); }
+.fmp__list { list-style: none; margin: 0; padding: 2px 6px 6px; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 2px; }
+.fmp__empty { padding: 10px 8px; color: var(--text-3); font-size: 13px; }
+.fmp__foot { flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 12px 8px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--text-3); }
+.fmc { position: relative; display: flex; align-items: stretch; border-radius: 7px; }
+.fmc::before { content: ""; position: absolute; inset-inline-start: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; background: var(--pin-low); }
+.fmc--medium::before { background: var(--pin-med); }
+.fmc--high::before { background: var(--pin-high); }
+.fmc--critical::before { background: var(--pin-crit); }
+.fmc:hover { background: var(--hover); }
+.fmc.is-current { background: rgba(76, 141, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(76, 141, 255, 0.5); }
+.fmc__main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; border: 0; background: transparent; color: var(--text);
+  text-align: start; padding: 7px 4px; padding-inline-start: 11px; cursor: pointer;
+}
+.fmc__icon { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--pin-low); color: #fff; }
+.fmc--medium .fmc__icon { background: var(--pin-med); }
+.fmc--high .fmc__icon { background: var(--pin-high); }
+.fmc--critical .fmc__icon { background: var(--pin-crit); }
+.fmc__text { flex: 1; min-width: 0; display: grid; }
+.fmc__title { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fmc__meta { display: flex; gap: 8px; font-size: 11.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; }
+.fmc__score { flex: none; min-width: 30px; text-align: center; font-size: 16px; font-weight: 700; color: var(--text-2); }
+.fmc__score--critical { color: var(--crit); }
+.fmc__score--high { color: var(--high); }
+.fmc__details { flex: none; width: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--text-3); display: grid; place-items: center; cursor: pointer; }
+.fmc__details:hover { color: var(--text); background: var(--hover); }

@@ -899,3 +899,5 @@ body { font-size: 14px; }
 .models__more summary { cursor: pointer; color: var(--text-3); }
 .models__more ul { margin: 6px 0 0; padding-inline-start: 18px; display: grid; gap: 3px; }
 .models__q li { color: var(--text-3); }
+.newcomer--float { position: fixed; z-index: 900; bottom: 64px; inset-inline-start: 50%; transform: translateX(50%); max-width: min(620px, calc(100vw - 32px));
+  border-radius: 10px; border: 1px solid var(--high); }

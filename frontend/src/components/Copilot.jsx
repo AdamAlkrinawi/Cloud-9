@@ -7,8 +7,11 @@ const QUICK = ['מה הכי דחוף עכשיו?', 'אילו כוחות עדיי
 
 // One line from the local AI about the whole picture (GET /briefing headline), and a place to ask it.
 // The question box opens and closes with "שאלה"; Escape, the X or a click outside closes it. The answers stay.
-export default function Copilot({ state, briefing, error }) {
+export default function Copilot({ state, briefing, error, openSignal = 0, onOpenChange }) {
   const [open, setOpen] = useState(false)
+  // the navigation's "AI assistant" opens the same question box
+  useEffect(() => { if (openSignal) setOpen(true) }, [openSignal])
+  useEffect(() => { onOpenChange?.(open) }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const [q, setQ] = useState('')
   const [log, setLog] = useState([])
   const [busy, setBusy] = useState(false)

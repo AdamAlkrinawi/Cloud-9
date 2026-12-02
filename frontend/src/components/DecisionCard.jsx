@@ -120,6 +120,9 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
           {/* 1. what came in */}
           <Step n={1} state="done" label="דיווח" aside={evs.length > 1 ? `${evs.length} דיווחים · ${sources.join(', ')}` : SOURCE[lead?.source] || lead?.source}>
             <p className="quote clamp2">{lead?.description || lead?.title}</p>
+            {evs.some((e) => e.raw?.manual) && (
+              <span className="manualline">דיווח ידני של המפעיל{evs.every((e) => e.raw?.manual) ? '' : ` (${evs.filter((e) => e.raw?.manual).length} מתוך ${evs.length})`} · לא מאומת</span>
+            )}
             {flags.map((f) => <span key={f} className="warnline">{FLAG[f]?.he || f}</span>)}
             {distinct < evs.length && <p className="tiny">{evs.length} דיווחים, {distinct} שונים: השאר הם אותו דבר שדווח שוב</p>}
             {/* what the ML connected to this incident, with the link model's own arithmetic for every pair */}
@@ -209,12 +212,25 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
   )
 }
 
+// each stage of the way has its own identity, so a report, an ML score, an AI recommendation,
+// a commander's decision and a field update are never mistaken for one another (display only)
+const STAGE = {
+  1: { kind: 'report', icon: 'doc', tag: 'דיווח נכנס' },
+  2: { kind: 'ml', icon: 'chart', tag: 'הערכת ML' },
+  3: { kind: 'ai', icon: 'spark', tag: 'המלצה, לא עובדה מאומתת' },
+  4: { kind: 'decision', icon: 'check', tag: 'החלטת מפקד' },
+  5: { kind: 'field', icon: 'radio', tag: 'עדכוני שטח' },
+}
+
 function Step({ n, state, label, aside, big, children }) {
+  const stage = STAGE[n] || {}
   return (
-    <li className={`step step--${state}${big ? ' step--big' : ''}`}>
+    <li className={`step step--${state}${big ? ' step--big' : ''}${stage.kind ? ` step--k-${stage.kind}` : ''}`}>
       <span className="step__node" aria-hidden="true">{state === 'done' ? <Icon name="check" size={13} /> : state === 'todo' ? n : null}</span>
       <div className="step__head">
+        {stage.icon && <span className="step__icon" aria-hidden="true"><Icon name={stage.icon} size={14} /></span>}
         <span className="step__label">{label}</span>
+        {stage.tag && <span className="step__kind">{stage.tag}</span>}
         {aside && <span className="step__aside">{aside}</span>}
       </div>
       <div className="step__body">{children}</div>
