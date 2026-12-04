@@ -183,3 +183,5 @@ button.legend__item:hover:not(:disabled) { background: var(--hover); color: var(
 .fmc__score--high { color: var(--high); }
 .fmc__details { flex: none; width: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--text-3); display: grid; place-items: center; cursor: pointer; }
 .fmc__details:hover { color: var(--text); background: var(--hover); }
+
+.console.is-fullmap .map__screen { top: 12px; left: 60px; right: auto; }

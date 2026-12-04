@@ -445,3 +445,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .s3tip, .s3c { background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(3px); }
 .s3s__fc { background: rgba(0, 0, 0, 0.62); }
 .followchip { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(6px); }
+
+/* the judges' tour: only the city, its marks and the tour's box (the map's attribution stays) */
+.is-clean .hud-top, .is-clean .toast, .is-clean .followchip { display: none !important; }
+.is-clean .bar { display: none !important; }
+.is-clean.is-clean-go .bar { display: flex !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+.is-clean.is-clean-go .bar > :not([data-go]) { display: none !important; }
+/* the tour makes no claim about where a missile will land: the batteries' "expected impact" labels stay out of it */
+.is-clean .mlabel.engage, .is-clean .mlabel.ignore { display: none !important; }

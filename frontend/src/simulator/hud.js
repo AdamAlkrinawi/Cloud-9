@@ -18,7 +18,6 @@ export const MISSILE_CAMS = [
   ['overview', 'מבט על'],
   ['city', 'העיר בלילה'],
   ['sky', 'השמיים ממזרח'],
-  ['dome', 'כיפת ברזל'],
   ['impact', 'אתר הפגיעה'],
 ]
 
@@ -103,7 +102,7 @@ export class Hud {
         <div class="seg cams" data-cams></div>
         <div class="seg cams places" data-places role="group" aria-label="מקומות בעיר"></div>
         <button class="tog on" data-auto title="המצלמה עוברת לבד למה שקורה. גרירה, גלגלת או המקשים מכבים אותה, ואתם מזיזים">🎥 אוטומטית</button>
-        <button class="tog" data-mute title="קול">🔊</button>
+        <button class="tog" data-mute title="קול" style="display:none">🔊</button>
         <span class="movehint" title="גרירה: סיבוב · קליק ימני או Shift+גרירה: הזזה · גלגלת: זום · W A S D או החיצים: תנועה · Q/E: סיבוב · R/F: זום · Shift: מהר">🕹 גרירה · Shift+גרירה · גלגלת · WASD</span>
       </footer>
       <div class="toast" data-toast></div>
@@ -246,12 +245,9 @@ export class Hud {
   setAlert(state) {
     this.alertState = state
     const el = this.el.redalert
-    el.dataset.state = state === 'done' ? 'over' : state || ''
-    el.textContent = {
-      red: 'צבע אדום · באר שבע · היכנסו למרחב המוגן',
-      over: 'המטח הסתיים · ממתינים לדיווחים מהשטח',
-      done: 'המטח הסתיים · כל הדיווחים מהשטח נשלחו',
-    }[state] || ''
+    // only the red alert is shown; once the salvo is over the banner goes away
+    el.dataset.state = state === 'red' ? 'red' : ''
+    el.textContent = state === 'red' ? 'צבע אדום · באר שבע · היכנסו למרחב המוגן' : ''
   }
 
   // the cyber attack on the power grid: null (none in this scenario), 'idle' (no salvo), 'armed' (can be

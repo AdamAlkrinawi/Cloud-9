@@ -734,15 +734,28 @@ export default function MapCanvas({
   const hitNow = (state.services || []).filter((s) => (s.event_ids || []).some((x) => focusIds.has(x)) && s.status !== 'ok')
   const nextUp = (state.forecast || []).filter((f) => f.event_ids.some((x) => focusIds.has(x)) && !hitNow.some((s) => s.id === f.service_id))
     .sort((a, b) => a.within_minutes - b.within_minutes)
-  const unplacedChip = unplaced.length > 0 && (
+  const unplacedChip = false && unplaced.length > 0 && (  // hidden: the reports without a place are in the reports list
     <div className="mapchip glass">
       <span title="דיווחים בלי מיקום על המפה (למשל מתקפת סייבר על מערכת): לחיצה פותחת אותם">{unplaced.length === 1 ? 'דיווח אחד' : `${unplaced.length} דיווחים`} בלי מיקום:</span>
       {unplaced.slice(0, 4).map((e) => <button type="button" key={e.id} onClick={() => onPick(e.id)}>{e.id}</button>)}
     </div>
   )
+  // the whole screen, without the browser's bars (for recording); again: back
+  const screenButton = (
+    <button type="button" className="map__full glass map__screen" aria-label="מסך מלא בלי הדפדפן" title="מסך מלא בלי הדפדפן (F11)"
+      onClick={() => { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => {}) }}>
+      <Icon name="expand" size={18} />
+    </button>
+  )
   const fullButton = onToggleFull && (
-    <button type="button" className={`map__full${fullMap ? ' glass' : ''}`} onClick={onToggleFull} aria-pressed={fullMap}
-      title={fullMap ? 'יציאה ממסך מלא (Esc)' : 'מפה במסך מלא'} aria-label={fullMap ? 'יציאה ממסך מלא' : 'מפה במסך מלא'}>
+    // full screen keeps the whole system on screen: the browser goes full screen, the console stays as it is
+    // (from the map alone, reached from the side menu, it goes back to the console)
+    <button type="button" className={`map__full${fullMap ? ' glass' : ''}`} aria-pressed={fullMap}
+      onClick={() => {
+        if (fullMap) { onToggleFull(); return }
+        if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => {})
+      }}
+      title={fullMap ? 'חזרה למערכת המלאה' : 'מסך מלא, עם כל המערכת (שוב: יציאה)'} aria-label={fullMap ? 'חזרה למערכת המלאה' : 'מסך מלא'}>
       <Icon name={fullMap ? 'collapse' : 'expand'} size={18} />
     </button>
   )
@@ -791,6 +804,7 @@ export default function MapCanvas({
           </div>
         )}
         {fullMap && fullButton}
+        {fullMap && screenButton}
         {keyOpen && <MapKey onClose={() => setKeyOpen(false)} />}
         {mlFeed.length > 0 && (
           <section className="mlfeed glass" aria-live="polite" aria-label="מה ה-ML עשה עכשיו">
@@ -825,7 +839,7 @@ export default function MapCanvas({
             </div>
           )}
           <div className="map__chiprow">
-          {focusTitle && !(world3d ? card3d : cardClosedFor !== incident?.id) && (
+          {!world3d && focusTitle && cardClosedFor === incident?.id && (
             <button type="button" className="mapchip glass" onClick={() => (world3d ? setCard3d(true) : setCardClosedFor(null))}
               title="מה האירוע הפתוח פוגע עכשיו ומה ה-ML צופה שייפול בגללו">האירוע הפתוח</button>
           )}

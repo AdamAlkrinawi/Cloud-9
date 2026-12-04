@@ -106,7 +106,7 @@
     "calm_s": 3,
     "approach_s": 90,
     "salvo": {
-      "missiles": 10,
+      "missiles": 8,
       "splitting": 3,
       "window_s": 14,
       "from_bearing_deg": 84,

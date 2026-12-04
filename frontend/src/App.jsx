@@ -9,6 +9,7 @@ import AiSuggestions from './components/AiSuggestions'
 import Copilot from './components/Copilot'
 import DomePanel from './components/DomePanel'
 import DemoTour from './components/DemoTour'
+import { rememberModel } from './tourScript'
 import CyberPanel from './components/CyberPanel'
 import Debrief from './components/Debrief'
 import DecisionCard from './components/DecisionCard'
@@ -98,6 +99,13 @@ export default function App() {
   const [debrief, setDebrief] = useState(false)      // the debrief of the run (תחקיר), over the map
   // the judges' tour (DemoTour): the system walks itself through a salvo, clicking what a commander would. ?tour starts it
   const [tour, setTour] = useState(() => new URLSearchParams(location.search).has('tour'))
+  const modelWasOn = useRef(null)                     // the local model before the tour turned it off
+  // the page is closed in the middle of the tour: the model goes back on anyway
+  useEffect(() => {
+    const back = () => { if (modelWasOn.current) fetch(`${API}/assistant`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: '{"on":true}' }).catch(() => {}) }
+    window.addEventListener('pagehide', back)
+    return () => window.removeEventListener('pagehide', back)
+  }, [])
   const [compare, setCompare] = useState(null)       // A (the card) against B: B's incident id, '' = the next most urgent
   const [newcomer, setNewcomer] = useState(null)     // a new urgent suspicion while you handle another incident
   const seenIncidents = useRef(null)
@@ -382,9 +390,13 @@ export default function App() {
         </div>
         {/* what the commander can open or do from anywhere */}
         <div className="hud__actions">
-          <button type="button" className={`hudbtn hudbtn--tour${tour ? ' is-on' : ''}`} onClick={() => setTour((v) => !v)} aria-pressed={tour}
+          <button type="button" className={`hudbtn hudbtn--tour${tour ? ' is-on' : ''}`} onClick={() => { if (!tour) document.documentElement.requestFullscreen?.().catch(() => {}); setTour((v) => !v) }} aria-pressed={tour}
             title={tour ? 'עצירת סיור ההדגמה (Esc)' : 'סיור הדגמה: המערכת עוברת על עצמה, מטח על באר שבע, ולוחצת במקומך. רווח: השהיה · →: הלאה · Esc: עצירה'}>
             <Icon name={tour ? 'pause' : 'play'} size={13} /> סיור הדגמה
+          </button>
+          <button type="button" className="hudbtn" title="מסך מלא, בלי הדפדפן (F11). שוב: יציאה" aria-label="מסך מלא"
+            onClick={() => { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => {}) }}>
+            <Icon name="expand" size={13} /> מסך מלא
           </button>
           {/* the commander's switch: suggestions to a body (MDA, fire, police...) or a unit go out without waiting */}
           <button type="button" className={`hudbtn hudbtn--auto${state.auto_forward ? ' is-on' : ''}`} aria-pressed={!!state.auto_forward}
@@ -396,7 +408,7 @@ export default function App() {
           </button>
           <button type="button" className="hudbtn" onClick={() => { setModels((v) => !v); setDebrief(false) }} aria-pressed={models}
             title={`AI מקומי: ${state.models?.llm?.model || state.assistant?.model || 'כבוי'}. אילו מודלים רצים, איך נבדקו, ומה טעו מאז ההפעלה`}>
-            <i className={`hudbtn__dot${state.models?.llm?.enabled || state.assistant?.enabled ? ' is-on' : ''}`} aria-hidden="true" /> AI מקומי
+            <i className={`hudbtn__dot${tour || state.models?.llm?.enabled || state.assistant?.enabled ? ' is-on' : ''}`} aria-hidden="true" /> AI מקומי
           </button>
           <button type="button" className="hudbtn" onClick={() => { setDebrief((v) => !v); setModels(false); setCompare(null) }}
             aria-pressed={debrief} disabled={!state.events.length} title="תחקיר: מה קרה מתי, וכמה מהר הגבנו">תחקיר</button>
@@ -429,7 +441,7 @@ export default function App() {
             onFocus={(s) => { setFullMap(false); setServiceFocus({ id: s.id, key: Date.now() }) }} />}
           {dock === 'units' && <UnitsPanel state={state} onOpen={openEvent} focused={unitFocus?.id} toast={toast}
             onFocus={(id) => { setFullMap(false); setUnitFocus({ id, key: Date.now() }) }} />}
-          {dock === 'ai' && <Copilot state={state} briefing={briefing} error={briefingError} docked onOpen={openFromAi} ask={aiAsk} top={suggestionsBox} />}
+          {dock === 'ai' && <Copilot state={state} briefing={briefing} error={briefingError} docked onOpen={openFromAi} ask={aiAsk} top={suggestionsBox} scripted={tour} />}
           {dock === 'dome' && <DomePanel onWorld={() => { setFullMap(false); setMapTab('world') }} />}
         </Dock>
       )}
@@ -469,13 +481,25 @@ export default function App() {
             onDetails={(i) => { openIncident(i.id); setFullMap(false) }} />
         )}
         {tour && (
-          <DemoTour state={state} onEnd={() => setTour(false)}
-            onPrepare={() => {
-              setFullMap(false); setMapTab('world'); setDock(null); setDrawer(false); setSheet(null); setDebrief(false); setModels(false)
-              if (state.auto_forward) post('/auto-forward', { on: false }).catch(() => {})     // the tour shows the manual decision first
+          <DemoTour state={state}
+            onEnd={() => {
+              setTour(false)
+              if (modelWasOn.current) post('/assistant', { on: true }).catch(() => {})
+              modelWasOn.current = null
             }}
-            onClosePanels={() => { setDock(null); setDrawer(false); setSheet(null); setDebrief(false) }}
-            onFullMap={(on) => setFullMap(on)} />
+            onPrepare={() => {
+              // the tour is a script: the AI's words in it are scripted (tourScript.js), and the server reads the
+              // units' radio messages by its rules, at once. So the model is off while it runs, and back on after.
+              rememberModel(state)
+              if (modelWasOn.current === null) modelWasOn.current = !!state.assistant?.enabled
+              if (state.assistant?.enabled) post('/assistant', { on: false }).catch(() => {})
+              // the whole console, as it opens: the 3D world in the map, "מה מחכה לך" beside it, the card on the most urgent
+              setFullMap(false); setMapTab('world'); setDock('inbox'); setDrawerOpen(false); setSheet(null); setDebrief(false); setModels(false)
+              setCompare(null); setSitrep(false); setSelected(null); setFollow(true); setNewcomer(null)
+              if (state.auto_forward) post('/auto-forward', { on: false }).catch(() => {})     // the tour shows the commander's decision
+            }}
+            // the tour arranges the panels for each step: which view is in the side dock, and whether the card is open
+            onLayout={(l) => { setFullMap(false); if (l.dock !== undefined) setDock(l.dock); if (l.drawer !== undefined) setDrawerOpen(l.drawer) }} />
         )}
         {debrief && <Debrief state={state} incidentId={inc?.id} onPick={(id) => { setSelected(id); setFollow(false); setDebrief(false) }} onClose={() => setDebrief(false)} />}
         {models && <ModelsPanel state={state} onPick={(id) => { pick(id); setModels(false) }} onClose={() => setModels(false)} />}
@@ -504,7 +528,7 @@ export default function App() {
         </header>
         <DecisionCard state={state} inc={inc} rank={rank} follow={follow || !selected} onFollow={() => { setFollow(true); setSelected(null) }}
           onStep={step} onPick={pick} onUnit={setUnitId} onStart={demo ? start : null} toast={toast} clockOffset={clockOffset}
-          newcomer={newcomerInc}
+          newcomer={newcomerInc} scripted={tour}
           onCompare={(id) => { setCompare(id || ''); setModels(false); setDebrief(false) }}
           onSwitch={(i) => { setSelected(i.id); setFollow(false); setNewcomer(null) }} onDismissNew={() => setNewcomer(null)}
           aiNote={aiNote && aiNote.incidentId === inc?.id ? aiNote.text : null} onCloseAiNote={() => setAiNote(null)}
