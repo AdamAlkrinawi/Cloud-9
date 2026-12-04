@@ -206,6 +206,56 @@ Run with the defaults (seed 7; 13 Dec 2024, 18:30–18:35):
   private ambulance to E3 in place of a medic. Still short: a truck and a chief for the fire, an engine
   for E3 (the simulated pool has 3 engines and 2 medics).
 
+## The team's grouping model on real calls (`false_links.py`)
+
+`python -m ml.sf911.false_links` replays real 2024 calls (every 7th day: 53 days, 26,135 calls,
+1,161,469 pairs within 120 minutes) through the team's code path unchanged: `ml.grouping.pair_evidence`,
+`ml/link_model.json` (trained on generated scenarios, threshold 0.75) and `ml.grouping.build_incidents`.
+Each SF call is its own incident and SF dispatched units to each, so a link is, as a rule, a false merge.
+Links within 150 m and 10 minutes are counted apart, because two calls about one occurrence would look
+like that. SF call types are English, so the team's Hebrew lexicon finds no shared wording; `--text
+same-type` is the stress test where calls of the same type count as identical wording.
+
+| 53 days of 2024 | Text as read today | Same type = same wording |
+|---|---|---|
+| Pairs linked | 376 (0.03%) | 964 (0.08%) |
+| Linked within 150 m and 10 min | 372 | 509 |
+| Linked 150–700 m apart | 5 | 242 |
+| Linked more than 700 m or 30 min apart | 0 | 0 |
+| Calls merged into another call's incident | 715 (2.7%) | 1,757 (6.7%) |
+| Largest incident in a day (median / max) | 2 / 4 | 3 / 6 |
+| Most common link | two medical calls (240) | two medical calls (782) |
+
+- **No far links and no runaway chaining.** The learned "far apart" penalty holds on real data; this is the
+  failure the NOAA model had and this model does not.
+- **Same-spot medical calls get merged.** Most links are two medical calls in one building minutes apart:
+  usually two patients, each sent their own units by SF. `allocate.py` sizes a merged incident by its
+  most demanding report, so the second patient would get nothing.
+- **Similar wording stretches links to 700 m.** With matching wording, links 150–700 m apart go from 5 to
+  242. Hebrew reports that share a domain word (נפגע, שריפה) would behave like this, so real Beer Sheva
+  operation sits between the two columns.
+
+**After the link model read real police calls (`real_calls`, commit `d00c58a`).** Same 53 days, same code
+path, with the engine's report context (reports in between, how busy the place was). Output:
+`_artifacts/false-links-*-realcalls.json`.
+
+| 53 days of 2024 | Before, text as today | After, text as today | Before, same wording | After, same wording |
+|---|---|---|---|---|
+| Pairs linked | 376 | 435 | 964 | 1,165 |
+| Within 150 m and 10 min | 372 | 376 | 509 | 508 |
+| Within 150 m, 10–30 min apart | 4 | 56 | – | – |
+| 150–700 m apart | 5 | 3 | 242 | 210 |
+| 30–120 min apart | 0 | 0 | 0 | 91 |
+| Calls merged into another's incident | 715 (2.7%) | 831 (3.2%) | 1,757 (6.7%) | 2,080 (8.0%) |
+| Largest incident in a day | 4 | 3 | 6 | 6 |
+
+- **Same spot, longer window.** The real-calls input learned from police dispatchers, who mark repeat calls up
+  to about 99 minutes after the first. So the link model now joins same-spot reports further apart in time,
+  and slightly fewer reports a few hundred metres apart.
+- **On fire and EMS calls that adds merges.** Two medical calls in one building half an hour apart were
+  dispatched separately by SF; police repeat calls at one address often are one ongoing incident. What
+  "one incident" means depends on the kind of event, and the real-calls input does not know the kind.
+
 ## Known limits
 
 - **One city, one agency (fire and EMS).** No police, utilities or cyber. A second city (NYC FDNY/EMS
