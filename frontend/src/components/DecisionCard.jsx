@@ -6,6 +6,7 @@ import {
   positionAge, shortUnit, thousands,
 } from '../util'
 import Connections from './Connections'
+import { tourAdvice } from '../tourScript'
 import { Icon, Spinner } from './icons'
 
 const PRIO = { critical: 0, high: 1, normal: 2 }
@@ -17,15 +18,16 @@ const lifeOrder = (a, b) => (a.life_rank ?? 99) - (b.life_rank ?? 99) || (PRIO[a
 // was forwarded and where it stands, then why (the reports, the ML score, what is expected), folded.
 // Nothing is sent anywhere until you press the button.
 export default function DecisionCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUnit, onStart, toast, clockOffset,
-  newcomer, onCompare, onSwitch, onDismissNew, aiNote, onCloseAiNote, onAskAi }) {
+  newcomer, onCompare, onSwitch, onDismissNew, aiNote, onCloseAiNote, onAskAi, scripted = false }) {
   if (!inc) return <EmptyCard state={state} onStart={onStart} />
   return <IncidentCard key={inc.id} state={state} inc={inc} rank={rank} follow={follow} onFollow={onFollow} onStep={onStep}
     onPick={onPick} onUnit={onUnit} toast={toast} clockOffset={clockOffset}
-    newcomer={newcomer} onCompare={onCompare} onSwitch={onSwitch} onDismissNew={onDismissNew} aiNote={aiNote} onCloseAiNote={onCloseAiNote} onAskAi={onAskAi} />
+    newcomer={newcomer} onCompare={onCompare} onSwitch={onSwitch} onDismissNew={onDismissNew} aiNote={aiNote} onCloseAiNote={onCloseAiNote} onAskAi={onAskAi}
+    scripted={scripted} />
 }
 
 function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUnit, toast, clockOffset, newcomer, onCompare, onSwitch, onDismissNew,
-  aiNote, onCloseAiNote, onAskAi }) {
+  aiNote, onCloseAiNote, onAskAi, scripted }) {
   const byId = Object.fromEntries(state.events.map((e) => [e.id, e]))
   const evs = inc.event_ids.map((id) => byId[id]).filter(Boolean).sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp)))
   const lead = byId[inc.lead_event_id] || evs[0]
@@ -37,7 +39,9 @@ function IncidentCard({ state, inc, rank, follow, onFollow, onStep, onPick, onUn
   const serviceName = Object.fromEntries((state.services || []).map((x) => [x.id, x.name]))
   const free = state.resources.filter(isFree).map((r) => r.id).join(',')
   const adviceKey = `${inc.event_ids.join(',')}|${Math.round(inc.score)}|${suggestions.map((s) => s.id + (s.suggested_resource_id || '')).join(',')}|${tasks.map((t) => t.id + t.status).join(',')}|${free}`
-  const { advice, loading, error } = useAdvice(inc.id, adviceKey)
+  const real = useAdvice(inc.id, adviceKey)
+  // the judges' tour: the recommendation is scripted from the state (tourScript.js), so the card never waits for the model
+  const { advice, loading, error } = scripted && suggestions[0] ? { advice: tourAdvice(state, inc, suggestions[0], real.advice), loading: false, error: null } : real
   const rec = advice?.options?.[0]
 
   // The command center's action is forwarding the report: the bodies decide what their forces do. So the decision is

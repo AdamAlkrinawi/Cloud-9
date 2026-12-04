@@ -356,6 +356,23 @@ async def post_auto_forward(body: AutoForward):
     return {"auto_forward": store.auto_forward, "tasks": [t for t in store.tasks.values() if t.get("auto")]}
 
 
+class ModelSwitch(BaseModel):
+    on: bool = Field(..., description="false: no language model until it is turned on again")
+
+
+@app.post("/assistant", summary="Turn the local language model on or off while the server runs")
+async def post_assistant(body: ModelSwitch):
+    """The same as starting the server with CLOUD9_AI=off, without a restart: with the model off the briefing is the
+    fallback, advice is the procedures' own steps, and radio messages from units are read by the rules alone (at
+    once, instead of waiting for the model). The judges' demo tour (frontend DemoTour.jsx) turns it off while it
+    runs, so its timing does not depend on the model, and back on when it ends. State: `assistant.enabled`."""
+    assistant.enabled = body.on
+    if body.on:
+        assistant.changed()
+    await live.broadcast("assistant:{}".format("on" if body.on else "off"))
+    return {"enabled": assistant.available()}
+
+
 @app.get("/debrief", summary="The debrief of the run (or of one incident): what happened when, how fast we responded")
 def get_debrief(incident_id: Optional[str] = None):
     """From the timeline, the reports and the tasks only, no AI: every number can be checked (backend/debrief.py)."""

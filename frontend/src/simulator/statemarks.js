@@ -227,8 +227,10 @@ export class StateMarks {
 
     // ---- critical sites, and any service the open incident hits or is expected to hit
     const nearFocus = new Set(focus ? events.filter((e) => focus.has(e.id)).flatMap((e) => (e.near_sites || []).map((n) => n.service_id)) : [])
-    const fcTop = new Map(forecastItems(state).slice(0, FORECAST_TOP).map((f) => [f.service_id, f]))
-    const fcFocus = new Map(focus ? (state.forecast || []).filter((f) => (f.event_ids || []).some((x) => focus.has(x))).map((f) => [f.service_id, f]) : [])
+    // one ML forecast in words at a time (the open incident's soonest, else the city's top one): more is too much to read
+    const fcFocus = new Map(focus ? (state.forecast || []).filter((f) => (f.event_ids || []).some((x) => focus.has(x)))
+      .sort((a, b) => a.within_minutes - b.within_minutes).slice(0, 1).map((f) => [f.service_id, f]) : [])
+    const fcTop = new Map(fcFocus.size ? [] : forecastItems(state).slice(0, Math.min(1, FORECAST_TOP)).map((f) => [f.service_id, f]))
     const seenS = new Set()
     for (const s of state.services || []) {
       if (!s.location) continue

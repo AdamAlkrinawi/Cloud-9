@@ -130,8 +130,9 @@ export class Ground {
         out.collapse = direct.h <= 14 || R() < 0.55
         out.damage = out.collapse ? 3 : 2
         out.trapped = out.collapse && out.building.residential && R() < 0.85
-        out.fire = R() < 0.6
+        out.fire = R() < 0.6 || out.collapse   // a building that came down burns
         out.injured = out.collapse ? int(6, 26) : int(3, 14)
+        out.dead = out.collapse ? 1 + (out.injured % 3) : 0   // from the injured count: no extra draw, the same salvo
       } else if (near) {
         out.hit = 'near'
         out.damage = 2
@@ -309,6 +310,7 @@ export class Reporter {
     const area = main.area, t = site.t
     const inA = inPlace(area)
     const injured = fs.reduce((s, f) => s + f.injured, 0)
+    const dead = fs.reduce((s, f) => s + (f.dead || 0), 0)
     const fire = fs.some((f) => f.fire)
     const svcs = [...new Map(fs.flatMap((f) => f.services).map((s) => [s.id, s])).values()].sort((a, b) => a.dist - b.dist)
     const svcIds = svcs.length ? svcs.map((s) => s.id) : undefined
@@ -376,10 +378,10 @@ export class Reporter {
       const parts = [severe && `${severe} במצב קשה`, moderate && `${moderate} במצב בינוני`, light && `${light} במצב קל`].filter(Boolean)
       this._add(t + 300 + R() * 360, {
         source: 'field_team', category: 'emergency',
-        title: `מד״א בזירה ${inA}: ${injured === 1 ? 'פצוע אחד' : `${injured} פצועים`}`,
-        description: `צוותי מד״א מטפלים ${street || 'בזירה'}: ${parts.join(', ')}. הפצועים מפונים לסורוקה.`,
+        title: `מד״א בזירה ${inA}: ${dead ? `${dead === 1 ? 'הרוג אחד' : `${dead} הרוגים`} ו-` : ''}${injured === 1 ? 'פצוע אחד' : `${injured} פצועים`}`,
+        description: `צוותי מד״א מטפלים ${street || 'בזירה'}${fire ? ', בבניין בוער' : ''}: ${dead ? `${dead} הרוגים, ` : ''}${parts.join(', ')}. הפצועים מפונים לסורוקה.`,
         location: this._loc(main.x, main.z, area), affected_population: injured,
-        severity_reported: injured >= 10 ? 5 : injured >= 4 ? 4 : 3, verified: true, status: 'verified', raw: { ...raw(main), injured: { severe, moderate, light } },
+        severity_reported: dead || injured >= 10 ? 5 : injured >= 4 ? 4 : 3, verified: true, status: 'verified', raw: { ...raw(main), injured: { severe, moderate, light, dead } },
       }, site)
     }
 
