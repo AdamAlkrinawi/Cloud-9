@@ -7,6 +7,7 @@ export class Sound {
   }
 
   init() {
+    return  // no sound in Cloud-9: the world plays silent
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return }
     const AC = window.AudioContext || window.webkitAudioContext
     if (!AC) return

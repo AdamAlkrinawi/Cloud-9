@@ -127,6 +127,7 @@ export class MissileMode {
     return {
       overview: { target: V(700, 0, -300), pos: V(-2600, 2300, 3400) },
       city: { target: V(900, 250, -700), pos: V(-2700, 650, 2700) },
+      wide: around(V(900, 150, -600), 1900, 1150, -70),  // the tour's opening: the same framing as the salvo's first shot
       sky: this._skyView(),
       dome: around(V(b0.x, 10, b0.z), 330, 120, -120),
       impact: null,
@@ -382,7 +383,7 @@ export class MissileMode {
   _topShot(pos, big = true) {
     const run = this.run
     if (!this.cam.auto() || !run) return
-    const h = big ? 560 : 480
+    const h = big ? 820 : 720
     this.view({ target: V(pos.x, 0, pos.z), pos: V(pos.x + h * 0.08, h, pos.z + h * 0.27) }, 2.6)
     run.topShot = true
     run.shotUntil = performance.now() + 2600 + 5000
@@ -394,9 +395,15 @@ export class MissileMode {
     const pts = run.impacts.map((i) => ({ x: i.x, z: i.z }))
     for (const th of run.battle.threats) if (th.kind !== 'submunition' && th.pred && th.fate !== 'intercepted') pts.push(th.pred)
     if (!pts.length) return false
-    const c = pts.reduce((a, q) => ({ x: a.x + q.x / pts.length, z: a.z + q.z / pts.length }), { x: 0, z: 0 })
-    const spread = Math.max(...pts.map((q) => Math.hypot(q.x - c.x, q.z - c.z)))
-    const d = Math.min(1100, Math.max(650, spread * 0.9))
+    // not the average of the points (that can be an empty block between them): the hit with the most other hits and
+    // incoming missiles around it, and the ones near it
+    const real = run.impacts.length ? run.impacts.map((i) => ({ x: i.x, z: i.z })) : pts
+    const near = (p) => pts.filter((q) => Math.hypot(q.x - p.x, q.z - p.z) < 700)
+    const best = real.reduce((a, p) => (near(p).length > near(a).length ? p : a), real[0])
+    const group = near(best)
+    const c = group.reduce((a, q) => ({ x: a.x + q.x / group.length, z: a.z + q.z / group.length }), { x: 0, z: 0 })
+    const spread = Math.max(...group.map((q) => Math.hypot(q.x - c.x, q.z - c.z)))
+    const d = Math.min(1000, Math.max(650, spread * 1.2))
     this.view(this.presets.around(V(c.x, 0, c.z), d * 0.72, d * 0.78, -55), 3.2)
     run.shotUntil = performance.now() + 3200 + 4000
     return true
@@ -421,7 +428,7 @@ export class MissileMode {
     const shown = run.seenAt == null ? -1 : (now - run.seenAt) / 1000
     const drift = () => { const c = this.world.controls; c.autoRotate = !this.world.flying; c.autoRotateSpeed = 0.5 }
     if (run.topShot) { this.followOn = false; drift(); return }  // a report came in: its shot from above holds, drifting
-    if (shown >= 10 && !run.areaShot) { run.areaShot = this._areaShot() || shown >= 14; this.followOn = false; return }
+    if (shown >= 7 && !run.areaShot) { run.areaShot = this._areaShot() || shown >= 11; this.followOn = false; return }
     if (run.areaShot) {
       // the sky is quiet and no report took the camera yet: the most damaged site, from above
       if (run.quietAt != null && !run.afterShot && now > run.shotUntil) {
@@ -505,8 +512,8 @@ export class MissileMode {
   _followCity(dt, shown) {
     const aim = this._aimAtCity()
     this.followAim = this.followAim ? this.followAim.lerp(aim, 1 - Math.exp(-dt / 1.4)) : aim
-    const e = Math.min(1, shown / 10), ease = e * e * (3 - 2 * e)
-    const p = this.presets.around(V(this.followAim.x, 150, this.followAim.z), 1900 - 300 * ease, 1150 - 150 * ease, -70 + 12 * ease)
+    const e = Math.min(1, shown / 7), ease = e * e * (3 - 2 * e)
+    const p = this.presets.around(V(this.followAim.x, 150, this.followAim.z), 1900 - 900 * ease, 1150 - 550 * ease, -70 + 25 * ease)  // a clear push in on where they come down
     const k = 1 - Math.exp(-dt / 0.7)
     this.world.controls.target.lerp(p.target, k)
     this.world.camera.position.lerp(p.pos, k)

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { post } from '../api'
 import { useElapsed } from '../hooks'
 import { incidentTitle, rankedIncidents } from '../util'
+import { tourAnswer } from '../tourScript'
 import AiText, { RefButton, resolveRef } from './AiText'
 import { Icon, Spinner } from './icons'
 
@@ -11,7 +12,8 @@ const QUICK = ['מה הכי דחוף עכשיו?', 'אילו כוחות עדיי
 // The question box opens and closes with "שאלה"; Escape, the X or a click outside closes it. The answers stay.
 // docked: the same, as the "עוזר AI" view of the side dock: the summary on top, the questions under it, always open.
 // onOpen(eventId, what the AI said): a report or incident id in the AI's text is a button that goes there.
-export default function Copilot({ state, briefing, error, openSignal = 0, onOpenChange, docked = false, onOpen = null, ask: asked = null, top = null }) {
+// scripted: the judges' tour is running; the answer comes from tourScript.js (from the state), not from the model.
+export default function Copilot({ state, briefing, error, openSignal = 0, onOpenChange, docked = false, onOpen = null, ask: asked = null, top = null, scripted = false }) {
   const [open, setOpen] = useState(false)
   // the navigation's "AI assistant" opens the same question box
   useEffect(() => { if (openSignal) setOpen(true) }, [openSignal])
@@ -28,7 +30,7 @@ export default function Copilot({ state, briefing, error, openSignal = 0, onOpen
     const el = scroller.current
     if (el && log.length) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
   }, [log])
-  const enabled = state.assistant?.enabled
+  const enabled = scripted || state.assistant?.enabled
   const writing = state.assistant?.writing === 'briefing'
 
   const close = (refocus) => {
@@ -52,7 +54,7 @@ export default function Copilot({ state, briefing, error, openSignal = 0, onOpen
     setQ(''); setBusy(true)
     setLog((l) => [...l.slice(-1), { question }])
     try {
-      const r = await post('/ask', { question })
+      const r = scripted ? await new Promise((done) => setTimeout(() => done(tourAnswer(state, question)), 1700)) : await post('/ask', { question })
       setLog((l) => [...l.slice(0, -1), { question, ...r }])
     } catch (e) {
       setLog((l) => [...l.slice(0, -1), { question, answer: e.message, source: 'none' }])
@@ -66,7 +68,7 @@ export default function Copilot({ state, briefing, error, openSignal = 0, onOpen
   else if (error) text = `התדריך לא נטען: ${error}`
   else text = 'קורא את תמונת המצב…'
 
-  const status = (writing || briefing?.pending) && state.events.length > 0
+  const status = scripted ? null : (writing || briefing?.pending) && state.events.length > 0
     ? <span className="copilot__state"><Spinner /> מעדכן</span>
     : briefing && briefing.source !== 'ai' && state.events.length > 0
       ? <span className="copilot__state">{enabled ? 'בלי מודל כרגע' : 'מודל השפה כבוי'}</span> : null

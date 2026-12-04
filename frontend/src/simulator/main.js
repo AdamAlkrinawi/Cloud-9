@@ -493,7 +493,7 @@ async function boot() {
   }
   // the world's own warnings (a threat's predicted impact, a blackout, a battery, a zone): a click flies there
   world.labels.domElement.addEventListener('pointerdown', (e) => {
-    const el = e.button === 0 && e.target.closest?.('.mlabel, .power-label, .battery-label, .zone-label')
+    const el = e.button === 0 && e.target.closest?.('.mlabel, .power-label, .zone-label')
     if (!el) return
     let at = null
     world.scene.traverse((o) => { if (!at && o.isCSS2DObject && o.element === el) at = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld) })
@@ -505,7 +505,7 @@ async function boot() {
   // ---- following a unit: a click on its chip (or on its row in the dashboard's field teams). Third person, up close:
   // behind the vehicle and a little above it, swinging round behind it as it turns. Turning around it and zooming
   // (drag, wheel, Q/E, R/F) are kept relative to the vehicle; W/A/S/D, the arrows, Esc, a place picked or ✕ end it.
-  const CHASE = { dist: 30, el: 0.3, ahead: 8, lift: 4 }      // ~29 m behind, ~13 m up, looking just ahead of it
+  const CHASE = { dist: 300, el: 1.1, ahead: 12, lift: 2 }     // from above: ~75 m behind, ~130 m up, the street around it in view
   const MIN_DIST = world.controls.minDistance
   let follow = null
   // which way the unit faces: its vehicle in the world when it has one (parked, it faces the way it parked), else the
@@ -523,9 +523,9 @@ async function boot() {
     const b = (u.building != null && (world.map.byId.get(u.building) || world.map.byId.get(Number(u.building)))) || world.map.buildingAt(at.x, at.z, 60)
     const c = b ? V(b.cx, Math.min(30, b.h * 0.5), b.cz) : V(at.x, 6, at.z)
     const size = b ? Math.max(b.x1 - b.x0, b.z1 - b.z0) : 30
-    const dist = Math.max(48, size * 1.4 + (b ? b.h : 10))
+    const dist = Math.max(300, size * 2.6 + (b ? b.h * 2 : 20))  // from above: the building, the street and the unit
     const dir = Math.atan2(u.x - c.x, u.z - c.z)
-    const el = 0.38
+    const el = 1.1
     const pos = V(c.x + Math.sin(dir) * Math.cos(el) * dist, c.y + Math.sin(el) * dist, c.z + Math.cos(dir) * Math.cos(el) * dist)
     if (mode === 'missiles') missile.view({ target: c, pos }, 2.2)
     else world.flyTo({ target: c, pos }, 2.2)
@@ -666,8 +666,9 @@ async function boot() {
   window.addEventListener('message', (e) => {
     if (!EMBED || e.origin !== location.origin || e.data?.source !== 'cloud9-console') return
     // the incident opened in the dashboard: look at it (not again when a click here opened it: the camera is there)
+    // (force: the judges' tour, which always wants the camera there)
     // (the card moving to a new most-urgent incident by itself does not take a camera the user drives, or a follow)
-    if (e.data.type === 'focus' && typeof e.data.lat === 'number' && now() - lastFly > 2500 && !(e.data.auto && (follow || !cam.auto))) {
+    if (e.data.type === 'focus' && typeof e.data.lat === 'number' && (e.data.force || now() - lastFly > 2500) && !(e.data.auto && (follow || !cam.auto))) {
       const p = toLocal({ lat: e.data.lat, lng: e.data.lng })
       stopFollow()
       const v = around(V(p.x, 0, p.z), 760, 620, -30)
@@ -677,6 +678,7 @@ async function boot() {
     }
     // a unit picked in the dashboard's list of field teams: follow it here
     if (e.data.type === 'follow' && e.data.unitId) startFollow(e.data.unitId)
+    if (e.data.type === 'follow' && e.data.unitId === null) stopFollow()
     // the judges' tour (DemoTour): the world's pace, so the whole story fits in about a minute; reset: back to normal
     // (after: the pace once the battle in the sky is over, so the reports come quickly)
     if (e.data.type === 'pace') {
@@ -690,6 +692,12 @@ async function boot() {
     // the tour's camera: a slow orbit whenever the camera is not flying or following (cinema), the automatic director on
     // or off (auto), a named view or place (view), and a shot of every incident in the city at once (frame)
     if (e.data.type === 'cinema') cinema = !!e.data.on
+    // the judges' tour: the world without its own buttons and title ('go': all but the salvo button; 'all'; false: back)
+    if (e.data.type === 'clean') {
+      const h = document.documentElement
+      h.classList.toggle('is-clean', !!e.data.on)
+      h.classList.toggle('is-clean-go', e.data.on === 'go')
+    }
     if (e.data.type === 'auto') { cam.auto = !!e.data.on; hud.setAuto(cam.auto); if (cam.auto) cam.pausedUntil = 0 }
     if (e.data.type === 'view') {
       const name = e.data.name

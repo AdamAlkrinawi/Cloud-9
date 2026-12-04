@@ -1583,3 +1583,10 @@ body { background: var(--bg); }
 }
 /* the tour keeps the picture clean: the small pop-up notes (toasts, a new suspect) wait until it ends */
 .mc.is-touring .toasts, .mc.is-touring .sidestack { display: none !important; }
+
+/* the tour's controls only: no words over the picture (the voice-over says them) */
+.tour__box { width: auto !important; padding: 6px 8px !important; opacity: 0.85; }
+
+/* the tour's controls stay out of the recording: invisible until the mouse is over them (bottom-left corner) */
+.tour__box { opacity: 0 !important; transition: opacity 0.2s; }
+.tour__box:hover, .tour__box:focus-within { opacity: 0.9 !important; }
